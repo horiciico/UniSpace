@@ -35,7 +35,7 @@
 - D-028 · Each faculty has its own academic calendar, with all-faculties periods as the default
 - D-029 · A class cannot be moved onto a holiday or into an exam session, and an approval follows the calendar
 - D-030 · Exams are scheduled in half hours, only in the groups' exam session
-- D-031 · An import updates and never deletes; an admin starts it from the panel
+- D-032 · An import never deletes, keeps a different class apart, and holds back large losses
 - D-034 · An imported class is named by its subject
 
 ---
@@ -334,15 +334,15 @@
 - **Source:** user (2026-11-26, 2026-11-27) · confidence high
 - **Confirmed:** 2026-11-27
 
-## D-031 · An import updates and never deletes; an admin starts it from the panel
+## D-032 · An import never deletes, keeps a different class apart, and holds back large losses
 - **Status:** approved
-- **Date:** 2026-11-27
-- **Rule:** The schedule and professors pipelines delete nothing, from the command line or the panel. An imported weekly class of the loaded planning unit that is no longer in the feed is set `CANCELLED` (also when a move or a change request points at it) and set `APPROVED` again if it returns; a file with no class to store cancels nothing. Admin-edited classes, admin room fields (D-024), bookings, moves and exams are not written. An admin starts both pipelines, schedule then professors, for all faculties from the admin panel; the backend runs them in the background, one run at a time, loading only the files downloaded in that run. The professor load counts as full only when every faculty's file arrived. Afterwards the run lists the imported classes that clash with an approved booking, a moved class or an exam, and keeps both.
-- **Why:** Rerunning an import must not lose saved activities, bookings or moves. The user decided this on 2026-11-27 (plan approved; vanished classes: cancel; clashes: keep and list).
-- **Rejected:** deleting vanished rows; leaving them visible (a rescheduled class would show twice); resolving clashes automatically.
-- **Evidence:** etl/schedule/loader.py (cancel_stale), backend/app/data_import.py, backend/tests/test_data_import.py, etl/schedule/tests/test_loader_db.py
-- **Source:** user (2026-11-27) · confidence high
-- **Confirmed:** 2026-11-27
+- **Date:** 2026-11-29
+- **Rule:** The pipelines delete nothing, from the command line or the panel. They load only files downloaded in the same run, into current planning units. An imported weekly class is the same class only with the same room, day, week pattern, times, professor (same id or same name) and study groups; otherwise the old row is set `CANCELLED` and keeps its moves, a new row is added (the old one is restored if it returns), and a replaced class that had moves is listed for review. A class that left the feed is `CANCELLED`. A faculty that would have more than 10% of its live imported classes cancelled or replaced is left completely unchanged until an admin confirms it (panel, or `--allow-cancel` on the command line). Admin-edited classes, admin room fields (D-024), bookings, moves and exams are not written, except that a professor whose id changes at the source gets the new id on every activity and account that pointed at the old one (full runs). A professor with an account keeps the stored email when the source changes it. Changed emails, professors no longer listed and groups left with no class are reported; nothing is relinked or removed for them. One run at a time across the panel and the command line (a database lock). Finished faculties stay saved when a run fails; each run is recorded with its report and finished faculties. Overlaps are listed and both sides kept.
+- **Why:** The audit of 2026-11-29 showed gaps in D-031 and that it was wrong about id changes. The user approved the six rules and the plan on 2026-11-29.
+- **Rejected:** keeping a class's identity by slot only (a move would apply to a different class); applying additions while holding cancellations (double bookings); storing a changed email for a professor with an account; one transaction for a whole run.
+- **Evidence:** etl/schedule/loader.py, etl/professors/load.py, etl/lock.py, backend/app/data_import.py
+- **Source:** user (2026-11-29) · confidence high
+- **Confirmed:** 2026-11-29
 
 ## D-034 · An imported class is named by its subject
 - **Status:** approved

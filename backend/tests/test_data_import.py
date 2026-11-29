@@ -33,6 +33,7 @@ from app.models import (
     StudentGroup,
     User,
 )
+from etl import lock
 from etl.professors.extract import ExtractResult
 from etl.professors.load import LoadReport as ProfessorsReport
 from etl.schedule.download import DownloadResult
@@ -43,12 +44,47 @@ URL = "/api/admin/data-import"
 MONDAY = date(2026, 12, 7)
 
 
+class FakeRuns:
+    """In memory, in place of app.import_runs."""
+
+    def __init__(self) -> None:
+        self.rows: list[dict] = []
+
+    def create(self, source, allowed):
+        self.rows.append(
+            {
+                "id": len(self.rows) + 1,
+                "source": source,
+                "allowed": list(allowed),
+                "status": "running",
+                "step": None,
+                "completed": [],
+                "result": None,
+                "started_at": "2026-12-07T10:00:00+00:00",
+                "finished_at": None,
+            }
+        )
+        return len(self.rows)
+
+    def update(self, run_id, **values):
+        row = self.rows[run_id - 1]
+        row.update(values)
+        if row["status"] != "running":
+            row["finished_at"] = "2026-12-07T10:05:00+00:00"
+
+    def add_completed(self, run_id, code):
+        self.rows[run_id - 1]["completed"].append(code)
+
+    def latest(self):
+        return dict(self.rows[-1]) if self.rows else None
+
+
 @pytest.fixture(autouse=True)
-def clean() -> Iterator[None]:
-    data_import.reset()
-    yield
+def runs(monkeypatch) -> Iterator[FakeRuns]:
+    fake = FakeRuns()
+    monkeypatch.setattr(data_import, "runs", fake)
+    yield fake
     data_import.wait(5)
-    data_import.reset()
     app.dependency_overrides.clear()
 
 
@@ -90,7 +126,7 @@ def test_before_any_run_the_state_is_idle() -> None:
 def test_a_run_goes_on_in_the_background_and_a_second_one_is_refused(monkeypatch) -> None:
     release = threading.Event()
 
-    async def slow(folder: Path, step) -> dict:
+    async def slow(folder: Path, step, allowed, done) -> dict:
         step("schedules")
         while not release.is_set():
             await asyncio.sleep(0.01)
@@ -116,7 +152,7 @@ def test_a_run_goes_on_in_the_background_and_a_second_one_is_refused(monkeypatch
 
 
 def test_a_failed_run_says_where_without_the_error_text(monkeypatch, caplog) -> None:
-    async def broken(folder: Path, step) -> dict:
+    async def broken(folder: Path, step, allowed, done) -> dict:
         step("professors")
         raise RuntimeError("insert failed for someone@ulbsibiu.ro")
 
@@ -145,14 +181,19 @@ def pipelines(monkeypatch) -> dict:
         return {"data": []}
 
     async def sync(*args):
-        return [SyncResult("ok1", "ok"), SyncResult("bad1", "error", note="HTTP 500")]
+        return [
+            SyncResult("ok1", "ok"),
+            SyncResult("bad1", "error", note="HTTP 500"),
+            SyncResult("bad0", "skipped", note="no current semester or module"),
+        ]
 
     async def download(code, folder):
         calls["folders"].append(folder)
         return [DownloadResult("ok1", "ok"), DownloadResult("bad2", "error", note="timeout")]
 
-    async def load(code, folder):
+    async def load(code, folder, allowed=frozenset(), done=None):
         calls["folders"].append(folder)
+        calls["allowed"] = set(allowed)
         return LoadReport(
             inserted=2,
             updated=1,
@@ -208,10 +249,14 @@ def test_a_run_does_the_schedule_then_the_professors(pipelines: dict, tmp_path: 
         "cancelled": 3,
         "kept_edited": 4,
         "unread_entries": 1,
+        "replaced": 0,
+        "not_stored": 0,
     }
-    assert result["professors"] == {"stored": 7}
+    assert result["professors"] == {"stored": 7, "created": 0, "updated": 0, "unchanged": 0}
+    assert result["items"] == [{"source": "f.json", "id": 1, "subject": "S", "reason": "reason"}]
     assert result["problems"] == [
         {"faculty": "bad1", "kind": "planning"},
+        {"faculty": "bad0", "kind": "no_unit"},
         {"faculty": "bad2", "kind": "download"},
         {"faculty": "bad3", "kind": "empty"},
         {"faculty": "bad4", "kind": "load"},
@@ -450,3 +495,63 @@ def test_a_professor_record_that_failed_is_a_problem(
     result = run(tmp_path, pipelines)
 
     assert {"faculty": None, "kind": "professors_save"} in result["problems"]
+
+
+# --- D-032: confirmation, the lock, a run that died ----------------------------------------
+
+
+def test_the_confirmed_faculties_reach_the_run_and_its_record(runs: FakeRuns, monkeypatch) -> None:
+    seen = {}
+
+    async def pipeline(folder: Path, step, allowed, done) -> dict:
+        seen["allowed"] = set(allowed)
+        done("med")
+        return {"clashes": []}
+
+    monkeypatch.setattr(data_import, "run_pipeline", pipeline)
+    client = client_as(Role.ADMIN)
+
+    client.post(URL, json={"confirm": ["med"]})
+    data_import.wait(5)
+    answer = client.get(URL).json()
+
+    assert seen["allowed"] == {"med"}
+    assert (answer["source"], answer["completed"], answer["status"]) == ("panel", ["med"], "done")
+    assert runs.rows[0]["allowed"] == ["med"]
+
+
+def test_a_start_is_refused_while_the_command_line_runs(runs: FakeRuns) -> None:
+    with lock.import_lock():
+        answer = client_as(Role.ADMIN).post(URL)
+
+    assert answer.status_code == 409
+    assert runs.rows == []
+
+
+def test_a_run_whose_process_died_shows_as_failed(runs: FakeRuns) -> None:
+    runs.create("cli", [])  # "running", but nobody holds the lock
+
+    assert client_as(Role.ADMIN).get(URL).json()["status"] == "failed"
+
+
+def test_held_faculties_are_a_problem_and_listed(
+    pipelines: dict, tmp_path: Path, monkeypatch
+) -> None:
+    held = [{"faculty": "med", "lost": 214, "total": 1050}]
+
+    async def load(code, folder, allowed=frozenset(), done=None):
+        return LoadReport(held=held)
+
+    monkeypatch.setattr(data_import, "load_all", load)
+
+    result = run(tmp_path, pipelines)
+
+    assert result["held"] == held
+    assert {"faculty": "med", "kind": "held"} in result["problems"]
+
+
+def test_no_faculty_list_fails_the_run(pipelines: dict, tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(data_import, "upsert_faculties", lambda db, payload: [])
+
+    with pytest.raises(ValueError, match="no faculty"):
+        run(tmp_path, pipelines)

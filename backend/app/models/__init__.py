@@ -20,6 +20,7 @@ from app.models.enums import (
     Status,
 )
 from app.models.faculty import Faculty
+from app.models.import_run import ImportRun
 from app.models.invitation import Invitation
 from app.models.planning_time_unit import PlanningTimeUnit
 from app.models.professor import Professor
@@ -40,6 +41,7 @@ __all__ = [
     "BookingStatus",
     "Classroom",
     "Faculty",
+    "ImportRun",
     "Invitation",
     "InvitationStatus",
     "Parity",

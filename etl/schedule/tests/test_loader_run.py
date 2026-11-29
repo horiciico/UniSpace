@@ -22,11 +22,11 @@ def calls(monkeypatch: pytest.MonkeyPatch) -> dict:
         seen["downloads"].append((faculty, folder))
         return [DownloadResult("ing", "ok")]
 
-    async def load(faculty, folder: Path):
+    async def load(faculty, folder: Path, *more):
         seen["loads"].append((faculty, folder, sorted(p.name for p in folder.glob("*.json"))))
         return LoadReport(files_loaded=["fresh.json"])
 
-    async def no_sync(args):
+    async def no_sync(args, outcome):
         return True
 
     monkeypatch.setattr(loader, "download_schedules", download)

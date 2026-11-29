@@ -98,6 +98,10 @@ async def fetch_planning_units(
         PLANNING_UNITS_URL.format(code=faculty_code),
         params={"year": year, "type": unit_type, "active_only": "false", "visible_only": "false"},
     )
+    if not isinstance(payload, list) and not (
+        isinstance(payload, dict) and isinstance(payload.get("data"), list)
+    ):
+        raise ValueError("the planning units response has no list")
     return _data_list(payload)
 
 

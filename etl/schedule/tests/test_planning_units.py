@@ -3,6 +3,7 @@ import asyncio
 from datetime import date
 
 import httpx
+import pytest
 
 from etl.schedule.sync import fetch_active_planning_unit, pick_current
 
@@ -79,3 +80,15 @@ def test_returns_none_when_no_type_has_a_current_unit() -> None:
     seen: list = []
     assert _fetch({"semester": [], "module": [MODUL_2]}, seen) is None
     assert len(seen) == 2
+
+
+def test_a_response_without_a_list_is_an_error_not_no_unit() -> None:
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, json={"message": "oops"}))
+
+    async def run():
+        async with httpx.AsyncClient(transport=transport) as client:
+            return await fetch_active_planning_unit(client, "sti", 2026, today=TODAY)
+
+    with pytest.raises(ValueError, match="no list"):
+        asyncio.run(run())
+

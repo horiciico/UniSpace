@@ -85,6 +85,7 @@ def setup_faculty_and_unit(db: Session, code: str) -> tuple[Faculty, PlanningTim
 
 def run(db: Session, env: dict, ctx: LoadContext) -> LoadReport:
     report = LoadReport()
+    ctx.allowed = {env["faculty_code"]}  # the 10% guard has its own tests (test_loader_safety_db.py)
     load_envelope(db, env, ctx, report, "test.json")
     return report
 

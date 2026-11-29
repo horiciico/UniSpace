@@ -100,7 +100,7 @@ positions from JavaScript, the one allowed exception.
 
 ## ETL pipeline
 Runs as the compose service `etl` (profile `etl`, so a plain `docker compose up` does not start it),
-or from the admin panel (D-031): `backend/app/data_import.py` runs both pipelines in a background
+or from the admin panel (D-032): `backend/app/data_import.py` runs both pipelines in a background
 thread, into a temporary folder. The backend image copies `etl/` to `/opt/etl` (`PYTHONPATH`). Source: the ULBS schedule API.
 
 | Step | What it does | Writes |
@@ -145,7 +145,11 @@ Rules the loader applies (decisions D-014 to D-017 and the ETL answers in OPEN-Q
 - an entry with no study group is stored with no group; an entry with no type is stored as Course and reported as a warning.
 - rooms without a capacity store NULL ("unknown capacity").
 - rows edited by an admin (`is_manually_modified`) are never changed.
-- nothing is deleted (D-031): a row that leaves the feed is set CANCELLED, and APPROVED again if it returns.
+- nothing is deleted (D-032): a row that leaves the feed is set CANCELLED, and APPROVED again if it returns.
+- the same class means the same slot, professor (id or name) and groups; otherwise the old row is
+  CANCELLED under another `external_id` (keeping its moves) and a new row takes the slot.
+- a faculty that would lose over 10% of its classes is left unchanged until confirmed (`--allow-cancel`).
+- one import at a time (`etl/lock.py`, an advisory lock); each run is stored in `import_runs`.
 - a second run on the same data inserts and cancels nothing.
 
 ## Data flow
