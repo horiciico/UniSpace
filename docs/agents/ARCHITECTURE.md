@@ -121,12 +121,13 @@ It does not depend on the schedule pipeline; it reads the faculty codes from `fa
 
 | Step | What it does | Writes |
 |---|---|---|
-| extract | `GET /api/faculties/{code}/professors` per faculty, all pages (500 per page) | `data/professors/<code>.json` (normalized records and the skipped ones) |
-| load | reads the files; upserts by `id`; deletes nothing | `professors` |
+| extract | `GET /api/faculties/{code}/professors` per faculty, all pages (500 per page) | one file per faculty (normalized records and the skipped ones) |
+| load | reads the files the same run downloaded; upserts by `id`; deletes nothing | `professors` |
 
 Run it (migrations first):
 `docker compose --profile etl run --rm --entrypoint sh etl -c "alembic upgrade head && python -m etl.professors.cli"`.
-Options: `--step extract|load`, `--faculty <code>`.
+Options: `--step extract|load`, `--faculty <code>`. `load` downloads first, into a temporary folder;
+`extract` alone leaves files in `data/professors/` to look at, which are never loaded.
 
 Rules (D-019): the email is stripped and lower-cased; a null, empty or blank email is skipped; the same
 professor in several faculties is stored once. Records that share a normalized email are one person:
