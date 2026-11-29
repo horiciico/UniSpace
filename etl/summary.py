@@ -16,7 +16,7 @@ def problems_of(
     professors: ProfessorsReport | None,
 ) -> list[dict]:
     """What did not go through, per faculty."""
-    found = [
+    found: list[dict] = [
         *({"faculty": r.code, "kind": "planning"} for r in synced if r.status == "error"),
         *({"faculty": r.code, "kind": "no_unit"} for r in synced if r.status == "skipped"),
         *({"faculty": r.code, "kind": "download"} for r in downloads if r.status != "ok"),

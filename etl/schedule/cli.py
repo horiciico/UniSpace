@@ -21,6 +21,7 @@ import asyncio
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from app.db import SessionLocal
 from etl.recorded_run import recorded_run
@@ -32,6 +33,9 @@ from etl.schedule.sync import (
     sync_planning_units,
     upsert_faculties,
 )
+
+if TYPE_CHECKING:
+    from etl.schedule.loader import LoadReport
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -52,7 +56,7 @@ class Outcome:
 
     synced: list[SyncResult] = field(default_factory=list)
     downloads: list[DownloadResult] = field(default_factory=list)
-    report: object = None  # the loader's LoadReport, when the load step ran
+    report: "LoadReport | None" = None  # when the load step ran
     stopped: bool = False  # a requested faculty is not there
 
     def trouble(self) -> bool:

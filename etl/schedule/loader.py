@@ -408,7 +408,8 @@ def groups_by_activity(db: Session, unit_id: uuid.UUID) -> dict[uuid.UUID, set[i
         .join(Activity, Activity.id == ActivityGroup.activity_id)
         .where(Activity.planning_time_unit_id == unit_id)
     ).all():
-        found.setdefault(activity_id, set()).add(api_id)
+        if api_id is not None:  # a group the source does not know cannot match the feed
+            found.setdefault(activity_id, set()).add(api_id)
     return found
 
 
@@ -457,7 +458,7 @@ def retire(db: Session, row: Activity, row_groups: set[int], faculty_code: str,
                 "professor": row.professor_name,
                 "moves": [day.isoformat() for day in moves],
             })
-    row.external_id = retired_id_for(row.external_id, row.professor_name, row_groups)
+    row.external_id = retired_id_for(str(row.external_id), row.professor_name, row_groups)
     db.flush()
 
 
