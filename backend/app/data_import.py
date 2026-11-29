@@ -133,7 +133,7 @@ async def run_pipeline(folder: Path, step: Callable[[str], None]) -> dict:
         *({"faculty": code, "kind": "load"} for code in report.failed),
         *({"faculty": r.code, "kind": "professors"} for r in extracted if r.status != "ok"),
     ]
-    if professors.errors or professors.email_conflicts:
+    if professors.errors or professors.email_conflicts or professors.failed:
         problems.append({"faculty": None, "kind": "professors_save"})
     return {
         "schedule": {

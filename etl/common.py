@@ -5,6 +5,12 @@ import os
 from pathlib import Path
 
 
+def describe_db_error(exc: Exception) -> str:
+    """The error's class and SQLSTATE only: its message and parameters can hold names and emails."""
+    code = getattr(getattr(exc, "orig", None), "sqlstate", None)
+    return f"{type(exc).__name__} (SQLSTATE {code})" if code else type(exc).__name__
+
+
 def write_json_atomic(path: Path, document: dict, indent: int | None) -> int:
     """Write UTF-8 JSON to a temporary file, then rename it. Returns the file size in bytes.
 
