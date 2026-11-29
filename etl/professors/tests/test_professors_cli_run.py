@@ -1,8 +1,10 @@
 """Professors command line: what runs for each step, and what it prints. The steps are replaced; no network, no database
 (except the faculty query, which runs against the test session)."""
 import asyncio
+import inspect
 import uuid
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from alembic import command
@@ -13,7 +15,7 @@ from app.db import engine
 from app.models import Faculty
 from etl.professors import cli
 from etl.professors.extract import ExtractResult
-from etl.professors.load import LoadReport
+from etl.professors.load import LoadReport, load_professors
 
 
 @pytest.fixture(scope="session")
@@ -53,7 +55,7 @@ def test_no_faculties_stops_with_a_message(monkeypatch, capsys) -> None:
 
 
 def test_extract_then_load_prints_both_results(monkeypatch, capsys) -> None:
-    async def fake_extract(codes):
+    async def fake_extract(codes, output_dir):
         return [
             ExtractResult("ing", "ok", stored=2, skipped=1, path="data/professors/ing.json"),
             ExtractResult("sti", "error", note="HTTP error: 500"),
@@ -63,7 +65,7 @@ def test_extract_then_load_prints_both_results(monkeypatch, capsys) -> None:
     monkeypatch.setattr(cli, "extract_faculties", fake_extract)
     monkeypatch.setattr(
         cli, "load_professors",
-        lambda faculty=None: LoadReport(files=["ing.json"], records=2, stored=2,
+        lambda directory, faculty=None, complete=True: LoadReport(files=["ing.json"], records=2, stored=2,
                                         warnings=["duplicate email: id a left out, id b kept"],
                                         errors=["bad.json: cannot read"], email_conflicts=["c"]),
     )
@@ -78,23 +80,56 @@ def test_extract_then_load_prints_both_results(monkeypatch, capsys) -> None:
     assert "refused, id c" in out
 
 
-def test_load_only_passes_the_faculty_and_does_not_extract(monkeypatch, capsys) -> None:
-    seen = {}
+@pytest.mark.parametrize("argv", [["--step", "load", "--faculty", "ing"], ["--faculty", "ing"]])
+def test_a_load_downloads_afresh_and_loads_only_that(monkeypatch, capsys, argv) -> None:
+    seen: dict = {}
 
-    def fake_load(faculty=None):
-        seen["faculty"] = faculty
+    async def fake_extract(codes, output_dir):
+        seen["extracted"] = (codes, output_dir)
+        return [ExtractResult("ing", "ok")]
+
+    def fake_load(directory, faculty=None, complete=True):
+        seen["loaded"] = (directory, faculty, complete)
         return LoadReport()
 
-    async def no_extract(codes):
-        raise AssertionError("extract must not run for --step load")
-
+    monkeypatch.setattr(cli, "_faculty_codes", lambda faculty: ["ing"])
+    monkeypatch.setattr(cli, "extract_faculties", fake_extract)
     monkeypatch.setattr(cli, "load_professors", fake_load)
-    monkeypatch.setattr(cli, "extract_faculties", no_extract)
 
-    asyncio.run(cli._main(["--step", "load", "--faculty", "ing"]))
+    asyncio.run(cli._main(argv))
 
-    assert seen["faculty"] == "ing"
+    codes, folder = seen["extracted"]
+    assert codes == ["ing"]
+    assert seen["loaded"] == (folder, "ing", True)
+    assert folder.resolve() != Path("data/professors").resolve()
+    assert not folder.exists()  # temporary: nothing is left to be loaded again
     assert "distinct professors: 0" in capsys.readouterr().out
+
+
+def test_a_faculty_that_was_not_downloaded_makes_the_load_partial(monkeypatch) -> None:
+    seen: dict = {}
+
+    async def fake_extract(codes, output_dir):
+        return [ExtractResult("ing", "ok"), ExtractResult("sti", "error", note="HTTP error: 500")]
+
+    def fake_load(directory, faculty=None, complete=True):
+        seen["complete"] = complete
+        return LoadReport()
+
+    monkeypatch.setattr(cli, "_faculty_codes", lambda faculty: ["ing", "sti"])
+    monkeypatch.setattr(cli, "extract_faculties", fake_extract)
+    monkeypatch.setattr(cli, "load_professors", fake_load)
+
+    asyncio.run(cli._main(["--step", "load"]))
+
+    assert seen["complete"] is False
+
+
+def test_the_professor_load_has_no_default_folder() -> None:
+    # Only the signature is looked at: calling it would load real files if a default came back.
+    folder = inspect.signature(load_professors).parameters["directory"]
+
+    assert folder.default is inspect.Parameter.empty
 
 
 def test_extract_only_does_not_load(monkeypatch, capsys) -> None:
