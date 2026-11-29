@@ -27,6 +27,13 @@ What I got: the loader names classes by subject (D-034); one schedule lock taken
 Tests changed (named as required): `test_loader.py` (`test_merged_row_is_a_didactic_activity_of_priority_five` renamed to `test_merged_row_has_priority_five_and_one_type`, expects the subject name); `test_loader_db.py` (`test_first_load_stores_one_row_per_slot_and_the_capacity_rule` expects subject names); `test_calendar_checks.py` (the exam moved within a session now has a group); `test_professor_move.py` (the one-off move test sets up an exam session; assertions unchanged).
 Result: see the pull request.
 
+## 2026-11-29 · Import safety, admin screen (D-032)
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: "go ahead" after the screen mock was shown for confirmation.
+What I got: the Data import tab shows held faculties with confirmation, the new counts, moves, people and groups to check, skipped entries, and "another import is running"; texts in Romanian and English.
+Tests changed to the new behaviour (named as required): `frontend/tests/unit/admin-import.test.js` (sample result has the new fields; the count-line assertions expect the new combined lines).
+Result: all frontend checks pass; screen looked at in headless Chrome with made-up data.
+
 ## 2026-11-29 · Import safety, backend (D-032)
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: build the approved plan, first pull request: class identity, 10% guard, email and removal reports, one run at a time, a record of each run, full reporting. Approved with both recommendations (a held faculty is left unchanged; a professor with an account keeps the stored email).

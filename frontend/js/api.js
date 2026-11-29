@@ -129,8 +129,10 @@
     createBooking: (body) => send("POST", "/bookings", body),
     // Cancels your own pending booking. Resolves with the booking, now cancelled.
     // The admin's data import (C-012): the state of the last run, and starting one (409 while one runs).
+    // `confirm`: the held faculties this run may apply.
     dataImport: () => get("/admin/data-import"),
-    startDataImport: () => send("POST", "/admin/data-import"),
+    startDataImport: (confirm) =>
+      send("POST", "/admin/data-import", { confirm }),
     // Admin review of booking requests (C-006). Only an administrator gets an answer.
     pendingBookings: () => get("/admin/bookings/pending"),
     // Booking history (admin, C-006): one page of bookings. params: limit, offset, faculty_id, classroom_id, status.
