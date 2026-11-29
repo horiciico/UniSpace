@@ -1,4 +1,4 @@
-"""Professors pipeline, step 2 (load): upsert the files in `data/professors/` into `professors`.
+"""Professors pipeline, step 2 (load): upsert freshly downloaded files into `professors`.
 
 One person is one email (D-019). Records that share a normalized email are one professor: one id is
 kept, the others are left out and logged as warnings. The kept id is, in order: the id already stored
@@ -27,7 +27,6 @@ from sqlalchemy.orm import Session
 from app.db import SessionLocal
 from app.models import Activity, Professor, User
 from etl.common import describe_db_error
-from etl.professors.extract import PROFESSORS_DIR
 
 
 @dataclass
@@ -186,7 +185,7 @@ def sync_professors(db: Session, docs: list[tuple[str, dict]], full_run: bool, r
 
 
 def load_professors(
-    directory: Path = PROFESSORS_DIR, faculty: str | None = None, complete: bool = True
+    directory: Path, faculty: str | None = None, complete: bool = True
 ) -> LoadReport:
     """Read the files (all, or one faculty) and sync them in one commit.
 
