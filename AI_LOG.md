@@ -8,6 +8,13 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-11-29 · Command-line import loads only fresh files; database errors hold no values
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: after an audit of the import pipelines, start with the two gaps that need no decision: the command line must not load old files or a unit that is not current; database errors must not hold personal data and one bad record must fail alone.
+What I got: `etl --step load` (and the full run) download into a temporary folder and load only that; `load_all` has no default folder; a unit that is not current is refused; database errors are reported by class and SQLSTATE; a professor record or id move the database refuses fails alone and is reported.
+Incident: a new test, run before the fix, called the real loader and loaded the 22 November files into the development database (52 classes restored, 42 cancelled; nothing deleted). The test now only inspects the signature.
+Result: `node scripts/test-all.mjs`: all suites pass. The real command line was run twice on a throwaway database: 6142 classes, then no change.
+
 ## 2026-11-27 · Admin data import that never deletes (D-031)
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: an admin panel action that runs the schedule and professors pipelines; a rerun must update and not delete activities, bookings, moves or planning. Plan answers: cancel vanished classes; keep and list clashes; review the screen in the pull request.

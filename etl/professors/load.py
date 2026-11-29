@@ -9,7 +9,8 @@ the users and activities that pointed at the old id are moved to the new one. Th
 (all faculties, every file readable); a partial run only reports the refusal.
 
 Otherwise idempotent: a professor is inserted, or updated by id. Nothing is deleted, so a professor
-missing from the latest files stays in the table. Emails are not printed or logged.
+missing from the latest files stays in the table. Emails are not printed or logged: a database
+error is reported by its class and SQLSTATE only. A record the database refuses fails alone.
 Run through `etl.professors.cli`.
 """
 
@@ -20,11 +21,12 @@ from pathlib import Path
 
 from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.exc import DataError, IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
 from app.models import Activity, Professor, User
+from etl.common import describe_db_error
 from etl.professors.extract import PROFESSORS_DIR
 
 
@@ -37,6 +39,7 @@ class LoadReport:
     rekeyed: list[tuple[str, str]] = field(default_factory=list)  # (old id, new id) for the same email
     stored: int = 0  # inserted or updated
     email_conflicts: list[str] = field(default_factory=list)  # ids the database refused (email held by another id)
+    failed: list[tuple[str, str]] = field(default_factory=list)  # (id, error) of records not saved
     warnings: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
 
@@ -152,6 +155,9 @@ def upsert_professors(db: Session, records: list[dict], report: LoadReport) -> N
         except IntegrityError:  # the email is held by another id in the table; the rest still load
             report.email_conflicts.append(record["id"])
             continue
+        except DataError as exc:  # a value the column cannot hold; the rest still load
+            report.failed.append((record["id"], describe_db_error(exc)))
+            continue
         report.stored += 1
 
 
@@ -168,7 +174,12 @@ def sync_professors(db: Session, docs: list[tuple[str, dict]], full_run: bool, r
     if full_run:
         seen = {record["id"] for _, doc in docs for record in doc.get("professors") or []}
         for old, new in plan_rekeys(merged.records, stored, seen):
-            rekey_professor(db, old, new)
+            try:
+                with db.begin_nested():
+                    rekey_professor(db, old, new)
+            except (DataError, IntegrityError) as exc:  # this person stays under the old id
+                report.failed.append((new, describe_db_error(exc)))
+                continue
             report.rekeyed.append((old, new))
             report.warnings.append(f"id {old} replaced by id {new} (same email); users and activities moved")
     upsert_professors(db, merged.records, report)
@@ -194,5 +205,5 @@ def load_professors(
     except SQLAlchemyError as exc:
         report.stored = 0
         report.rekeyed = []
-        report.errors.append(f"database error: {type(exc).__name__}: {exc}")
+        report.errors.append(f"database error: {describe_db_error(exc)}")
     return report

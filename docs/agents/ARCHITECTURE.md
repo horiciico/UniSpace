@@ -107,11 +107,13 @@ thread, into a temporary folder. The backend image copies `etl/` to `/opt/etl` (
 |---|---|---|
 | 1 faculties | `GET /api/faculties` | `faculties` |
 | 2 sync | active semester or module per faculty (`isCurrent`, date fallback) | `planning_time_units` |
-| 3 schedules | `GET /api/faculties/{code}/schedule/weekly` per current unit | `data/schedules/*.json` (file, not the database) |
-| 4 load | reads the files; rooms from `/api/faculties/{code}/rooms` (`?faculty=` filter, paginated) | `classrooms`, `student_groups`, `activities` |
+| 3 schedules | `GET /api/faculties/{code}/schedule/weekly` per current unit | files (not the database) |
+| 4 load | reads the files the same run downloaded, into the current unit only; rooms from `/api/faculties/{code}/rooms` (`?faculty=` filter, paginated) | `classrooms`, `student_groups`, `activities` |
 
 Run it: `docker compose --profile etl run --rm etl` (all four steps). Options: `--faculty <code>`,
 `--step sync|schedules|load`.
+`load` runs steps 3 and 4 into a temporary folder; `schedules` alone leaves files in
+`data/schedules/` to look at, which are never loaded.
 
 ### Professors pipeline (`etl/professors/`)
 A separate pipeline, run by an admin on demand (not on a schedule). Source: the ULBS professors API.
@@ -131,7 +133,8 @@ professor in several faculties is stored once. Records that share a normalized e
 one id is kept (the id already stored for that email, else one used by an activity, else the smallest)
 and each other id is logged as a warning. If the API replaces a stored id with a new id for the same
 email, the row takes the new id and the users and activities that pointed at the old one are moved (full
-runs only). Emails are not printed or logged.
+runs only). Emails are not printed or logged: a database error is reported by its class and SQLSTATE,
+and a record the database refuses fails alone.
 
 Rules the loader applies (decisions D-014 to D-017 and the ETL answers in OPEN-QUESTIONS):
 - one `activities` row per (room, day, parity, start, end); every entry in that slot is merged into it.

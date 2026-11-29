@@ -51,10 +51,12 @@ def format_load(report: LoadReport) -> str:
         f"moved to a new id (same email, full run): {len(report.rekeyed)}",
         f"stored (inserted or updated): {report.stored}",
         f"refused by the database (email held by another stored id): {len(report.email_conflicts)}",
+        f"could not be saved: {len(report.failed)}",
     ]
     lines.extend(f"  error: {error}" for error in report.errors)
     lines.extend(f"  warning: {warning}" for warning in report.warnings)
     lines.extend(f"  refused, id {pid}" for pid in report.email_conflicts)
+    lines.extend(f"  failed, id {pid}: {reason}" for pid, reason in report.failed)
     return "\n".join(lines)
 
 

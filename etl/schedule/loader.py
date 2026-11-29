@@ -1,6 +1,7 @@
 """Step 4: load the weekly schedule files into PostgreSQL.
 
-Reads data/schedules/*.json (written by step 3) and writes:
+Reads files that were just downloaded (step 3 into a temporary folder), never files left from an
+earlier run, and loads them only into the faculty's current planning unit. Writes:
 - classrooms: one row per ULBS room id. Capacity is NULL when the ULBS rooms list has none.
 - student_groups: one row per ULBS studyFormation id.
 - activities: one row per (room, day, parity, start, end). Every entry that falls in the same
@@ -13,8 +14,9 @@ Rules:
   is set CANCELLED, and set APPROVED again if it comes back. A file with no class to store
   cancels nothing. Bookings, moves and exams are never written
 - a file that cannot be read or loaded is reported and does not stop the other files
+- a database error is reported by its class and SQLSTATE only: its text can hold names
 
-Run through the compose profile (or as step 4 of the full pipeline):
+Run through the compose profile (it downloads first; also the last step of the full pipeline):
     docker compose --profile etl run --rm etl --step load
     docker compose --profile etl run --rm etl --step load --faculty ing
 """
@@ -24,6 +26,7 @@ import asyncio
 import hashlib
 import json
 import re
+import tempfile
 import uuid
 from dataclasses import dataclass, field
 from datetime import time
@@ -31,6 +34,7 @@ from pathlib import Path
 
 import httpx
 from sqlalchemy import delete, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
@@ -46,8 +50,9 @@ from app.models import (
     Status,
     StudentGroup,
 )
+from etl.common import describe_db_error
 from etl.schedule.common import TIMEOUT_SECONDS
-from etl.schedule.download import SCHEDULES_DIR
+from etl.schedule.download import DownloadResult, download_schedules, format_download_summary
 
 # The path's faculty is ignored by the API; `?faculty=` selects the owning faculty's rooms.
 # Owner-less rooms only appear in the list without the parameter, so both are read.
@@ -470,6 +475,8 @@ def load_envelope(db: Session, envelope: dict, ctx: LoadContext, report: LoadRep
         raise ValueError("planning unit is not in the database; run the sync step first")
     if unit.faculty_id != ctx.faculty_ids.get(faculty_code):
         raise ValueError(f"planning unit belongs to another faculty than {faculty_code!r}")
+    if not unit.is_current:
+        raise ValueError("planning unit is not current; run the sync step first")
 
     blocks: list[Block] = []
     for day_items in envelope["schedule"]["data"].values():
@@ -509,7 +516,7 @@ def load_envelope(db: Session, envelope: dict, ctx: LoadContext, report: LoadRep
                     sync_activity_groups(db, activity.id, group_ids)
         except Exception as exc:  # one bad row must not stop the file
             report.unparsed.append((source, members[0].item_id, members[0].subject,
-                                    f"database error: {type(exc).__name__}: {exc}"))
+                                    f"database error: {describe_db_error(exc)}"))
 
     if groups:
         cancel_stale(db, unit.id, seen, report)
@@ -535,7 +542,7 @@ def read_envelopes(schedules_dir: Path, faculty_code: str | None, report: LoadRe
     return envelopes
 
 
-async def load_all(faculty_code: str | None = None, schedules_dir: Path = SCHEDULES_DIR) -> LoadReport:
+async def load_all(faculty_code: str | None, schedules_dir: Path) -> LoadReport:
     report = LoadReport()
     envelopes = read_envelopes(schedules_dir, faculty_code, report)
     if not envelopes:
@@ -558,8 +565,36 @@ async def load_all(faculty_code: str | None = None, schedules_dir: Path = SCHEDU
                 db.rollback()
                 ctx.forget_unsaved()
                 report.failed.append(str(envelope.get("faculty_code")))
-                report.errors.append(f"{source}: {type(exc).__name__}: {exc}")
+                if isinstance(exc, SQLAlchemyError):
+                    report.errors.append(f"{source}: database error: {describe_db_error(exc)}")
+                else:
+                    report.errors.append(f"{source}: {type(exc).__name__}: {exc}")
     return report
+
+
+async def load_fresh(faculty_code: str | None = None) -> tuple[list[DownloadResult], LoadReport]:
+    """Download the current schedules into a temporary folder and load exactly those files.
+
+    An older file would put an earlier timetable back, so none is read from disk.
+    """
+    with tempfile.TemporaryDirectory() as folder:
+        downloads = await download_schedules(faculty_code, Path(folder))
+        if not downloads:
+            return downloads, LoadReport()
+        return downloads, await load_all(faculty_code, Path(folder))
+
+
+async def run_fresh(faculty_code: str | None) -> None:
+    """load_fresh for the command line: print what was downloaded and what was loaded."""
+    downloads, report = await load_fresh(faculty_code)
+    if not downloads:
+        print(f"No current planning unit found{' for ' + faculty_code if faculty_code else ''}. "
+              "Run the sync step first.")
+        return
+    print()
+    print(format_download_summary(downloads))
+    print()
+    print(format_report(report))
 
 
 def format_report(report: LoadReport) -> str:
@@ -594,18 +629,14 @@ def format_report(report: LoadReport) -> str:
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Load the schedule files into PostgreSQL")
-    parser.add_argument("--faculty", help="only this faculty's files, e.g. ing")
+    parser = argparse.ArgumentParser(description="Download the schedules and load them into PostgreSQL")
+    parser.add_argument("--faculty", help="only this faculty, e.g. ing")
     return parser.parse_args(argv)
 
 
 async def _main(argv: list[str] | None = None) -> None:
     args = _parse_args(argv)
-    report = await load_all(args.faculty)
-    if not report.files_loaded and not report.errors:
-        print("No schedule files found in data/schedules. Run the schedules step first.")
-        return
-    print(format_report(report))
+    await run_fresh(args.faculty)
 
 
 if __name__ == "__main__":
