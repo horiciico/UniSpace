@@ -20,8 +20,6 @@ from app.models import (
     Activity,
     ActivityGroup,
     ActivityType,
-    Booking,
-    BookingStatus,
     Classroom,
     Faculty,
     Parity,
@@ -222,7 +220,7 @@ def pipelines(monkeypatch) -> dict:
     monkeypatch.setattr(data_import, "load_all", load)
     monkeypatch.setattr(data_import, "extract_faculties", extract)
     monkeypatch.setattr(data_import, "load_professors", professors)
-    monkeypatch.setattr(data_import, "find_clashes", lambda db, first: [{"what": "exam"}])
+    monkeypatch.setattr(data_import.conflicts, "check_now", lambda: 3)
     return calls
 
 
@@ -262,7 +260,7 @@ def test_a_run_does_the_schedule_then_the_professors(pipelines: dict, tmp_path: 
         {"faculty": "bad4", "kind": "load"},
         {"faculty": "bad5", "kind": "professors"},
     ]
-    assert result["clashes"] == [{"what": "exam"}]
+    assert result["conflicts"] == 3
 
 
 def test_a_run_only_reads_the_files_it_downloaded(pipelines: dict, tmp_path: Path) -> None:
@@ -297,147 +295,6 @@ def test_a_professor_save_error_is_a_problem_without_its_text(
 
     assert {"faculty": None, "kind": "professors_save"} in result["problems"]
     assert "someone@" not in str(result)
-
-
-# --- The clashes ---------------------------------------------------------------------------
-
-
-@pytest.fixture
-def world(db: Session) -> dict:
-    tag = uuid.uuid4().hex[:8]
-    faculty = Faculty(code=f"i{tag}", name="Facultatea de Test")
-    db.add(faculty)
-    db.flush()
-    unit = PlanningTimeUnit(
-        faculty_id=faculty.id,
-        external_id=1,
-        year=2026,
-        name="Semestrul 1",
-        type=PlanningUnitType.SEMESTER,
-        start_date=date(2026, 10, 5),
-        end_date=date(2027, 1, 31),
-    )
-    room = Classroom(name=f"R-{tag}", capacity=30, faculty_id=faculty.id, external_id=tag)
-    other = Classroom(name=f"S-{tag}", capacity=30, faculty_id=faculty.id, external_id=f"{tag}b")
-    group = StudentGroup(name=f"G-{tag}", external_id=int(tag, 16) % 2_000_000_000)
-    user = User(email=f"{tag}@ulbsibiu.ro", name="U", role=Role.STUDENT)
-    db.add_all([unit, room, other, group, user])
-    db.flush()
-    professor = uuid.uuid4()
-
-    def activity(name: str, classroom: Classroom, start: time, **kw) -> Activity:
-        values = dict(
-            name=name,
-            type=ActivityType.COURSE,
-            priority=Priority.COURSE,
-            classroom_id=classroom.id,
-            day_of_week=1,
-            start_time=start,
-            end_time=time(start.hour + 1, 30),
-            parity=Parity.ALL,
-            status=Status.APPROVED,
-        )
-        values.update(kw)
-        row = Activity(**values)
-        db.add(row)
-        db.flush()
-        return row
-
-    course = activity(
-        "Imported",
-        room,
-        time(8, 0),
-        planning_time_unit_id=unit.id,
-        external_id=f"c-{tag}",
-        professor_id=professor,
-    )
-    db.add(ActivityGroup(activity_id=course.id, group_id=group.id))
-
-    def booking(day: date, status: BookingStatus = BookingStatus.APPROVED) -> None:
-        db.add(
-            Booking(
-                user_id=user.id,
-                classroom_id=room.id,
-                specific_date=day,
-                start_time=time(9, 0),
-                end_time=time(10, 0),
-                title="Club",
-                status=status,
-            )
-        )
-        db.flush()
-
-    return {
-        "room": room,
-        "other": other,
-        "group": group,
-        "professor": professor,
-        "activity": activity,
-        "booking": booking,
-    }
-
-
-def clashes(db: Session, world: dict) -> list[dict]:
-    names = {world["room"].name, world["other"].name}
-    return [c for c in data_import.find_clashes(db, MONDAY) if c["room"] in names]
-
-
-def test_a_booking_over_an_imported_class_is_listed(db: Session, world: dict) -> None:
-    world["booking"](MONDAY)
-
-    assert clashes(db, world) == [
-        {
-            "date": "2026-12-07",
-            "start": "09:00",
-            "end": "10:00",
-            "room": world["room"].name,
-            "what": "booking",
-            "title": "Club",
-            "class_start": "08:00",
-            "class_end": "09:30",
-            "class_room": world["room"].name,
-            "reasons": ["room"],
-        }
-    ]
-
-
-def test_past_pending_and_other_day_bookings_are_not_listed(db: Session, world: dict) -> None:
-    world["booking"](date(2026, 11, 30))  # before the first day asked for
-    world["booking"](MONDAY, BookingStatus.PENDING)
-    world["booking"](date(2026, 12, 8))  # a Tuesday: the class is on Mondays
-
-    assert clashes(db, world) == []
-
-
-def test_an_exam_clashes_by_professor_or_group_in_another_room(db: Session, world: dict) -> None:
-    exam = world["activity"](
-        "Algebra",
-        world["other"],
-        time(9, 0),
-        type=ActivityType.EXAM,
-        specific_date=MONDAY,
-        professor_id=world["professor"],
-    )
-    db.add(ActivityGroup(activity_id=exam.id, group_id=world["group"].id))
-    db.flush()
-
-    found = clashes(db, world)
-
-    assert [(c["what"], c["title"], c["reasons"]) for c in found] == [
-        ("exam", "Algebra", ["professor", "group"])
-    ]
-    assert found[0]["class_room"] == world["room"].name
-
-
-def test_a_moved_class_in_the_same_room_is_listed_and_a_cancelled_one_is_not(
-    db: Session, world: dict
-) -> None:
-    world["activity"]("Moved", world["room"], time(9, 0), specific_date=MONDAY)
-    world["activity"](
-        "Old", world["room"], time(8, 0), specific_date=MONDAY, status=Status.CANCELLED
-    )
-
-    assert [(c["what"], c["title"]) for c in clashes(db, world)] == [("class", "Moved")]
 
 
 def test_cancelled_classes_leave_the_group_and_professor_lists(db: Session) -> None:

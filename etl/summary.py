@@ -39,7 +39,7 @@ def summarize(
     report: LoadReport | None = None,
     extracted: list[ExtractResult] | None = None,
     professors: ProfessorsReport | None = None,
-    clashes: list[dict] | None = None,
+    conflicts: int | None = None,
 ) -> dict:
     """`None` for a part that this run did not do."""
     synced, downloads, extracted = synced or [], downloads or [], extracted or []
@@ -94,5 +94,5 @@ def summarize(
         "professor_warnings": professors.warnings if professors else [],  # ids only
         "email_changes": professors.email_changes if professors else [],
         "missing_professors": professors.missing if professors else [],
-        "clashes": clashes or [],
+        "conflicts": conflicts,  # how many wait; null when not checked
     }

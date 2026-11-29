@@ -4,8 +4,8 @@ a background thread.
 One run at a time, shared with the command lines through a database lock. Every run is recorded
 (app.import_runs). Each run downloads into its own temporary folder and loads only those files.
 The pipelines update and never delete; a faculty that would lose over 10% of its classes is held
-until the admin starts a run that names it. Afterwards the run lists the imported classes that
-clash with an approved booking, a moved class or an exam.
+until the admin starts a run that names it. Afterwards the conflict list is
+checked again (app.conflicts, D-033).
 
 Error texts of a failed save can hold email addresses, so none is returned or logged.
 """
@@ -15,25 +15,12 @@ import logging
 import tempfile
 import threading
 from collections.abc import Callable, Collection
-from datetime import date
 from pathlib import Path
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session, joinedload
-
 import etl.lock as lock
+from app import conflicts
 from app import import_runs as runs
 from app.db import SessionLocal
-from app.models import (
-    Activity,
-    ActivityGroup,
-    ActivityType,
-    Booking,
-    BookingStatus,
-    Classroom,
-    Status,
-)
-from app.planning import Occurrence, hhmm, local_today, occurrences
 from etl.professors.extract import extract_faculties
 from etl.professors.load import load_professors
 from etl.schedule.download import download_schedules
@@ -149,96 +136,4 @@ async def run_pipeline(
     )
 
     step("clashes")
-    with SessionLocal() as db:
-        clashes = find_clashes(db, local_today())
-
-    return summarize(synced, downloads, report, extracted, professors, clashes)
-
-
-def _groups(db: Session, activity_id) -> set:
-    return set(
-        db.scalars(
-            select(ActivityGroup.group_id).where(ActivityGroup.activity_id == activity_id)
-        ).all()
-    )
-
-
-def find_clashes(db: Session, first: date) -> list[dict]:
-    """From `first` on: the approved bookings, moved classes and exams that overlap an imported
-    weekly class. A booking clashes by room; a moved class or exam also by professor or group."""
-    imported: dict[date, list[Occurrence]] = {}
-
-    def classes_on(day: date) -> list[Occurrence]:
-        if day not in imported:
-            imported[day] = occurrences(
-                db, day, day, Activity.external_id.is_not(None), Activity.specific_date.is_(None)
-            )
-        return imported[day]
-
-    found: list[dict] = []
-
-    def check(day, start, end, room, what, title, professor_id=None, groups=frozenset()) -> None:
-        for other in classes_on(day):
-            from_time = other.start_time or other.activity.start_time
-            to_time = other.end_time or other.activity.end_time
-            if not (from_time < end and start < to_time):
-                continue
-            reasons = []
-            if other.activity.classroom_id == room.id:
-                reasons.append("room")
-            if professor_id is not None and other.activity.professor_id == professor_id:
-                reasons.append("professor")
-            if groups and groups & _groups(db, other.activity.id):
-                reasons.append("group")
-            if not reasons:
-                continue
-            found.append(
-                {
-                    "date": day.isoformat(),
-                    "start": hhmm(start),
-                    "end": hhmm(end),
-                    "room": room.name,
-                    "what": what,
-                    "title": title,
-                    "class_start": hhmm(from_time),
-                    "class_end": hhmm(to_time),
-                    "class_room": other.activity.classroom.name,
-                    "reasons": reasons,
-                }
-            )
-
-    bookings = db.execute(
-        select(Booking, Classroom)
-        .join(Classroom, Classroom.id == Booking.classroom_id)
-        .where(Booking.status == BookingStatus.APPROVED, Booking.specific_date >= first)
-    ).all()
-    for booking, room in bookings:
-        check(
-            booking.specific_date,
-            booking.start_time,
-            booking.end_time,
-            room,
-            "booking",
-            booking.title,
-        )
-    one_offs = db.scalars(
-        select(Activity)
-        .options(joinedload(Activity.classroom))
-        .where(
-            Activity.specific_date >= first,
-            Activity.external_id.is_(None),
-            Activity.status != Status.CANCELLED,
-        )
-    ).all()
-    for one_off in one_offs:
-        check(
-            one_off.specific_date,
-            one_off.start_time,
-            one_off.end_time,
-            one_off.classroom,
-            "exam" if one_off.type == ActivityType.EXAM else "class",
-            one_off.name,
-            one_off.professor_id,
-            _groups(db, one_off.id),
-        )
-    return sorted(found, key=lambda c: (c["date"], c["start"], c["room"]))
+    return summarize(synced, downloads, report, extracted, professors, conflicts.check_now())

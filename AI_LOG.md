@@ -34,6 +34,13 @@ What I got: the loader names classes by subject (D-034); one schedule lock taken
 Tests changed (named as required): `test_loader.py` (`test_merged_row_is_a_didactic_activity_of_priority_five` renamed to `test_merged_row_has_priority_five_and_one_type`, expects the subject name); `test_loader_db.py` (`test_first_load_stores_one_row_per_slot_and_the_capacity_rule` expects subject names); `test_calendar_checks.py` (the exam moved within a session now has a group); `test_professor_move.py` (the one-off move test sets up an exam session; assertions unchanged).
 Result: see the pull request.
 
+## 2026-11-29 · Import conflict list (D-033)
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: "do not show the accepted conflicts; go ahead with the mock", building the approved second pull request.
+What I got: the check for room, professor and group overlaps, a migration for `import_conflicts`, two admin endpoints, the list with filters and bulk accept in Romanian and English, D-033 and C-012.
+Tests changed to the new behaviour (named as required): `backend/tests/test_data_import.py` (the four `find_clashes` tests and their fixture are removed; their scenarios are in `test_conflicts.py` against the conflict list; the run reports a conflict count); `backend/tests/test_models.py` (adds `import_conflicts`); `etl/tests/test_command_line_runs.py` (the check is stood in); `frontend/tests/unit/admin-import.test.js` (the clashes table tests are replaced by conflict list tests).
+Result: backend, ETL and frontend tests pass; on a copy of the development database the check found 256 conflicts in about a second.
+
 ## 2026-11-29 · Import safety, admin screen (D-032)
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: "go ahead" after the screen mock was shown for confirmation.
