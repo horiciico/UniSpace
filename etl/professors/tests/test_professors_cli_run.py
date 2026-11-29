@@ -110,3 +110,10 @@ def test_extract_only_does_not_load(monkeypatch, capsys) -> None:
     asyncio.run(cli._main(["--step", "extract"]))
 
     assert loads == []
+
+
+def test_the_summary_lists_each_record_that_failed() -> None:
+    text = cli.format_load(LoadReport(failed=[("abc", "DataError (SQLSTATE 22001)")]))
+
+    assert "could not be saved: 1" in text
+    assert "failed, id abc: DataError (SQLSTATE 22001)" in text
