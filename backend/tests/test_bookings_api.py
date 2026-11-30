@@ -690,3 +690,22 @@ def test_bookings_are_not_added_to_a_group_or_professor_timetable(db, world, mon
     )
 
     assert all(item["activity_type"] != "BOOKING" for item in data["items"])
+
+
+@pytest.mark.parametrize(
+    ("role", "priority"),
+    [
+        (Role.STUDENT, Priority.STUDENT),
+        (Role.STUDENT_ORG, Priority.STUDENT_ORG),
+        (Role.ADMIN, Priority.FACULTY_EVENT),
+        (Role.PROFESSOR, Priority.STUDENT),
+    ],
+)
+def test_a_booking_stores_the_priority_of_its_owner(db, world, monkeypatch, role, priority) -> None:
+    client = make_client(db)
+    sign_in(db, client, monkeypatch, "sub-pri", "priority@ulbsibiu.ro", role=role)
+
+    r = client.post("/api/bookings", json=body(world))
+
+    assert r.status_code == 201
+    assert db.get(Booking, uuid.UUID(r.json()["id"])).priority == priority

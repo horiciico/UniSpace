@@ -50,7 +50,7 @@ def test_all_tables_and_enums_registered() -> None:
     assert (
         Priority.COURSE
         > Priority.EXAM
-        > Priority.OFFICIAL_FACULTY
+        > Priority.FACULTY_EVENT
         > Priority.STUDENT_ORG
         > Priority.STUDENT
     )
@@ -264,3 +264,32 @@ def test_a_room_with_bookings_cannot_be_deleted(db: Session) -> None:
 
     with pytest.raises(IntegrityError), db.begin_nested():
         db.execute(text("DELETE FROM classrooms WHERE id = :id"), {"id": room.id})
+
+
+def test_booking_priority_defaults_to_student_and_requirements_to_none(db: Session) -> None:
+    booking = make_booking(db, make_booking_user(db), make_room(db))
+    db.refresh(booking)
+
+    assert booking.priority == Priority.STUDENT
+    assert booking.required_seats is None and booking.needs_projector is None
+
+
+def test_booking_priority_and_requirements_are_checked(db: Session) -> None:
+    user = make_booking_user(db)
+    room = make_room(db)
+    for kw in [dict(priority=0), dict(priority=4), dict(required_seats=0)]:
+        with pytest.raises(IntegrityError), db.begin_nested():
+            make_booking(db, user, room, **kw)
+    booking = make_booking(db, user, room, priority=3, required_seats=1, needs_projector=True)
+    assert booking.required_seats == 1 and booking.needs_projector is True
+
+
+def test_activity_requirements_are_optional_and_checked(db: Session) -> None:
+    room = make_room(db)
+    activity = make_activity(db, room)
+    db.refresh(activity)
+    assert activity.required_seats is None and activity.needs_projector is None
+
+    with pytest.raises(IntegrityError), db.begin_nested():
+        make_activity(db, room, required_seats=0)
+    assert make_activity(db, room, required_seats=25, needs_projector=False).required_seats == 25
