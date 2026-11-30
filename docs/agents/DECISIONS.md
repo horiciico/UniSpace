@@ -36,7 +36,10 @@
 - D-029 · A class cannot be moved onto a holiday or into an exam session, and an approval follows the calendar
 - D-030 · Exams are scheduled in half hours, only in the groups' exam session
 - D-031 · An import updates and never deletes; an admin starts it from the panel
+<<<<<<< HEAD
 - D-034 · An imported class is named by its subject
+=======
+>>>>>>> 6c0189b05df1e44b8e5da9f0579a23908aefe50d
 
 ---
 
