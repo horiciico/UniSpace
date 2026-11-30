@@ -14,10 +14,14 @@ from app.db import engine
 from app.models import (
     AcademicPeriod,
     AcademicPeriodType,
+    Activity,
     Booking,
     BookingStatus,
     Classroom,
     Faculty,
+    PlanningTimeUnit,
+    PlanningUnitType,
+    Status,
 )
 from app.planning import occurrences
 from app.routers.academic_periods import PERIODS_LOCK, PeriodBody, check_body
@@ -230,7 +234,7 @@ def test_an_exam_itself_can_still_be_moved_within_the_session(
     world,  # noqa: F811
     client_signed_in,  # noqa: F811
 ) -> None:
-    exam = world["one_off"]("Colocviu", date(2026, 11, 23), (time(8, 0), time(9, 30)))
+    exam = exam_of(world, world["group_a"])
     period(db, E, date(2026, 11, 23), TUE, teaching_faculty(db, world))
 
     modules = availability(client_signed_in, exam)
@@ -239,6 +243,87 @@ def test_an_exam_itself_can_still_be_moved_within_the_session(
     response = move(client_signed_in, exam, move_body(world["room_b"]))
 
     assert response.status_code == 200, response.text
+
+
+OUTSIDE_DETAIL = "The new date is not in an exam session. An exam can only be moved within one."
+
+
+def exam_of(world: dict, *groups):  # noqa: F811
+    return world["one_off"](
+        "Colocviu", date(2026, 11, 23), (time(8, 0), time(9, 30)), groups=groups
+    )
+
+
+def test_an_exam_cannot_be_moved_out_of_the_session(
+    db,
+    world,  # noqa: F811
+    client_signed_in,  # noqa: F811
+) -> None:
+    exam = exam_of(world, world["group_a"])
+    period(db, E, date(2026, 11, 23), date(2026, 11, 23), teaching_faculty(db, world))
+
+    response = move(client_signed_in, exam, move_body(world["room_b"], original_date="2026-11-23"))
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == OUTSIDE_DETAIL
+    assert db.get(Activity, exam.id).status != Status.CANCELLED
+
+
+def test_an_exam_needs_the_session_of_every_group_s_faculty(
+    db,
+    world,  # noqa: F811
+    client_signed_in,  # noqa: F811
+) -> None:
+    other = make_faculty(db, "Alta")
+    other_unit = PlanningTimeUnit(
+        faculty_id=other.id,
+        external_id=1,
+        year=2026,
+        name="Semestrul 1",
+        type=PlanningUnitType.SEMESTER,
+        start_date=date(2026, 10, 5),
+        end_date=date(2027, 1, 31),
+    )
+    db.add(other_unit)
+    db.flush()
+    taught = world["weekly"](
+        "Elsewhere", (time(17, 0), time(18, 30)), day=5, groups=(world["group_b"],)
+    )
+    taught.planning_time_unit_id = other_unit.id
+    db.flush()
+    exam = exam_of(world, world["group_a"], world["group_b"])
+    period(db, E, TUE, TUE, teaching_faculty(db, world))
+
+    response = move(client_signed_in, exam, move_body(world["room_b"]))
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == OUTSIDE_DETAIL
+
+
+def test_the_room_s_faculty_need_not_be_in_a_session_for_an_exam_move(
+    db,
+    world,  # noqa: F811
+    client_signed_in,  # noqa: F811
+) -> None:
+    room = make_room(db, make_faculty(db, "Alta"))
+    room.is_bookable = True
+    exam = exam_of(world, world["group_a"])
+    period(db, E, TUE, TUE, teaching_faculty(db, world))
+
+    response = move(client_signed_in, exam, move_body(room))
+
+    assert response.status_code == 200, response.text
+
+
+def test_the_move_dialog_says_a_date_outside_the_session_is_closed_to_an_exam(
+    db,
+    world,  # noqa: F811
+    client_signed_in,  # noqa: F811
+) -> None:
+    modules = availability(client_signed_in, exam_of(world, world["group_a"]))
+
+    assert [m["available"] for m in modules] == [False] * 8
+    assert {m["conflict_reason"] for m in modules} == {"Not an exam session."}
 
 
 # --- approving a pending booking ------------------------------------------------------
@@ -272,7 +357,7 @@ def test_module_times_cannot_be_approved_once_the_date_is_an_exam_session(
     db: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     response, row = decide(
-        db, monkeypatch, make_room(db, None), E, start_time=time(13, 0), end_time=time(14, 30)
+        db, monkeypatch, make_room(db, None), E, start_time=time(9, 40), end_time=time(11, 10)
     )
 
     assert response.status_code == 400

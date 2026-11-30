@@ -20,7 +20,7 @@ from app.models import (
     Role,
     User,
 )
-from app.planning import LOCAL_TZ, local_now, validate_booking_times
+from app.planning import LOCAL_TZ, local_now, lock_schedule, validate_booking_times
 from app.routers.bookings import booking_out, clash
 from app.routers.classrooms import faculty_condition
 
@@ -97,6 +97,8 @@ def decide(
     longer allow these times (400, D-029).
     The requester is emailed once the decision is saved.
     """
+    if body.decision == "approve":
+        lock_schedule(db)
     booking = db.get(Booking, booking_id)
     if booking is None:
         raise HTTPException(404, "Booking not found.")

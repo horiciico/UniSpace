@@ -135,7 +135,7 @@ runs only). Emails are not printed or logged.
 Rules the loader applies (decisions D-014 to D-017 and the ETL answers in OPEN-QUESTIONS):
 - one `activities` row per (room, day, parity, start, end); every entry in that slot is merged into it.
 - every study group of a merged slot is linked in `activity_groups`; `activities.group_id` keeps the lowest group id.
-- stored rows are named "Didactic Activity", priority 5; the type comes from the ULBS name (see `ACTIVITY_TYPE_BY_NAME`).
+- stored rows are named by their subject ("A / B" for a mixed slot, D-034), priority 5; the type comes from the ULBS name (see `ACTIVITY_TYPE_BY_NAME`).
 - entries with no room, or an online room, are not stored. Entries with no time are reported as unparsed.
 - an entry with no study group is stored with no group; an entry with no type is stored as Course and reported as a warning.
 - rooms without a capacity store NULL ("unknown capacity").

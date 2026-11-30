@@ -15,6 +15,7 @@
 - PATTERN-007 · Check the signed-in UI in headless Chrome over the DevTools protocol · candidate
 - PATTERN-009 · Frontend unit tests load the real page markup, dictionaries and scripts in jsdom · candidate
 - PATTERN-008 · Keep the translation dictionaries complete with a test that reads the pages · candidate
+- PATTERN-010 · Take the schedule lock before a clash check · candidate
 
 ---
 
@@ -88,4 +89,12 @@
 - **How:** A pytest reads the HTML and JS files (mounted read-only into the test container) and checks that every key used exists in every dictionary, that the dictionaries have the same keys, and that no key is unused. Dictionaries are plain `register("lang", {...})` calls whose body is JSON, so the test can parse them without running JavaScript. Keys built at run time are listed explicitly.
 - **Example:** backend/tests/test_i18n.py
 - **Why:** A key missing in one language is caught before it reaches the browser, without a browser.
+- **Source:** code · confidence medium
+
+## PATTERN-010 · Take the schedule lock before a clash check
+- **Status:** candidate
+- **Use when:** a write books a room or places a class or an exam after checking that it is free.
+- **How:** Call `lock_schedule(db)` before reading what is busy; the transaction's commit or rollback releases it. Test that a second connection cannot take the lock while the check runs.
+- **Example:** backend/app/exams.py (schedule_exam), backend/tests/test_schedule_lock.py
+- **Why:** Without it, two requests at once both pass the check and double-book.
 - **Source:** code · confidence medium

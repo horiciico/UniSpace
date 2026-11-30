@@ -108,7 +108,8 @@ def test_first_load_stores_one_row_per_slot_and_the_capacity_rule(db: Session) -
     assert report.rooms_unknown_capacity == 1
     rows = db.scalars(select(Activity).where(Activity.planning_time_unit_id == unit.id)).all()
     assert len(rows) == 2
-    assert all(r.name == "Didactic Activity" and r.priority == 5 for r in rows)
+    assert sorted(r.name for r in rows) == ["Algebra", "Algebra / Analiza"]
+    assert all(r.priority == 5 for r in rows)
     known = db.scalar(select(Classroom).where(Classroom.external_id == room_known))
     assert known.capacity == 30 and known.faculty_id == faculty.id
     unknown = db.scalar(select(Classroom).where(Classroom.external_id == room_unknown))
@@ -262,3 +263,19 @@ def test_a_rerun_keeps_the_admin_room_fields_and_updates_only_the_etl_fields(db:
     assert classroom.board_type == "smartboard"
     assert classroom.access_notes == "Cheia la portar"
     assert classroom.equipment_notes == "24 PC-uri, 10 osciloscoape"
+
+
+def test_a_reload_gives_an_existing_row_its_subject_name(db: Session) -> None:
+    faculty, unit = setup_faculty_and_unit(db, "tstn")
+    room = str(uuid.uuid4())
+    ctx = LoadContext(rooms={room: RoomInfo("Sala A", 30, "tstn")}, faculty_ids={"tstn": faculty.id})
+    env = envelope("tstn", unit.id, {"Monday": [entry(1, room)]})
+    run(db, env, ctx)
+    row = db.scalar(select(Activity).where(Activity.planning_time_unit_id == unit.id))
+    row.name = "Didactic Activity"  # as the earlier importer stored it
+    db.flush()
+
+    report = run(db, env, ctx)
+
+    assert report.updated == 1
+    assert row.name == "Algebra"

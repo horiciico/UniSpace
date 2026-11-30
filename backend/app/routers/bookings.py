@@ -18,7 +18,14 @@ from app.models import (
     Role,
     User,
 )
-from app.planning import LOCAL_TZ, hhmm, local_now, occurrences, validate_booking_times
+from app.planning import (
+    LOCAL_TZ,
+    hhmm,
+    local_now,
+    lock_schedule,
+    occurrences,
+    validate_booking_times,
+)
 
 router = APIRouter(prefix="/api/bookings", tags=["bookings"])
 
@@ -124,6 +131,7 @@ def create_booking(
         raise HTTPException(400, str(exc)) from exc
     if datetime.combine(body.specific_date, start, tzinfo=LOCAL_TZ) <= local_now():
         raise HTTPException(400, "That time has already passed.")
+    lock_schedule(db)
     reason = clash(db, room.id, body.specific_date, start, end)
     if reason is not None:
         raise HTTPException(409, reason)

@@ -5,6 +5,7 @@
 - A one-off moves by a new one-off row, and the old row is set CANCELLED. An imported one-off is
   marked is_manually_modified, so the ETL does not overwrite it.
 - Whole 90-minute modules only; the room must be bookable; a new date before today is refused.
+- An exam moves only within the exam session of its groups' faculties (D-029).
 - A new date that is a holiday or an exam session for the teaching faculty or the room's faculty
   is refused (D-029). An exam may move within a session, not onto a holiday.
 - The new slot must be free for the room, the professor and every group of the activity.
@@ -18,7 +19,11 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.academic_calendar import day_without_classes, teaching_faculty_ids
+from app.academic_calendar import (
+    day_without_classes,
+    exam_outside_session,
+    teaching_faculty_ids,
+)
 from app.availability import slot_clashes
 from app.models import (
     AcademicPeriodType,
@@ -32,8 +37,11 @@ from app.models import (
     StudentGroup,
     User,
 )
-from app.planning import booking_window, occurrences
+from app.planning import booking_window, lock_schedule, occurrences
 
+EXAM_OUTSIDE_SESSION = (
+    "The new date is not in an exam session. An exam can only be moved within one."
+)
 REFUSALS = {
     AcademicPeriodType.HOLIDAY: "The new date is a holiday. A class cannot be moved to it.",
     AcademicPeriodType.EXAM_SESSION: (
@@ -55,6 +63,7 @@ def move_occurrence(
     today: date,
 ) -> tuple[Activity, Classroom]:
     """Move one occurrence: returns the new one-off and its room, or raises HTTPException."""
+    lock_schedule(db)
     activity = db.get(Activity, activity_id)
     if activity is None:
         raise HTTPException(404, "Activity not found.")
@@ -75,6 +84,8 @@ def move_occurrence(
     closed = day_without_classes(db, new_date, faculties, activity)
     if closed is not None:
         raise HTTPException(400, REFUSALS[closed])
+    if exam_outside_session(db, new_date, activity):
+        raise HTTPException(400, EXAM_OUTSIDE_SESSION)
 
     is_one_off = activity.specific_date is not None
     if is_one_off:
