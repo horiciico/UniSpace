@@ -16,7 +16,7 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.models import (
@@ -30,6 +30,16 @@ from app.models import (
 )
 
 LOCAL_TZ = ZoneInfo("Europe/Bucharest")
+
+# The advisory lock that makes "check for a clash, then save" one step (any fixed number that no
+# other lock of this app uses).
+SCHEDULE_LOCK = 2026113001
+
+
+def lock_schedule(db: Session) -> None:
+    """Held until the transaction ends, so two writes at once cannot both pass a clash check. Every
+    write that books a room or places a class or an exam takes it before it checks."""
+    db.execute(select(func.pg_advisory_xact_lock(SCHEDULE_LOCK)))
 
 
 def _clock(minutes: int) -> time:

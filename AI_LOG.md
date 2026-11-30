@@ -8,6 +8,13 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-11-30 · Review findings on PR #39: subject names, double booking, moving exams
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: fix three findings of the review of PR #39. Answers: name imported classes by their real subjects, joined for a mixed slot; an exam moves only within a session.
+What I got: the loader names classes by subject (D-034); one schedule lock taken by exam scheduling, moves, booking creation and approval; an exam move is refused outside its groups' exam session, and the move dialog says so (D-029); contracts C-009 and C-011 and PATTERN-010.
+Tests changed (named as required): `test_loader.py` (`test_merged_row_is_a_didactic_activity_of_priority_five` renamed to `test_merged_row_has_priority_five_and_one_type`, expects the subject name); `test_loader_db.py` (`test_first_load_stores_one_row_per_slot_and_the_capacity_rule` expects subject names); `test_calendar_checks.py` (the exam moved within a session now has a group); `test_professor_move.py` (the one-off move test sets up an exam session; assertions unchanged).
+Result: see the pull request.
+
 ## 2026-11-27 · Exam-session timetable in whole hours (D-030)
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: exams stay bookable in half-hour steps, but the timetable in exam session mode should be displayed from hour to hour.

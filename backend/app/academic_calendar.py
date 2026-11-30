@@ -98,7 +98,8 @@ def day_without_classes(
     db: Session, day: date, faculty_ids: set[uuid.UUID | None], activity: Activity | None = None
 ) -> AcademicPeriodType | None:
     """Why no class can be put on the day for any of the faculties (D-029): HOLIDAY, else
-    EXAM_SESSION, else None. An exam belongs in a session, so only a holiday stops one."""
+    EXAM_SESSION, else None. An exam belongs in a session, so only a holiday stops one here
+    (see exam_outside_session)."""
     types = {get_period_type_for_date(db, day, faculty_id) for faculty_id in faculty_ids}
     if AcademicPeriodType.HOLIDAY in types:
         return AcademicPeriodType.HOLIDAY
@@ -106,6 +107,15 @@ def day_without_classes(
     if AcademicPeriodType.EXAM_SESSION in types and not is_exam:
         return AcademicPeriodType.EXAM_SESSION
     return None
+
+
+def exam_outside_session(db: Session, day: date, activity: Activity) -> bool:
+    """Whether the activity is an exam and the day is not in an exam session for the faculty of
+    every one of its groups (D-029, D-030)."""
+    if activity.type != ActivityType.EXAM:
+        return False
+    groups = select(ActivityGroup.group_id).where(ActivityGroup.activity_id == activity.id)
+    return not all_in_exam_session(db, day, list(db.scalars(groups).all()))
 
 
 def find_overlapping_period(

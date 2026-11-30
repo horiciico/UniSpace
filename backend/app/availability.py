@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.academic_calendar import (
     all_in_exam_session,
     day_without_classes,
+    exam_outside_session,
     get_period_type_for_date,
     teaching_faculty_ids,
 )
@@ -26,6 +27,7 @@ from app.routers.bookings import approved_busy
 
 Busy = tuple[str, time, time]  # (what is on, start, end)
 BLOCKED = {AcademicPeriodType.HOLIDAY: "Holiday.", AcademicPeriodType.EXAM_SESSION: "Exam session."}
+NOT_A_SESSION = "Not an exam session."
 
 
 def _overlaps(start: time, end: time, other_start: time, other_end: time) -> bool:
@@ -124,12 +126,13 @@ def day_availability(
 ) -> list[dict]:
     """One entry per module of the day: whether the professor and every group are free in it,
     the reason when not, and the bookable rooms free in it. On a holiday or exam session of the
-    moved activity's faculty no module is available, and rooms of such a faculty are left out; an
-    exam is only stopped by a holiday (D-029)."""
+    moved activity's faculty no module is available, and rooms of such a faculty are left out; for
+    an exam, no module is available on a holiday or outside its exam session (D-029)."""
     moved = db.get(Activity, exclude_activity_id) if exclude_activity_id else None
     blocked = (
         day_without_classes(db, day, teaching_faculty_ids(db, moved), moved) if moved else None
     )
+    outside = moved is not None and exam_outside_session(db, day, moved)
     professor_busy, group_busy, room_busy, rooms = _day_state(
         db, day, professor_id, groups, exclude_activity_id
     )
@@ -144,6 +147,8 @@ def day_availability(
         reason = _reason(start, end, professor_busy, group_busy)
         if blocked:
             reason = " ".join(filter(None, [BLOCKED[blocked], reason]))
+        elif outside:
+            reason = " ".join(filter(None, [NOT_A_SESSION, reason]))
         modules.append(
             {
                 "start_time": hhmm(start),

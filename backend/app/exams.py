@@ -32,7 +32,7 @@ from app.models import (
     StudentGroup,
     User,
 )
-from app.planning import session_window
+from app.planning import lock_schedule, session_window
 
 
 def professor_subjects(db: Session, professor: Professor) -> list[dict]:
@@ -73,6 +73,7 @@ def schedule_exam(
     today: date,
 ) -> tuple[Activity, Classroom, list[str]]:
     """Schedule the exam. Returns the activity, its room and the group names, or raises."""
+    lock_schedule(db)
     subject = next(
         (s for s in professor_subjects(db, professor) if s["name"] == subject_name), None
     )

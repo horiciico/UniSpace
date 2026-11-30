@@ -4,7 +4,8 @@ Reads data/schedules/*.json (written by step 3) and writes:
 - classrooms: one row per ULBS room id. Capacity is NULL when the ULBS rooms list has none.
 - student_groups: one row per ULBS studyFormation id.
 - activities: one row per (room, day, parity, start, end). Every entry that falls in the same
-  row becomes that one row. Every stored row is named "Didactic Activity" with priority 5.
+  row becomes that one row. A row is named by its subject; a slot with several subjects is
+  named "A / B" (D-034), and one with none "Didactic Activity". Every row has priority 5.
 
 Rules:
 - an entry with no room, or an online entry, is not stored
@@ -82,6 +83,7 @@ ONLINE_PATTERN = re.compile(r"online|meet\.google\.com|zoom\.us|https?://", re.I
 CLASSROOM_NAME_MAX = 50
 GROUP_NAME_MAX = 50
 PROFESSOR_MAX = 255
+ACTIVITY_NAME_MAX = 255
 
 
 class NotStored(Exception):
@@ -227,13 +229,14 @@ def activity_values(members: list[Block]) -> dict:
     group = min(with_group, key=lambda b: (b.group_id, b.item_id or 0)) if with_group else None
     types = {b.activity_type for b in members}
     professors = sorted({b.professor for b in members if b.professor})
+    subjects = sorted({b.subject.strip() for b in members if b.subject.strip()})
     # One professor for the whole row, or none: a merged slot with two teachers (or one unknown) has no id.
     professor_ids = {b.professor_id for b in members}
     professor_id = professor_ids.pop() if len(professor_ids) == 1 else None
     # Every study group in the slot, by API id; the first one is also stored on the row.
     groups = {b.group_id: b.group_name for b in with_group}
     return {
-        "name": DIDACTIC_ACTIVITY_NAME,
+        "name": (" / ".join(subjects))[:ACTIVITY_NAME_MAX] or DIDACTIC_ACTIVITY_NAME,
         "type": next(t for t in TYPE_PRECEDENCE if t in types),
         "priority": DIDACTIC_PRIORITY,
         "room_id": first.room_id,

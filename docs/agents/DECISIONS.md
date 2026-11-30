@@ -35,6 +35,7 @@
 - D-028 · Each faculty has its own academic calendar, with all-faculties periods as the default
 - D-029 · A class cannot be moved onto a holiday or into an exam session, and an approval follows the calendar
 - D-030 · Exams are scheduled in half hours, only in the groups' exam session
+- D-034 · An imported class is named by its subject
 
 ---
 
@@ -315,12 +316,13 @@
 ## D-029 · A class cannot be moved onto a holiday or into an exam session, and an approval follows the calendar
 - **Status:** approved
 - **Date:** 2026-11-27
-- **Rule:** A professor cannot move a class to a date that is a `HOLIDAY` or an `EXAM_SESSION` (D-028) for the faculty that teaches it or for the faculty of the new room (a campus room follows the all-faculties periods). It is judged per faculty, never for the whole university: faculties differ (two semesters with two sessions, or four modules with four). An activity of type EXAM may move within a session, not onto a holiday. The teaching faculty is the planning unit's; for a class already moved (no unit), the units of its groups' other activities. The move endpoint refuses it (400), and the availability of that date shows every module as unavailable ("Holiday." or "Exam session.") and leaves out rooms of a faculty that has no classes that day. A pending booking cannot be approved when its date has since become a holiday, or an exam session its times do not fit (400); it can still be rejected.
+- **Rule:** A professor cannot move a class to a date that is a `HOLIDAY` or an `EXAM_SESSION` (D-028) for the faculty that teaches it or for the faculty of the new room (a campus room follows the all-faculties periods). It is judged per faculty, never for the whole university: faculties differ (two semesters with two sessions, or four modules with four). An activity of type EXAM may move only within an exam session of the faculty of every one of its groups, never onto a holiday; the new room's faculty need not be in a session (D-030). The teaching faculty is the planning unit's; for a class already moved (no unit), the units of its groups' other activities. The move endpoint refuses it (400), and the availability of that date shows every module as unavailable ("Holiday.", "Exam session." or, for an exam, "Not an exam session.") and leaves out rooms of a faculty that has no classes that day. A pending booking cannot be approved when its date has since become a holiday, or an exam session its times do not fit (400); it can still be rejected.
 - **Why:** The user: a professor should not be able to move a class into a holiday, and classes cannot be moved during an exam session as there are no classes (2026-11-27). Approvals: review finding 9 on PR #37, which the user asked to address.
 - **Rejected:** none stated
 - **Evidence:** backend/app/moves.py, backend/app/availability.py, backend/app/academic_calendar.py, backend/app/routers/admin_bookings.py, backend/tests/test_calendar_checks.py
-- **Source:** user (2026-11-27) · confidence high
-- **Confirmed:** 2026-11-27
+- **Change 2026-11-30:** an exam can no longer be moved out of the session (review of PR #39; the user chose "only within a session").
+- **Source:** user (2026-11-27, 2026-11-30) · confidence high
+- **Confirmed:** 2026-11-30
 ## D-030 · Exams are scheduled in half hours, only in the groups' exam session
 - **Status:** approved
 - **Date:** 2026-11-27
@@ -330,3 +332,13 @@
 - **Evidence:** backend/app/planning.py (session_window), backend/app/exams.py, backend/app/academic_calendar.py (all_in_exam_session), backend/tests/test_professor_exams.py, backend/tests/test_bookings_academic_periods.py
 - **Source:** user (2026-11-26, 2026-11-27) · confidence high
 - **Confirmed:** 2026-11-27
+
+## D-034 · An imported class is named by its subject
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** The schedule loader names a class with the subject the ULBS feed gives. A slot that holds several subjects is one row named with each subject once, sorted, joined by " / " and cut at 255 characters. A slot with no subject is named "Didactic Activity". A later import renames rows it may write; admin-edited rows and moved copies keep their name.
+- **Why:** A professor's exam subjects are grouped by class name (C-011), so one generic name left a single subject. The user chose real names, joined (2026-11-30). It replaces the earlier answer that every row is named "Didactic Activity".
+- **Rejected:** storing the subjects of a slot separately (needs a migration); keeping "Didactic Activity" and typing the exam title.
+- **Evidence:** etl/schedule/loader.py (activity_values), etl/schedule/tests/test_loader.py
+- **Source:** user (2026-11-30) · confidence high
+- **Confirmed:** 2026-11-30
