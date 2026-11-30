@@ -8,6 +8,13 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-01 · Priority bump, task 4: email notifications
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: email the owners of moved, cancelled and rejected bookings and the students of moved activities after a commit, log failures without undoing it, and test every recipient group; approved turning student emails on for professor moves now, in both languages.
+What I got: four messages in `email_service.py`; `app/bump_emails.py`; `execute_bump_plan` queues after the commit; the professor's move endpoint emails the students (C-009 change line).
+Tests changed: `test_bump_commit.py` calls pass the new `background_tasks` argument; no assertion changed.
+Result: `node scripts/test-all.mjs`: all suites pass (1394 tests, 4 checks); `docker compose config` and `docker compose build backend` pass. No real email was sent by the tests.
+
 ## 2026-12-01 · Priority bump, task 3: atomic commit and automatic notes
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: commit a bump plan in one transaction with locking and re-validation, reject overlapping pending requests, cancel student bookings with no slot, and test atomicity; automatic notes only in the language chosen with the toggle (C-005 change approved).

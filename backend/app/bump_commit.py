@@ -9,9 +9,11 @@ import uuid
 from collections.abc import Callable
 from datetime import datetime
 
+from fastapi import BackgroundTasks
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.bump_emails import queue_bump_emails
 from app.bump_engine import BumpPlan, Item, Placement, PlannedMove
 from app.bump_snapshot import dry_run
 from app.models import Activity, Booking, BookingStatus, BookingSystemReason, Status
@@ -32,10 +34,12 @@ def execute_bump_plan[T](
     plan: BumpPlan,
     apply: Callable[[Session], T],
     now: datetime,
+    background_tasks: BackgroundTasks,
 ) -> tuple[T, BumpPlan]:
     """Carry out `plan` and the initiator's write, and commit. `apply` makes that write without
     committing. Returns what `apply` returned and the plan that was carried out (for the emails:
-    its moves keep the old slots). Raises PlanOutdated, and rolls back on any error."""
+    its moves keep the old slots). Raises PlanOutdated, and rolls back on any error. The emails
+    are queued only once the commit has succeeded."""
     try:
         lock_schedule(db)
         _lock_rows(db, plan)
@@ -60,6 +64,7 @@ def execute_bump_plan[T](
     except BaseException:
         db.rollback()
         raise
+    queue_bump_emails(db, fresh, background_tasks)
     return result, fresh
 
 

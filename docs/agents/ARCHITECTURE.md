@@ -165,6 +165,8 @@ pending bookings, calendar); `app/bump_engine.py` searches it without touching t
 returns a `BumpPlan` (D-037). `app/bump_commit.py` carries a previewed plan out in one
 transaction, under the schedule lock, together with the initiator's own write (`write_move`,
 `write_exam`, `new_booking`, `decide_booking`: none of them commits). No endpoint calls it yet.
+After the commit, `app/bump_emails.py` queues the emails; the professor's move endpoint uses it
+too, for the students of the moved activity.
 
 ## State and storage
 | What | Where | Owner | Notes |

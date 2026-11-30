@@ -58,6 +58,7 @@
 - **Example:** backend/tests/test_models.py (fixtures `migrated`, `db`)
 - **Why:** Tests the schema as shipped, and leaves no rows behind.
 - **Source:** code · confidence medium
+- **Confirmed:** 2026-12-01
 
 ## PATTERN-006 · Mock the identity provider at the authlib client, keep the database real
 - **Status:** candidate

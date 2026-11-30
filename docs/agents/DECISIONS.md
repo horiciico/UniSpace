@@ -149,7 +149,7 @@
 - **Rejected:** translating course and room names in the frontend
 - **Evidence:** frontend/pages/student/timetable.html, frontend/js/pages/timetable.js, frontend/pages/student/rooms/index.html
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-26
+- **Confirmed:** 2026-12-01
 
 ## D-014 · Parity is by week number: 0 ALL, 1 ODD, 2 EVEN
 - **Status:** approved
@@ -391,7 +391,7 @@
   8. **Emails:** the owner of a bumped, cancelled or rejected booking; the professor of a bumped exam; and, for every move or cancellation of a class or exam, each student whose study formation is one of its groups.
 - **Why:** The user's business rules and answers of 2026-12-01.
 - **Rejected:** a deadline to accept a replacement (the course brief mentions one); committing part of a chain; preferring a later free slot over a same-time room that cancels a student.
-- **Evidence:** backend/app/bump_engine.py, backend/app/bump_snapshot.py, backend/tests/test_bump_engine.py, backend/tests/test_bump_snapshot.py. Rules 2 to 6 are in the dry run; `backend/app/bump_commit.py` commits a plan (rule 7: approved at once, nothing written when the plan changed). Rules 1 and 8, owner cancellation and the endpoint changes are not built. D-026, C-005, C-009 and C-011 hold until it is connected.
+- **Evidence:** backend/app/bump_engine.py, backend/app/bump_snapshot.py, backend/tests/test_bump_engine.py, backend/tests/test_bump_snapshot.py. Rules 2 to 6 are in the dry run; `backend/app/bump_commit.py` commits a plan (rule 7: approved at once, nothing written when the plan changed). Rule 8 is in `backend/app/bump_emails.py` (a professor's move already emails its students; emails for a cancelled class or exam wait for that action). Rule 1, owner cancellation and the endpoint changes are not built. D-026, C-005, C-009 and C-011 hold until it is connected.
 - **Source:** user (2026-12-01) · confidence high
 - **Confirmed:** 2026-12-01
 

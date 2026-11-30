@@ -13,13 +13,14 @@ import uuid
 from collections import defaultdict
 from datetime import date, time, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
 from app.availability import day_availability, interval_availability
+from app.bump_emails import queue_move_emails
 from app.db import get_db
 from app.exams import professor_subjects, schedule_exam
 from app.models import (
@@ -232,6 +233,7 @@ def my_interval_availability(
 def move_activity(
     activity_id: uuid.UUID,
     body: MoveIn,
+    background_tasks: BackgroundTasks,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
@@ -252,6 +254,7 @@ def move_activity(
         body.new_classroom_id,
         local_today(),
     )
+    queue_move_emails(db, activity_id, body.original_date, new, background_tasks)
     return {
         "id": str(new.id),
         "original_date": body.original_date.isoformat(),

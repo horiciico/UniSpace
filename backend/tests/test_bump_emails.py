@@ -4,6 +4,7 @@ Nothing is sent: `send` is replaced and the queued background tasks are run by h
 the snapshot tests' (2031, seat counts no real room has).
 """
 
+# ruff: noqa: F401, F811  (a test's arguments are the fixtures imported from other test modules)
 import asyncio
 import logging
 from datetime import time
@@ -12,7 +13,7 @@ import pytest
 from fastapi import BackgroundTasks
 from sqlalchemy.orm import Session
 
-from app import config
+from app import bump_emails, config, email_service
 from app.bump_commit import PlanOutdated, execute_bump_plan
 from app.bump_snapshot import dry_run
 from app.email_service import EmailMessage
@@ -28,25 +29,23 @@ from app.models import (
     User,
 )
 from tests.test_bump_commit import make_user
-from tests.test_bump_snapshot import (
-    HUGE,
-    MONDAY,
-    NOW,
-    TUESDAY,
-    booking,
-    course,
-    place,
-    world,  # noqa: F401
-)
+from tests.test_bump_snapshot import HUGE, MONDAY, NOW, TUESDAY, booking, course, place, world
 from tests.test_professor_move import (
-    fixed_today,  # noqa: F401
+    fixed_today,
     make_client,
     move,
     move_body,
-    reset_overrides,  # noqa: F401
+    reset_overrides,
     sign_in,
 )
-from tests.test_professor_move import world as move_world  # noqa: F401
+from tests.test_professor_move import world as move_world
+
+
+@pytest.fixture(autouse=True)
+def loggers_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    # As in test_email_service: the migration fixture's fileConfig disables earlier loggers.
+    for module in (email_service, bump_emails):
+        monkeypatch.setattr(module.logger, "disabled", False)
 
 
 @pytest.fixture
@@ -75,7 +74,7 @@ def student_in(db: Session, group: StudentGroup) -> User:
     return user
 
 
-def test_a_moved_bookings_owner_gets_the_old_and_new_details(db, world, sent) -> None:  # noqa: F811
+def test_a_moved_bookings_owner_gets_the_old_and_new_details(db, world, sent) -> None:
     booking(db, world, "a", needs_projector=False, title="Chess")
 
     commit(db, place(world))
@@ -90,7 +89,7 @@ def test_a_moved_bookings_owner_gets_the_old_and_new_details(db, world, sent) ->
     assert sent == [message]
 
 
-def test_a_cancelled_student_is_told_no_alternative_was_free(db, world, sent) -> None:  # noqa: F811
+def test_a_cancelled_student_is_told_no_alternative_was_free(db, world, sent) -> None:
     booking(db, world, "a", required_seats=HUGE * 10, title="Chess")
 
     commit(db, place(world))
@@ -101,7 +100,7 @@ def test_a_cancelled_student_is_told_no_alternative_was_free(db, world, sent) ->
     assert world["a"].name in message.body and "Chess" in message.body
 
 
-def test_a_rejected_requests_owner_is_told_the_slot_was_taken(db, world, sent) -> None:  # noqa: F811
+def test_a_rejected_requests_owner_is_told_the_slot_was_taken(db, world, sent) -> None:
     waiting = make_user(db, Role.STUDENT_ORG)
     booking(db, world, "a", status=BookingStatus.PENDING, user_id=waiting.id)
 
@@ -113,7 +112,7 @@ def test_a_rejected_requests_owner_is_told_the_slot_was_taken(db, world, sent) -
     assert "higher-priority activity took the slot" in message.body
 
 
-def test_a_bumped_exam_emails_its_professor_and_its_students(db, world, sent) -> None:  # noqa: F811
+def test_a_bumped_exam_emails_its_professor_and_its_students(db, world, sent) -> None:
     db.add(
         AcademicPeriod(
             name="session",
@@ -179,7 +178,7 @@ def test_a_professors_move_emails_the_students_of_its_groups(
         assert part in message.body
 
 
-def test_a_rolled_back_or_outdated_commit_sends_nothing(db, world, sent) -> None:  # noqa: F811
+def test_a_rolled_back_or_outdated_commit_sends_nothing(db, world, sent) -> None:
     booking(db, world, "a", needs_projector=False)
 
     def boom(session):
@@ -199,7 +198,10 @@ def test_a_rolled_back_or_outdated_commit_sends_nothing(db, world, sent) -> None
 
 
 def test_a_failing_mail_server_is_logged_and_the_commit_stays(
-    db, world, monkeypatch, caplog  # noqa: F811
+    db,
+    world,
+    monkeypatch,
+    caplog,
 ) -> None:
     row = booking(db, world, "a", needs_projector=False)
 
@@ -220,7 +222,11 @@ def test_a_failing_mail_server_is_logged_and_the_commit_stays(
 
 
 def test_an_error_while_preparing_emails_is_logged_and_the_commit_stays(
-    db, world, monkeypatch, caplog, sent  # noqa: F811
+    db,
+    world,
+    monkeypatch,
+    caplog,
+    sent,
 ) -> None:
     moved = booking(db, world, "a", needs_projector=False)
     stuck = booking(
