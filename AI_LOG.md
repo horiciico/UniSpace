@@ -8,6 +8,12 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-11-30 · PR #40: issue, rebase onto main
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: create an issue for PR #40, tie them, rebase the PR's branch onto main and push.
+What I got: the branch replayed onto main after #39 was merged; the conflicts in `AI_LOG.md` and `docs/agents/DECISIONS.md` resolved by keeping both entries.
+Result: `node scripts/test-all.mjs` on a throwaway database: 1204 tests and 4 checks pass.
+
 ## 2026-11-30 · Review findings on PR #39: subject names, double booking, moving exams
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: fix three findings of the review of PR #39. Answers: name imported classes by their real subjects, joined for a mixed slot; an exam moves only within a session.
