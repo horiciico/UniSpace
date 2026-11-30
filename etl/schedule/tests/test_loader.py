@@ -144,15 +144,36 @@ def test_external_id_is_stable_and_changes_with_the_slot() -> None:
     assert external_id_for(key) != external_id_for(later)
 
 
-def test_merged_row_is_a_didactic_activity_of_priority_five() -> None:
+def test_merged_row_has_priority_five_and_one_type() -> None:
     members = parse_item(entry(id=1, activityType={"name": "Laborator"})) + parse_item(
         entry(id=2, activityType={"name": "Curs"}, professor="Ionescu Ion", studyFormation={"id": 8, "name": "B"})
     )
     values = activity_values(members)
-    assert values["name"] == DIDACTIC_ACTIVITY_NAME
+    assert values["name"] == "Algebra"
     assert values["priority"] == Priority.COURSE == 5
     assert values["type"] == ActivityType.COURSE  # course beats lab in a merged row
     assert values["professor_name"] == "Ionescu Ion / Popescu Ana"
+
+
+def test_a_row_is_named_by_its_subject() -> None:
+    assert activity_values(parse_item(entry(subject="  Retele ")))["name"] == "Retele"
+
+
+def test_a_mixed_slot_names_each_subject_once_in_order() -> None:
+    members = (
+        parse_item(entry(id=1, subject="Fizica"))
+        + parse_item(entry(id=2, subject="Chimie"))
+        + parse_item(entry(id=3, subject="Fizica"))
+    )
+    assert activity_values(members)["name"] == "Chimie / Fizica"
+
+
+def test_a_slot_with_no_subject_keeps_the_generic_name() -> None:
+    assert activity_values(parse_item(entry(subject="")))["name"] == DIDACTIC_ACTIVITY_NAME
+
+
+def test_a_long_name_is_cut_to_the_column() -> None:
+    assert len(activity_values(parse_item(entry(subject="x" * 300)))["name"]) == 255
 
 
 def test_rooms_without_capacity_store_none() -> None:

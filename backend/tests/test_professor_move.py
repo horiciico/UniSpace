@@ -22,6 +22,8 @@ from app.auth import oauth
 from app.db import get_db
 from app.main import app
 from app.models import (
+    AcademicPeriod,
+    AcademicPeriodType,
     Activity,
     ActivityException,
     ActivityGroup,
@@ -372,6 +374,16 @@ def test_a_one_off_moves_to_a_new_one_off_and_the_old_one_is_cancelled(
     old = world["one_off"](
         "Colocviu", date(2026, 11, 24), M1, groups=(world["group_a"],), imported=True
     )
+    # An exam moves only within a session (D-029).
+    db.add(
+        AcademicPeriod(
+            name="Sesiune",
+            type=AcademicPeriodType.EXAM_SESSION,
+            start_date=date(2026, 11, 25),
+            end_date=date(2026, 11, 25),
+        )
+    )
+    db.flush()
 
     response = move(
         client_signed_in,
