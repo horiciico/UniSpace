@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MOCK · DS-unispace-timetable-colors · draft</title>
+    <!-- Mock only: the real grid is frontend/js/grid.js with styles/components/timetable.css. -->
+    <link rel="stylesheet" href="../../../frontend/styles/tokens.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/base.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/buttons.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/timetable.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/utilities.css" />
+    <style>
+      /* Mock scaffolding only. */
+      .mock-bar { display: flex; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--color-warning-bg); color: var(--color-warning-text); flex-wrap: wrap; }
+      .mock-label { margin: var(--space-6) 0 var(--space-2); font-weight: 700; color: var(--color-muted); }
+      .mock-grid { grid-template-rows: auto repeat(79, 0.5rem); }
+      /* Proposed (tokens only): one colour for every class of the schedule. */
+      .tt-block--course,
+      .tt-block--seminar,
+      .tt-block--lab {
+        background: var(--color-info-bg);
+        color: var(--color-info-text);
+        border-left-color: var(--color-info-text);
+      }
+      .legend__swatch--didactic { background: var(--color-info-text); }
+      .legend__swatch--exam { background: var(--color-danger-text); }
+    </style>
+  </head>
+  <body>
+    <div class="mock-bar">
+      <strong>Draft mock, not built.</strong>
+      <span>Timetable colours and legend.</span>
+      <button class="btn btn-small" type="button" onclick="var d=document.documentElement;d.dataset.theme=d.dataset.theme==='dark'?'light':'dark'">Toggle light / dark</button>
+    </div>
+
+    <main id="main" class="container">
+      <p class="mock-label">Legend, Romanian</p>
+      <div class="legend mb-3" aria-label="Legendă">
+        <span><span class="legend__swatch legend__swatch--didactic"></span>Activitate didactică</span>
+        <span><span class="legend__swatch legend__swatch--exam"></span>Examen</span>
+        <span><span class="legend__swatch legend__swatch--booking"></span>Rezervare</span>
+      </div>
+
+      <p class="mock-label">Legend, English</p>
+      <div class="legend mb-3" aria-label="Legend">
+        <span><span class="legend__swatch legend__swatch--didactic"></span>Didactic activity</span>
+        <span><span class="legend__swatch legend__swatch--exam"></span>Exam</span>
+        <span><span class="legend__swatch legend__swatch--booking"></span>Booking</span>
+      </div>
+
+      <p class="mock-label">Blocks: the text on a block still names its kind</p>
+      <div class="table-wrap tt-scroll">
+        <div class="tt-grid mock-grid">
+          <div class="tt-corner">Time</div>
+          <div class="tt-head" style="grid-column:2;grid-row:1">Mon</div>
+          <div class="tt-head" style="grid-column:3;grid-row:1">Tue</div>
+          <div class="tt-head" style="grid-column:4;grid-row:1">Wed</div>
+          <div class="tt-time" style="grid-column:1;grid-row:2 / span 9">08:00–09:30</div>
+          <div class="tt-time" style="grid-column:1;grid-row:12 / span 9">09:40–11:10</div>
+
+          <div class="tt-day" style="grid-column:2;grid-row:2 / 81">
+            <button class="tt-block tt-block--course" type="button" style="top:0;height:11.39%;left:2px;width:calc(100% - 4px)"><strong>Algebra</strong><span>Course · B110</span><span>08:00–09:30</span></button>
+            <button class="tt-block tt-block--seminar" type="button" style="top:12.66%;height:11.39%;left:2px;width:calc(100% - 4px)"><strong>Algebra</strong><span>Seminar · C-17</span><span>09:40–11:10</span></button>
+          </div>
+          <div class="tt-day" style="grid-column:3;grid-row:2 / 81">
+            <button class="tt-block tt-block--lab" type="button" style="top:0;height:11.39%;left:2px;width:calc(100% - 4px)"><strong>Databases</strong><span>Lab · L2</span><span>08:00–09:30</span></button>
+            <button class="tt-block tt-block--other" type="button" style="top:12.66%;height:11.39%;left:2px;width:calc(100% - 4px)"><strong>Algebra</strong><span>Exam · B110</span><span>09:40–11:10</span></button>
+          </div>
+          <div class="tt-day" style="grid-column:4;grid-row:2 / 81">
+            <button class="tt-block tt-block--booking" type="button" style="top:0;height:11.39%;left:2px;width:calc(100% - 4px)"><strong>Chess club</strong><span>Booking · B110</span><span>08:00–09:30</span></button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
