@@ -17,6 +17,7 @@ from app.models import (
     Faculty,
     Role,
     User,
+    booking_priority,
 )
 from app.planning import (
     LOCAL_TZ,
@@ -143,6 +144,7 @@ def create_booking(
         start_time=start,
         end_time=end,
         title=body.title,
+        priority=booking_priority(user.role),
         status=BookingStatus.APPROVED if user.role == Role.ADMIN else BookingStatus.PENDING,
     )
     db.add(booking)

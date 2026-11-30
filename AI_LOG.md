@@ -8,6 +8,13 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-01 · Priority bump, task 1: priority levels and room requirements
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: align the priority columns to the five levels, add the seat and projector requirements where missing, and test priority order and room eligibility; then approved the plan and its two proposals.
+What I got: `OFFICIAL_FACULTY` renamed to `FACULTY_EVENT`; `bookings.priority` set from the owner's role; `required_seats` and `needs_projector` on bookings and activities (migration `a2f7c9e4b1d8`); `app/room_eligibility.py`; D-007 superseded by D-035, D-036 added, Q-021 opened.
+Tests changed to the new behaviour (named as required): `test_models.py::test_all_tables_and_enums_registered` (uses the new name `FACULTY_EVENT`).
+Result: `node scripts/test-all.mjs`: all suites pass (1322 tests, 4 checks); `docker compose config` and `docker compose build backend` pass. Upgrade, downgrade and backfill checked by hand on a throwaway database.
+
 ## 2026-11-30 · One colour for the classes of the schedule
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: give every activity from the schedule, moved ones too, the same colour, named "didactic activity" in the legend; bookings and exams get their own colours. Then approved the mock.

@@ -67,13 +67,24 @@ class BoardType(enum.StrEnum):
 
 
 class Priority(enum.IntEnum):
-    """Higher number wins a bump: course > exam > official faculty > student org > student."""
+    """Higher number wins a bump: course > exam > faculty event > student org > student (D-035).
+    COURSE covers every didactic activity: course, lab and seminar."""
 
     STUDENT = 1
     STUDENT_ORG = 2
-    OFFICIAL_FACULTY = 3
+    FACULTY_EVENT = 3
     EXAM = 4
     COURSE = 5
+
+
+def booking_priority(role: Role) -> Priority:
+    """The priority a room booking gets from its owner's role when it is made (D-035). A professor's
+    own room request counts as a student's."""
+    if role == Role.ADMIN:
+        return Priority.FACULTY_EVENT
+    if role == Role.STUDENT_ORG:
+        return Priority.STUDENT_ORG
+    return Priority.STUDENT
 
 
 class AcademicPeriodType(enum.StrEnum):

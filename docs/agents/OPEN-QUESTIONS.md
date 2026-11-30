@@ -29,6 +29,7 @@
 - Q-018 · Does a move of an occurrence to another room need to block that room?
 - Q-019 · Should Free now and the Move dialog use the hourly grid in an exam session?
 - Q-020 · May a professor move a class into an exam session? · _answered_
+- Q-021 · What does a replacement require when the current room has no known capacity?
 
 ---
 
@@ -165,4 +166,11 @@
 - **Found (2026-11-27):** D-029 refuses a move onto a holiday. A move onto an exam-session date is still accepted and creates a 90-minute class there, while weekly classes are hidden that day.
 - **Blocks:** any exam-session rule for the move endpoint and the Move dialog (C-009).
 - **Answer (user, 2026-11-27):** no: there are no classes in an exam session. Judged per faculty (D-029).
+- **Who answers:** the user
+
+## Q-021 · What does a replacement require when the current room has no known capacity?
+- **Status:** open
+- **Found (2026-12-01):** an activity or booking with no `required_seats` takes its current room's capacity (D-036), and some rooms have none.
+- **Proposed answer (agent, not confirmed):** any room with a known capacity, with no minimum. The alternative is to treat it as having no replacement, which blocks the whole bump.
+- **Blocks:** the replacement search for such an item.
 - **Who answers:** the user

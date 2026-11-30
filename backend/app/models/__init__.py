@@ -18,6 +18,7 @@ from app.models.enums import (
     RequestStatus,
     Role,
     Status,
+    booking_priority,
 )
 from app.models.faculty import Faculty
 from app.models.import_conflict import ImportConflict
@@ -50,6 +51,7 @@ __all__ = [
     "PlanningTimeUnit",
     "PlanningUnitType",
     "Priority",
+    "booking_priority",
     "Professor",
     "RequestStatus",
     "RuleChangeRequest",

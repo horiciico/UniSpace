@@ -13,7 +13,6 @@
 - D-004 · The local stack runs in Docker Compose
 - D-005 · Configuration comes from the environment; .env is never committed
 - D-006 · Primary keys are UUIDs; enums are native PostgreSQL enums
-- D-007 · Booking priority scale is 1 to 5
 - D-008 · day_of_week is an integer 1 to 7, Monday = 1
 - D-009 · Login is a signed HttpOnly session cookie, 8 hours · _proposed_
 - D-010 · Pages are gated by nginx, not by JavaScript · _proposed_
@@ -38,6 +37,8 @@
 - D-032 · An import never deletes, keeps a different class apart, and holds back large losses
 - D-033 · Overlaps are listed for an admin to accept, never changed
 - D-034 · An imported class is named by its subject
+- D-035 · Five priority levels; a booking stores the level of its owner's role
+- D-036 · Room requirements are stored on bookings and activities; what a replacement room needs
 
 ---
 
@@ -100,16 +101,6 @@
 - **Evidence:** backend/app/models/*.py, backend/alembic/versions/20261111_84fcf3042b4d_scheduling_schema.py
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-26
-
-## D-007 · Booking priority scale is 1 to 5
-- **Status:** approved
-- **Date:** 2026-11-12
-- **Rule:** Priority is an integer 1-5; a higher number wins a bump: 5 COURSE, 4 EXAM, 3 OFFICIAL_FACULTY, 2 STUDENT_ORG, 1 STUDENT. Enforced by a CHECK on `activity.priority`; the names live in `Priority` (`backend/app/models/enums.py`).
-- **Why:** The user confirmed the chain course > exam > official faculty activity > student organization > student.
-- **Rejected:** the schema brief's four levels with EXAM above COURSE
-- **Evidence:** backend/app/models/enums.py:Priority, backend/app/models/activity.py
-- **Source:** user · confidence high
-- **Confirmed:** 2026-11-12
 
 ## D-008 · day_of_week is an integer 1 to 7, Monday = 1
 - **Status:** approved
@@ -364,3 +355,23 @@
 - **Evidence:** etl/schedule/loader.py (activity_values), etl/schedule/tests/test_loader.py
 - **Source:** user (2026-11-30) · confidence high
 - **Confirmed:** 2026-11-30
+
+## D-035 · Five priority levels; a booking stores the level of its owner's role
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** Priority is an integer 1-5; a higher number wins a bump: 5 COURSE (every didactic activity: course, lab, seminar), 4 EXAM, 3 FACULTY_EVENT, 2 STUDENT_ORG, 1 STUDENT. The names live in `Priority` (`backend/app/models/enums.py`); `activities.priority` is checked 1-5. A booking stores its priority when it is made (`booking_priority`, checked 1-3): ADMIN → FACULTY_EVENT, STUDENT_ORG → STUDENT_ORG, STUDENT and PROFESSOR → STUDENT. A later role change does not change it.
+- **Why:** The user's business rules and answers of 2026-12-01 for the priority bump system. Supersedes D-007.
+- **Rejected:** working the priority out from the owner's current role each time; keeping the name OFFICIAL_FACULTY.
+- **Evidence:** backend/app/models/enums.py, backend/app/models/booking.py, backend/app/routers/bookings.py, backend/alembic/versions/20261201_a2f7c9e4b1d8_bump_priority_requirements.py, backend/tests/test_priority.py
+- **Source:** user (2026-12-01) · confidence high
+- **Confirmed:** 2026-12-01
+
+## D-036 · Room requirements are stored on bookings and activities; what a replacement room needs
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** `bookings` and `activities` hold nullable `required_seats` (above 0) and `needs_projector`. NULL means the values of the current room. A replacement room must be bookable, have a known capacity of at least the required seats, and have a known projector when one is required.
+- **Why:** The replacement search of the priority bump system needs recorded requirements (user, 2026-12-01). Stored on activities too, so a move into a larger room does not raise what is required later.
+- **Rejected:** columns on bookings only.
+- **Evidence:** backend/app/room_eligibility.py, backend/app/models/activity.py, backend/app/models/booking.py, backend/tests/test_room_eligibility.py. Nothing writes the columns or applies the current-room fallback yet.
+- **Source:** user (2026-12-01) · confidence high
+- **Confirmed:** 2026-12-01
