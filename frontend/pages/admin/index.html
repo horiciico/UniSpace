@@ -364,11 +364,71 @@
           <p class="notice mt-3" id="imp-status" role="status" aria-live="polite" hidden></p>
           <section class="card mt-5" id="imp-result" aria-labelledby="imp-result-title" hidden>
             <h2 id="imp-result-title" data-i18n="admin.import.resultTitle">Rezultatul ultimului import</h2>
+            <p class="muted" id="imp-meta"></p>
+            <div id="imp-held-block" hidden>
+              <h3 class="mt-3" data-i18n="admin.import.heldTitle">Așteaptă confirmarea ta</h3>
+              <p class="notice notice--error mt-3" data-i18n="admin.import.heldIntro">Aceste facultăți ar pierde mai mult de 10% din ore. Nu s-a schimbat nimic la ele.</p>
+              <div class="table-wrap mt-3">
+                <table>
+                  <thead>
+                    <tr>
+                    <th scope="col" data-i18n="admin.import.colConfirm">Confirm</th>
+                    <th scope="col" data-i18n="admin.import.colFaculty">Facultate</th>
+                    <th scope="col" data-i18n="admin.import.colLost">Ore anulate sau înlocuite</th>
+                    </tr>
+                  </thead>
+                  <tbody id="imp-held"></tbody>
+                </table>
+              </div>
+              <div class="btn-group mt-3">
+                <button class="btn" type="button" id="imp-confirm" data-i18n="admin.import.confirm" disabled>Importă din nou și aplică la cele bifate</button>
+              </div>
+            </div>
+            <h3 class="mt-3" data-i18n="admin.import.summaryTitle">Sumar</h3>
             <ul id="imp-counts"></ul>
+            <div id="imp-review-block" hidden>
+              <h3 class="mt-3" data-i18n="admin.import.reviewTitle">Mutări de verificat</h3>
+              <p class="muted" data-i18n="admin.import.reviewIntro">Ora de bază a fost înlocuită cu alta; mutarea a rămas la ora veche.</p>
+              <div class="table-wrap mt-3">
+                <table>
+                  <thead>
+                    <tr>
+                    <th scope="col" data-i18n="admin.import.colFaculty">Facultate</th>
+                    <th scope="col" data-i18n="admin.import.colOldClass">Ora veche</th>
+                    <th scope="col" data-i18n="admin.import.colProfessor">Profesor</th>
+                    <th scope="col" data-i18n="admin.import.colMovedFrom">Mutată din data</th>
+                    </tr>
+                  </thead>
+                  <tbody id="imp-review"></tbody>
+                </table>
+              </div>
+            </div>
+            <div id="imp-people-block" hidden>
+              <h3 class="mt-3" data-i18n="admin.import.peopleTitle">De verificat la persoane și grupe</h3>
+              <p class="muted" data-i18n="admin.import.peopleIntro">Nu s-a schimbat nimic automat.</p>
+              <ul id="imp-people"></ul>
+            </div>
             <div id="imp-problems-block" hidden>
               <h3 class="mt-3" data-i18n="admin.import.problemsTitle">Ce nu s-a putut importa</h3>
               <ul id="imp-problems"></ul>
             </div>
+            <details class="mt-3" id="imp-skipped-block" hidden>
+              <summary id="imp-skipped-title"></summary>
+              <div class="table-wrap mt-3">
+                <table>
+                  <thead>
+                    <tr>
+                    <th scope="col" data-i18n="admin.import.colSource">Facultate sau fișier</th>
+                    <th scope="col" data-i18n="admin.import.colNumber">Nr.</th>
+                    <th scope="col" data-i18n="admin.import.colSubject">Materie sau nume</th>
+                    <th scope="col" data-i18n="admin.import.colWhy">Motiv</th>
+                    </tr>
+                  </thead>
+                  <tbody id="imp-skipped"></tbody>
+                </table>
+              </div>
+            </details>
+            <div id="imp-clashes-block">
             <h3 class="mt-3" data-i18n="admin.import.clashesTitle">Suprapuneri de rezolvat</h3>
             <p class="muted" data-i18n="admin.import.clashesIntro">Rezervări aprobate, ore mutate și examene care se suprapun cu ore importate. Ambele au fost păstrate.</p>
             <p id="imp-no-clashes" hidden data-i18n="admin.import.noClashes">Nicio suprapunere.</p>
@@ -385,6 +445,7 @@
                 </thead>
                 <tbody id="imp-clashes"></tbody>
               </table>
+            </div>
             </div>
           </section>
         </section>

@@ -1,4 +1,4 @@
-"""Professors pipeline, step 2 (load): upsert the files in `data/professors/` into `professors`.
+"""Professors pipeline, step 2 (load): upsert freshly downloaded files into `professors`.
 
 One person is one email (D-019). Records that share a normalized email are one professor: one id is
 kept, the others are left out and logged as warnings. The kept id is, in order: the id already stored
@@ -8,8 +8,12 @@ If the API drops the stored id and gives the same email a new id, the stored row
 the users and activities that pointed at the old id are moved to the new one. This needs a full run
 (all faculties, every file readable); a partial run only reports the refusal.
 
+A professor with an account keeps the stored email when the source changes it (D-032); the change
+is listed.
+
 Otherwise idempotent: a professor is inserted, or updated by id. Nothing is deleted, so a professor
-missing from the latest files stays in the table. Emails are not printed or logged.
+missing from the latest files stays in the table (listed on a full run). Emails are not printed or logged: a database
+error is reported by its class and SQLSTATE only. A record the database refuses fails alone.
 Run through `etl.professors.cli`.
 """
 
@@ -18,14 +22,14 @@ import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from sqlalchemy import select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.exc import DataError, IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
 from app.models import Activity, Professor, User
-from etl.professors.extract import PROFESSORS_DIR
+from etl.common import describe_db_error
 
 
 @dataclass
@@ -35,8 +39,14 @@ class LoadReport:
     repeated_ids: int = 0  # the same id seen again in another file (another faculty)
     merged_emails: int = 0  # records left out: the same email as a kept record
     rekeyed: list[tuple[str, str]] = field(default_factory=list)  # (old id, new id) for the same email
-    stored: int = 0  # inserted or updated
+    stored: int = 0  # saved: created, updated or unchanged
+    created: int = 0
+    updated: int = 0
+    unchanged: int = 0
+    email_changes: list[dict] = field(default_factory=list)  # {"id", "name"}: the old email was kept
+    missing: list[dict] = field(default_factory=list)  # {"id", "name"}: stored, in no file (full run)
     email_conflicts: list[str] = field(default_factory=list)  # ids the database refused (email held by another id)
+    failed: list[tuple[str, str]] = field(default_factory=list)  # (id, error) of records not saved
     warnings: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
 
@@ -146,13 +156,54 @@ def upsert_professors(db: Session, records: list[dict], report: LoadReport) -> N
             index_elements=[Professor.id],
             set_={"name": stmt.excluded.name, "email": stmt.excluded.email},
         )
+        before = db.execute(
+            select(Professor.name, Professor.email).where(Professor.id == values["id"])
+        ).first()
         try:
             with db.begin_nested():
                 db.execute(stmt)
         except IntegrityError:  # the email is held by another id in the table; the rest still load
             report.email_conflicts.append(record["id"])
             continue
+        except DataError as exc:  # a value the column cannot hold; the rest still load
+            report.failed.append((record["id"], describe_db_error(exc)))
+            continue
         report.stored += 1
+        if before is None:
+            report.created += 1
+        elif tuple(before) == (values["name"], values["email"]):
+            report.unchanged += 1
+        else:
+            report.updated += 1
+
+
+def keep_account_emails(db: Session, records: list[dict], report: LoadReport) -> list[dict]:
+    """The records to store: a new email is not taken for a professor who has an account, so the
+    account stays linked (D-032)."""
+    stored = {str(pid): email for pid, email in db.execute(select(Professor.id, Professor.email)).all()}
+    kept = []
+    for record in records:
+        old = stored.get(record["id"])
+        if old is not None and old != record["email"]:
+            account = db.scalar(
+                select(User.id)
+                .where(or_(User.professor_id == uuid.UUID(record["id"]), func.lower(User.email) == old))
+                .limit(1)
+            )
+            if account is not None:
+                report.email_changes.append({"id": record["id"], "name": record["name"]})
+                record = {**record, "email": old}
+        kept.append(record)
+    return kept
+
+
+def list_missing(db: Session, seen: set[str], report: LoadReport) -> None:
+    """The stored professors that no file holds any more. They are kept."""
+    report.missing = [
+        {"id": str(pid), "name": name}
+        for pid, name in db.execute(select(Professor.id, Professor.name).order_by(Professor.name)).all()
+        if str(pid) not in seen
+    ]
 
 
 def sync_professors(db: Session, docs: list[tuple[str, dict]], full_run: bool, report: LoadReport) -> None:
@@ -168,14 +219,21 @@ def sync_professors(db: Session, docs: list[tuple[str, dict]], full_run: bool, r
     if full_run:
         seen = {record["id"] for _, doc in docs for record in doc.get("professors") or []}
         for old, new in plan_rekeys(merged.records, stored, seen):
-            rekey_professor(db, old, new)
+            try:
+                with db.begin_nested():
+                    rekey_professor(db, old, new)
+            except (DataError, IntegrityError) as exc:  # this person stays under the old id
+                report.failed.append((new, describe_db_error(exc)))
+                continue
             report.rekeyed.append((old, new))
             report.warnings.append(f"id {old} replaced by id {new} (same email); users and activities moved")
-    upsert_professors(db, merged.records, report)
+    upsert_professors(db, keep_account_emails(db, merged.records, report), report)
+    if full_run:
+        list_missing(db, seen, report)
 
 
 def load_professors(
-    directory: Path = PROFESSORS_DIR, faculty: str | None = None, complete: bool = True
+    directory: Path, faculty: str | None = None, complete: bool = True
 ) -> LoadReport:
     """Read the files (all, or one faculty) and sync them in one commit.
 
@@ -194,5 +252,6 @@ def load_professors(
     except SQLAlchemyError as exc:
         report.stored = 0
         report.rekeyed = []
-        report.errors.append(f"database error: {type(exc).__name__}: {exc}")
+        report.created = report.updated = report.unchanged = 0
+        report.errors.append(f"database error: {describe_db_error(exc)}")
     return report

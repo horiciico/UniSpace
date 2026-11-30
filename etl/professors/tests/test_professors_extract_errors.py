@@ -44,3 +44,13 @@ def test_a_skipped_record_that_is_not_an_object_keeps_no_id(tmp_path) -> None:
     assert result.skipped == 1
     document = json.loads((tmp_path / "ing.json").read_text(encoding="utf-8"))
     assert document["skipped"] == [{"id": None, "reason": "not an object"}]
+
+
+def test_a_response_without_a_list_is_an_error_not_an_empty_faculty(tmp_path) -> None:
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, json={"data": {"oops": 1}}))
+
+    (result,) = asyncio.run(extract_faculties(["ing"], tmp_path, transport))
+
+    assert result.status == "error"
+    assert not (tmp_path / "ing.json").exists()
+

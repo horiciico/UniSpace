@@ -85,6 +85,7 @@ def setup_faculty_and_unit(db: Session, code: str) -> tuple[Faculty, PlanningTim
 
 def run(db: Session, env: dict, ctx: LoadContext) -> LoadReport:
     report = LoadReport()
+    ctx.allowed = {env["faculty_code"]}  # the 10% guard has its own tests (test_loader_safety_db.py)
     load_envelope(db, env, ctx, report, "test.json")
     return report
 
@@ -351,3 +352,31 @@ def test_a_reload_gives_an_existing_row_its_subject_name(db: Session) -> None:
 
     assert report.updated == 1
     assert row.name == "Algebra"
+
+
+def test_a_unit_that_is_not_current_is_refused_and_changes_nothing(db: Session) -> None:
+    unit, room, ctx = one_row_faculty(db, "tstd")
+    unit.is_current = False
+    db.flush()
+
+    with pytest.raises(ValueError, match="not current"):
+        run(db, envelope("tstd", unit.id, {"Tuesday": [entry(2, room, day="Tuesday")]}), ctx)
+
+    row = db.scalars(select(Activity).where(Activity.planning_time_unit_id == unit.id)).one()
+    assert (row.day_of_week, row.status) == (1, Status.APPROVED)
+
+
+def test_a_row_the_database_refuses_is_reported_without_its_values(db: Session) -> None:
+    faculty, unit = setup_faculty_and_unit(db, "tste")
+    good, too_long = str(uuid.uuid4()), "r" * 60  # classrooms.external_id holds 50
+    ctx = LoadContext(rooms={}, faculty_ids={"tste": faculty.id})
+    env = envelope("tste", unit.id, {
+        "Monday": [entry(1, good), {**entry(2, too_long, room="Sala 2"), "professor": "Nume Secret"}],
+    })
+
+    report = run(db, env, ctx)
+
+    assert report.inserted == 1
+    (_, item_id, _, reason), = report.unparsed
+    assert item_id == 2
+    assert reason == "database error: DataError (SQLSTATE 22001)"

@@ -601,15 +601,51 @@ window.UniSpaceI18n.register("ro", {
   "admin.import.stepTimetable": "salvarea orarului",
   "admin.import.stepProfessors": "importul profesorilor",
   "admin.import.stepClashes": "căutarea suprapunerilor",
+  "admin.import.classes":
+    "Ore adăugate: {inserted} · actualizate: {updated} · neschimbate: {unchanged}",
+  "admin.import.classesGone":
+    "Ore anulate: {cancelled} · înlocuite cu altă oră: {replaced} · reapărute: {restored}",
+  "admin.import.professorCounts":
+    "Profesori adăugați: {created} · actualizați: {updated} · neschimbați: {unchanged}",
+  "admin.import.summaryTitle": "Sumar",
+  "admin.import.fromPanel": "Pornit din panou.",
+  "admin.import.fromCli": "Pornit din linia de comandă.",
+  "admin.import.doneFaculties": "Facultăți terminate: {list}.",
+  "admin.import.savedFaculties":
+    "Facultățile deja salvate rămân salvate: {list}.",
+  "admin.import.busy":
+    "Un alt import rulează deja (din panou sau din linia de comandă). Încearcă după ce se termină.",
+  "admin.import.heldTitle": "Așteaptă confirmarea ta",
+  "admin.import.heldIntro":
+    "Aceste facultăți ar pierde mai mult de 10% din ore. Nu s-a schimbat nimic la ele.",
+  "admin.import.confirm": "Importă din nou și aplică la cele bifate",
+  "admin.import.confirmOne": "Confirm {faculty}",
+  "admin.import.colConfirm": "Confirm",
+  "admin.import.colFaculty": "Facultate",
+  "admin.import.colLost": "Ore anulate sau înlocuite",
+  "admin.import.lost": "{lost} din {total} ({share}%)",
+  "admin.import.reviewTitle": "Mutări de verificat",
+  "admin.import.reviewIntro":
+    "Ora de bază a fost înlocuită cu alta; mutarea a rămas la ora veche.",
+  "admin.import.colOldClass": "Ora veche",
+  "admin.import.colProfessor": "Profesor",
+  "admin.import.colMovedFrom": "Mutată din data",
+  "admin.import.peopleTitle": "De verificat la persoane și grupe",
+  "admin.import.peopleIntro": "Nu s-a schimbat nimic automat.",
+  "admin.import.emailKept":
+    "E-mail diferit la sursă, păstrat cel vechi: {name}",
+  "admin.import.professorGone": "Profesor care nu mai apare în listă: {name}",
+  "admin.import.groupEmpty": "Grupă care nu mai are ore: {name}",
+  "admin.import.problemNoUnit":
+    "{faculty}: universitatea nu are un semestru sau modul curent.",
+  "admin.import.skippedTitle": "Intrări sărite sau eșuate ({n})",
+  "admin.import.professorsSource": "Profesori",
+  "admin.import.colSource": "Facultate sau fișier",
+  "admin.import.colNumber": "Nr.",
+  "admin.import.colSubject": "Materie sau nume",
+  "admin.import.colWhy": "Motiv",
   "admin.import.resultTitle": "Rezultatul ultimului import",
-  "admin.import.inserted": "Ore adăugate: {n}",
-  "admin.import.updated": "Ore actualizate: {n}",
-  "admin.import.unchanged": "Ore neschimbate: {n}",
-  "admin.import.restored": "Ore reactivate: {n}",
-  "admin.import.cancelled": "Ore anulate pentru că nu mai apar în orar: {n}",
   "admin.import.keptEdited": "Ore păstrate așa cum au fost editate aici: {n}",
-  "admin.import.unread": "Intrări din orar care nu au putut fi citite: {n}",
-  "admin.import.professorsSaved": "Profesori salvați: {n}",
   "admin.import.problemsTitle": "Ce nu s-a putut importa",
   "admin.import.problemPlanning":
     "{faculty}: semestrul sau modulul curent nu a putut fi citit.",

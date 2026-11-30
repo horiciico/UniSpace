@@ -8,6 +8,19 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-11-30 · PR #42: run step on the command line, a finished run shown as failed, conflicts
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: resolve the two review findings on PR #42, then resolve its merge conflicts.
+What I got: the command lines record each step as the panel does; `state()` reads the run again before calling it failed; the three commits replayed onto the clean tip of #41, with the conflicts in `AI_LOG.md` and `docs/agents/DECISIONS.md` resolved.
+Tests changed (named as required): `etl/tests/test_command_line_runs.py` (three stand-ins take the new `step` argument; assertions unchanged).
+Result: `node scripts/test-all.mjs` on a throwaway database: all suites pass.
+
+## 2026-11-30 · PR #41: merge conflicts
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: fix the merge conflicts for #41.
+What I got: the four commits replayed onto main after #40 was merged; the conflicts in `AI_LOG.md` and `etl/schedule/tests/test_loader_db.py` resolved by keeping both sides.
+Result: `node scripts/test-all.mjs` on a throwaway database: 1220 tests and 4 checks pass.
+
 ## 2026-11-30 · PR #40: issue, rebase onto main
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: create an issue for PR #40, tie them, rebase the PR's branch onto main and push.
@@ -20,6 +33,34 @@ What I asked: fix three findings of the review of PR #39. Answers: name imported
 What I got: the loader names classes by subject (D-034); one schedule lock taken by exam scheduling, moves, booking creation and approval; an exam move is refused outside its groups' exam session, and the move dialog says so (D-029); contracts C-009 and C-011 and PATTERN-010.
 Tests changed (named as required): `test_loader.py` (`test_merged_row_is_a_didactic_activity_of_priority_five` renamed to `test_merged_row_has_priority_five_and_one_type`, expects the subject name); `test_loader_db.py` (`test_first_load_stores_one_row_per_slot_and_the_capacity_rule` expects subject names); `test_calendar_checks.py` (the exam moved within a session now has a group); `test_professor_move.py` (the one-off move test sets up an exam session; assertions unchanged).
 Result: see the pull request.
+
+## 2026-11-29 · Import safety, admin screen (D-032)
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: "go ahead" after the screen mock was shown for confirmation.
+What I got: the Data import tab shows held faculties with confirmation, the new counts, moves, people and groups to check, skipped entries, and "another import is running"; texts in Romanian and English.
+Tests changed to the new behaviour (named as required): `frontend/tests/unit/admin-import.test.js` (sample result has the new fields; the count-line assertions expect the new combined lines).
+Result: all frontend checks pass; screen looked at in headless Chrome with made-up data.
+
+## 2026-11-29 · Import safety, backend (D-032)
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: build the approved plan, first pull request: class identity, 10% guard, email and removal reports, one run at a time, a record of each run, full reporting. Approved with both recommendations (a held faculty is left unchanged; a professor with an account keeps the stored email).
+What I got: the backend and command lines, a migration for `import_runs`, D-032 and C-012. The admin screen waits for the mock to be confirmed.
+Tests changed to the new behaviour (named as required): `backend/tests/test_data_import.py` (the run record is stood in; stand-ins take the new arguments; `test_a_run_does_the_schedule_then_the_professors` expects the new counts, items and the `no_unit` problem); `backend/tests/test_models.py::test_all_tables_and_enums_registered` (adds `import_runs`); `etl/schedule/tests/test_loader_db.py` (its helper allows the faculty, so the 10% guard does not apply there); `etl/schedule/tests/test_loader_run.py` (stand-ins take the new arguments).
+Result: backend and ETL tests pass on a throwaway database; a real import on a copy of the development database changed nothing (0 classes replaced).
+
+## 2026-11-29 · Professor command line loads only fresh files; database repaired
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: go ahead with the three proposals: repair the development database after the stale load, publish the fixes, and make the professor load download first. The six audit decisions were approved too.
+What I got: the database was backed up inside the server and the same import as the panel button was run (42 classes restored, 52 cancelled; bookings, moves, manual rows and users unchanged). `etl.professors.cli` now stores only what the same run downloaded, and a faculty that was not downloaded makes the run partial.
+Tests changed (named as required), in `etl/professors/tests/test_professors_cli_run.py`: `test_load_only_passes_the_faculty_and_does_not_extract` is replaced by `test_a_load_downloads_afresh_and_loads_only_that`; the stand-ins in `test_extract_then_load_prints_both_results` take the new arguments (assertions unchanged).
+Result: `node scripts/test-all.mjs`: all suites pass.
+
+## 2026-11-29 · Command-line import loads only fresh files; database errors hold no values
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: after an audit of the import pipelines, start with the two gaps that need no decision: the command line must not load old files or a unit that is not current; database errors must not hold personal data and one bad record must fail alone.
+What I got: `etl --step load` (and the full run) download into a temporary folder and load only that; `load_all` has no default folder; a unit that is not current is refused; database errors are reported by class and SQLSTATE; a professor record or id move the database refuses fails alone and is reported.
+Incident: a new test, run before the fix, called the real loader and loaded the 22 November files into the development database (52 classes restored, 42 cancelled; nothing deleted). The test now only inspects the signature.
+Result: `node scripts/test-all.mjs`: all suites pass. The real command line was run twice on a throwaway database: 6142 classes, then no change.
 
 ## 2026-11-27 · Admin data import that never deletes (D-031)
 Tool: Claude Code, claude-sonnet-5-5

@@ -1,10 +1,11 @@
-"""The admin's data import (D-031): the schedule pipeline, then the professors pipeline (etl/), in
+"""The admin's data import (D-032): the schedule pipeline, then the professors pipeline (etl/), in
 a background thread.
 
-One run at a time. The state of the last run is kept in memory, so a restart forgets it. Each run
-downloads into its own temporary folder and loads only those files, so a file left by an earlier
-run or an older planning unit is never read. The pipelines update and never delete; afterwards the
-run lists the imported classes that clash with an approved booking, a moved class or an exam.
+One run at a time, shared with the command lines through a database lock. Every run is recorded
+(app.import_runs). Each run downloads into its own temporary folder and loads only those files.
+The pipelines update and never delete; a faculty that would lose over 10% of its classes is held
+until the admin starts a run that names it. Afterwards the run lists the imported classes that
+clash with an approved booking, a moved class or an exam.
 
 Error texts of a failed save can hold email addresses, so none is returned or logged.
 """
@@ -13,13 +14,15 @@ import asyncio
 import logging
 import tempfile
 import threading
-from collections.abc import Callable
-from datetime import UTC, date, datetime
+from collections.abc import Callable, Collection
+from datetime import date
 from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
+import etl.lock as lock
+from app import import_runs as runs
 from app.db import SessionLocal
 from app.models import (
     Activity,
@@ -36,45 +39,53 @@ from etl.professors.load import load_professors
 from etl.schedule.download import download_schedules
 from etl.schedule.loader import load_all
 from etl.schedule.sync import fetch_faculties, sync_planning_units, upsert_faculties
+from etl.summary import summarize
 
 logger = logging.getLogger(__name__)
 
-_IDLE = {
+_IDLE: dict = {
     "status": "idle",
     "step": None,
     "started_at": None,
     "finished_at": None,
+    "source": None,
+    "completed": [],
     "result": None,
 }
-_lock = threading.Lock()
-_state: dict = dict(_IDLE)
+_starting = threading.Lock()
 _thread: threading.Thread | None = None
 
 
 def state() -> dict:
-    """A copy of the state of the current or last run."""
-    with _lock:
-        return dict(_state)
+    """The state of the current or last run, whoever started it."""
+    latest = runs.latest()
+    if latest is None:
+        return dict(_IDLE)
+    if latest["status"] == "running" and not lock.is_locked():
+        # Read again: the run may have saved its end and let the lock go since the first read.
+        seen = latest["id"]
+        latest = runs.latest() or latest
+        if latest["id"] == seen and latest["status"] == "running":
+            latest = {**latest, "status": "failed"}  # its process ended without saying so
+    return {name: latest[name] for name in _IDLE}
 
 
-def _update(**values) -> None:
-    with _lock:
-        _state.update(values)
-
-
-def _now() -> str:
-    return datetime.now(UTC).isoformat(timespec="seconds")
-
-
-def start() -> bool:
-    """Starts a run in the background. False when one is already going."""
+def start(confirm: Collection[str] = ()) -> bool:
+    """Starts a run in the background. False when one is already going. `confirm`: the faculties
+    that may lose over 10% of their classes in this run."""
     global _thread
-    with _lock:
-        if _state["status"] == "running":
+    with _starting:
+        try:
+            held = lock.acquire()
+        except lock.ImportBusy:
             return False
-        _state.update(_IDLE, status="running", started_at=_now())
-        _thread = threading.Thread(target=_work, daemon=True)
-        _thread.start()
+        try:
+            run_id = runs.create("panel", sorted(confirm))
+            _thread = threading.Thread(target=_work, args=(held, run_id, set(confirm)), daemon=True)
+            _thread.start()
+        except BaseException:
+            lock.release(held)
+            raise
     return True
 
 
@@ -83,27 +94,42 @@ def wait(seconds: float) -> None:
         _thread.join(seconds)
 
 
-def reset() -> None:
-    """Forgets the last run (tests)."""
-    _update(**_IDLE)
+def _work(held, run_id: int, allowed: set[str]) -> None:
+    at: str | None = None
 
+    def step(name: str) -> None:
+        nonlocal at
+        at = name
+        runs.update(run_id, step=name)
 
-def _work() -> None:
     try:
         with tempfile.TemporaryDirectory() as folder:
-            result = asyncio.run(run_pipeline(Path(folder), lambda step: _update(step=step)))
-        _update(status="done", step=None, result=result, finished_at=_now())
+            result = asyncio.run(
+                run_pipeline(
+                    Path(folder), step, allowed, lambda code: runs.add_completed(run_id, code)
+                )
+            )
+        runs.update(run_id, status="done", step=None, result=result)
     except Exception as exc:  # the thread must always leave the "running" state
-        logger.error("data import failed at %s: %s", state()["step"], type(exc).__name__)
-        _update(status="failed", finished_at=_now())
+        logger.error("data import failed at %s: %s", at, type(exc).__name__)
+        runs.update(run_id, status="failed")
+    finally:
+        lock.release(held)
 
 
-async def run_pipeline(folder: Path, step: Callable[[str], None]) -> dict:
+async def run_pipeline(
+    folder: Path,
+    step: Callable[[str], None],
+    allowed: Collection[str] = (),
+    done: Callable[[str], None] | None = None,
+) -> dict:
     """The whole import. A faculty that fails is listed and left as it is; the others go on."""
     step("faculties")
     payload = await fetch_faculties()
     with SessionLocal() as db:
         codes = upsert_faculties(db, payload)
+    if not codes:
+        raise ValueError("the source returned no faculty")
 
     step("planning_units")
     synced = await sync_planning_units()
@@ -113,7 +139,7 @@ async def run_pipeline(folder: Path, step: Callable[[str], None]) -> dict:
     downloads = await download_schedules(None, schedules)
 
     step("timetable")
-    report = await load_all(None, schedules)
+    report = await load_all(None, schedules, allowed, done)
 
     step("professors")
     professors_folder = folder / "professors"
@@ -126,29 +152,7 @@ async def run_pipeline(folder: Path, step: Callable[[str], None]) -> dict:
     with SessionLocal() as db:
         clashes = find_clashes(db, local_today())
 
-    problems = [
-        *({"faculty": r.code, "kind": "planning"} for r in synced if r.status == "error"),
-        *({"faculty": r.code, "kind": "download"} for r in downloads if r.status != "ok"),
-        *({"faculty": code, "kind": "empty"} for code in report.empty),
-        *({"faculty": code, "kind": "load"} for code in report.failed),
-        *({"faculty": r.code, "kind": "professors"} for r in extracted if r.status != "ok"),
-    ]
-    if professors.errors or professors.email_conflicts:
-        problems.append({"faculty": None, "kind": "professors_save"})
-    return {
-        "schedule": {
-            "inserted": report.inserted,
-            "updated": report.updated,
-            "unchanged": report.unchanged,
-            "restored": report.restored,
-            "cancelled": report.cancelled,
-            "kept_edited": report.skipped_manual,
-            "unread_entries": len(report.unparsed),
-        },
-        "professors": {"stored": professors.stored},
-        "problems": problems,
-        "clashes": clashes,
-    }
+    return summarize(synced, downloads, report, extracted, professors, clashes)
 
 
 def _groups(db: Session, activity_id) -> set:

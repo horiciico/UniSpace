@@ -1,6 +1,7 @@
 """Step 4: load the weekly schedule files into PostgreSQL.
 
-Reads data/schedules/*.json (written by step 3) and writes:
+Reads files that were just downloaded (step 3 into a temporary folder), never files left from an
+earlier run, and loads them only into the faculty's current planning unit. Writes:
 - classrooms: one row per ULBS room id. Capacity is NULL when the ULBS rooms list has none.
 - student_groups: one row per ULBS studyFormation id.
 - activities: one row per (room, day, parity, start, end). Every entry that falls in the same
@@ -10,12 +11,17 @@ Reads data/schedules/*.json (written by step 3) and writes:
 Rules:
 - an entry with no room, or an online entry, is not stored
 - rows edited by an admin (is_manually_modified) are never changed
-- nothing is deleted (D-031): a row of the planning unit that no longer appears in the feed
+- nothing is deleted (D-032): a row of the planning unit that no longer appears in the feed
   is set CANCELLED, and set APPROVED again if it comes back. A file with no class to store
   cancels nothing. Bookings, moves and exams are never written
+- a row is the same class only with the same professor (id or name) and study groups; otherwise
+  the old row is set CANCELLED and keeps its moves, and a new row is added
+- a faculty that would lose (cancel or replace) more than 10% of its imported classes is left
+  unchanged unless it was allowed
 - a file that cannot be read or loaded is reported and does not stop the other files
+- a database error is reported by its class and SQLSTATE only: its text can hold names
 
-Run through the compose profile (or as step 4 of the full pipeline):
+Run through the compose profile (it downloads first; also the last step of the full pipeline):
     docker compose --profile etl run --rm etl --step load
     docker compose --profile etl run --rm etl --step load --faculty ing
 """
@@ -25,18 +31,23 @@ import asyncio
 import hashlib
 import json
 import re
+import sys
+import tempfile
 import uuid
+from collections.abc import Callable, Collection
 from dataclasses import dataclass, field
 from datetime import time
 from pathlib import Path
 
 import httpx
 from sqlalchemy import delete, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
 from app.models import (
     Activity,
+    ActivityException,
     ActivityGroup,
     ActivityType,
     Classroom,
@@ -47,8 +58,9 @@ from app.models import (
     Status,
     StudentGroup,
 )
+from etl.common import describe_db_error
 from etl.schedule.common import TIMEOUT_SECONDS
-from etl.schedule.download import SCHEDULES_DIR
+from etl.schedule.download import DownloadResult, download_schedules, format_download_summary
 
 # The path's faculty is ignored by the API; `?faculty=` selects the owning faculty's rooms.
 # Owner-less rooms only appear in the list without the parameter, so both are read.
@@ -77,6 +89,7 @@ MISSING_TYPE_FALLBACK = ActivityType.COURSE
 # When one row merges entries of several types, the first type in this order is kept.
 TYPE_PRECEDENCE = (ActivityType.COURSE, ActivityType.LAB, ActivityType.SEMINAR)
 DIDACTIC_ACTIVITY_NAME = "Didactic Activity"
+MAX_LOST_SHARE = 0.10  # D-032
 DIDACTIC_PRIORITY = Priority.COURSE  # 5: every planned activity (D-007, answer 6)
 ONLINE_PATTERN = re.compile(r"online|meet\.google\.com|zoom\.us|https?://", re.IGNORECASE)
 CLASSROOM_NAME_MAX = 50
@@ -299,6 +312,7 @@ class LoadContext:
     faculty_ids: dict[str, uuid.UUID]
     classroom_ids: dict[str, uuid.UUID] = field(default_factory=dict)
     group_ids: dict[int, uuid.UUID] = field(default_factory=dict)
+    allowed: set[str] = field(default_factory=set)  # faculties confirmed to lose over 10%
 
     def forget_unsaved(self) -> None:
         """After a failed file the rollback removed the rows, so drop the cached ids."""
@@ -315,6 +329,12 @@ class LoadReport:
     unchanged: int = 0
     skipped_manual: int = 0
     cancelled: int = 0  # left the feed: kept, but no longer held
+    replaced: int = 0  # another class took the slot: the old row is cancelled
+    held: list[dict] = field(default_factory=list)  # faculty, lost, total: nothing was written
+    completed: list[str] = field(default_factory=list)  # faculty codes saved
+    review: list[dict] = field(default_factory=list)  # replaced classes that have moves
+    missing_groups: list[str] = field(default_factory=list)  # groups left with no class
+    skipped: list[tuple[str, object, str, str]] = field(default_factory=list)  # left out on purpose
     restored: int = 0  # back in the feed after being cancelled
     empty: list[str] = field(default_factory=list)  # faculty codes whose file had no class to store
     failed: list[str] = field(default_factory=list)  # faculty codes whose file was not loaded
@@ -379,9 +399,72 @@ def upsert_group(db: Session, ctx: LoadContext, api_id: int, name: str, report: 
     return group.id
 
 
+def groups_by_activity(db: Session, unit_id: uuid.UUID) -> dict[uuid.UUID, set[int]]:
+    """The study groups (API ids) linked to each activity of the unit."""
+    found: dict[uuid.UUID, set[int]] = {}
+    for activity_id, api_id in db.execute(
+        select(ActivityGroup.activity_id, StudentGroup.external_id)
+        .join(StudentGroup, StudentGroup.id == ActivityGroup.group_id)
+        .join(Activity, Activity.id == ActivityGroup.activity_id)
+        .where(Activity.planning_time_unit_id == unit_id)
+    ).all():
+        if api_id is not None:  # a group the source does not know cannot match the feed
+            found.setdefault(activity_id, set()).add(api_id)
+    return found
+
+
+def same_class(row: Activity, row_groups: set[int], values: dict) -> bool:
+    """Same professor (by id or by name, so a new id alone changes nothing) and same groups."""
+    if row_groups != set(values["groups"]):
+        return False
+    new_id = values["professor_id"]
+    if new_id is not None and row.professor_id is not None and str(row.professor_id) == new_id:
+        return True
+    return row.professor_name == values["professor_name"]
+
+
+def retired_id_for(slot_id: str, professor_name: str | None, groups: set[int]) -> str:
+    """Where a replaced row is kept, so that the same class can be found when it returns."""
+    raw = f"{slot_id}|{professor_name or ''}|{sorted(groups)}"
+    return hashlib.sha1(raw.encode("utf-8")).hexdigest()
+
+
+def find_row(db: Session, unit_id: uuid.UUID, external_id: str) -> Activity | None:
+    return db.scalar(
+        select(Activity).where(
+            Activity.planning_time_unit_id == unit_id,
+            Activity.external_id == external_id,
+        )
+    )
+
+
+def retire(db: Session, row: Activity, row_groups: set[int], faculty_code: str,
+           report: LoadReport) -> None:
+    """Free the slot for another class: cancel the row, keep it and its moves."""
+    if row.status != Status.CANCELLED:
+        row.status = Status.CANCELLED
+        report.replaced += 1
+        moves = db.scalars(
+            select(ActivityException.original_date)
+            .where(ActivityException.activity_id == row.id)
+            .order_by(ActivityException.original_date)
+        ).all()
+        if moves:
+            report.review.append({
+                "faculty": faculty_code,
+                "room": db.get_one(Classroom, row.classroom_id).name,
+                "day": row.day_of_week,
+                "start": row.start_time.strftime("%H:%M"),
+                "professor": row.professor_name,
+                "moves": [day.isoformat() for day in moves],
+            })
+    row.external_id = retired_id_for(str(row.external_id), row.professor_name, row_groups)
+    db.flush()
+
+
 def upsert_activity(db: Session, unit_id: uuid.UUID, external_id: str, values: dict,
-                    classroom_id: uuid.UUID, group_id: uuid.UUID | None,
-                    report: LoadReport) -> Activity | None:
+                    classroom_id: uuid.UUID, group_id: uuid.UUID | None, report: LoadReport,
+                    groups_of: dict[uuid.UUID, set[int]], faculty_code: str) -> Activity | None:
     """Insert or update the row. Returns it, or None when an admin edited it (left as it is)."""
     target = {
         "name": values["name"],
@@ -396,12 +479,21 @@ def upsert_activity(db: Session, unit_id: uuid.UUID, external_id: str, values: d
         "professor_name": values["professor_name"],
         "professor_id": uuid.UUID(values["professor_id"]) if values["professor_id"] else None,
     }
-    existing = db.scalar(
-        select(Activity).where(
-            Activity.planning_time_unit_id == unit_id,
-            Activity.external_id == external_id,
+    existing = find_row(db, unit_id, external_id)
+    if existing is not None and existing.is_manually_modified:
+        report.skipped_manual += 1
+        return None
+    if existing is not None and not same_class(existing, groups_of.get(existing.id, set()), values):
+        retire(db, existing, groups_of.get(existing.id, set()), faculty_code, report)
+        existing = None
+    if existing is None:  # the class may be one that was replaced earlier and is back
+        back = find_row(
+            db, unit_id, retired_id_for(external_id, values["professor_name"], set(values["groups"]))
         )
-    )
+        if back is not None and not back.is_manually_modified:
+            back.external_id = external_id
+            db.flush()
+            existing = back
     if existing is None:
         activity = Activity(
             planning_time_unit_id=unit_id,
@@ -416,9 +508,6 @@ def upsert_activity(db: Session, unit_id: uuid.UUID, external_id: str, values: d
         db.flush()  # the id is needed to link the groups
         report.inserted += 1
         return activity
-    if existing.is_manually_modified:
-        report.skipped_manual += 1
-        return None
     changed = False
     if existing.status == Status.CANCELLED:  # only this loader cancels an imported weekly row
         existing.status = Status.APPROVED
@@ -442,12 +531,9 @@ def sync_activity_groups(db: Session, activity_id: uuid.UUID, group_ids: list[uu
     db.flush()
 
 
-def cancel_stale(db: Session, unit_id: uuid.UUID, seen: set[str], report: LoadReport) -> None:
-    """Cancel the ETL rows of this planning unit that are no longer in the feed (D-031).
-
-    Nothing is deleted. Admin-edited rows and one-off rows are left as they are.
-    """
-    rows = db.scalars(
+def live_rows(db: Session, unit_id: uuid.UUID) -> list[Activity]:
+    """The imported weekly rows of the unit that are on and that no admin edited."""
+    return list(db.scalars(
         select(Activity).where(
             Activity.planning_time_unit_id == unit_id,
             Activity.external_id.is_not(None),
@@ -455,8 +541,24 @@ def cancel_stale(db: Session, unit_id: uuid.UUID, seen: set[str], report: LoadRe
             Activity.is_manually_modified.is_(False),
             Activity.status != Status.CANCELLED,
         )
-    ).all()
-    for row in rows:
+    ).all())
+
+
+def linked_group_names(db: Session, unit_id: uuid.UUID) -> set[str]:
+    return set(db.scalars(
+        select(StudentGroup.name)
+        .join(ActivityGroup, ActivityGroup.group_id == StudentGroup.id)
+        .join(Activity, Activity.id == ActivityGroup.activity_id)
+        .where(Activity.planning_time_unit_id == unit_id, Activity.status != Status.CANCELLED)
+    ).all())
+
+
+def cancel_stale(db: Session, unit_id: uuid.UUID, seen: set[str], report: LoadReport) -> None:
+    """Cancel the ETL rows of this planning unit that are no longer in the feed (D-032).
+
+    Nothing is deleted. Admin-edited rows and one-off rows are left as they are.
+    """
+    for row in live_rows(db, unit_id):
         if row.external_id in seen:
             continue
         row.status = Status.CANCELLED
@@ -473,6 +575,8 @@ def load_envelope(db: Session, envelope: dict, ctx: LoadContext, report: LoadRep
         raise ValueError("planning unit is not in the database; run the sync step first")
     if unit.faculty_id != ctx.faculty_ids.get(faculty_code):
         raise ValueError(f"planning unit belongs to another faculty than {faculty_code!r}")
+    if not unit.is_current:
+        raise ValueError("planning unit is not current; run the sync step first")
 
     blocks: list[Block] = []
     for day_items in envelope["schedule"]["data"].values():
@@ -484,42 +588,64 @@ def load_envelope(db: Session, envelope: dict, ctx: LoadContext, report: LoadRep
                 if parsed and parsed[0].type_missing:
                     report.warnings.append((source, item.get("id"), item.get("subject") or "",
                                             "activity type missing: stored as Course"))
-            except NotStored:
+            except NotStored as exc:
                 report.no_room += 1
+                report.skipped.append((source, item.get("id"), item.get("subject") or "", str(exc)))
             except Unparsed as exc:
                 report.unparsed.append((source, item.get("id"), item.get("subject") or "", str(exc)))
+            except Exception as exc:  # a shape nobody expected loses one entry, not the faculty
+                report.unparsed.append((source, item.get("id"), item.get("subject") or "",
+                                        f"unreadable entry: {type(exc).__name__}"))
 
     groups = group_blocks(blocks)
     report.deduplicated += len(blocks) - len(groups)
+
+    stored = {external_id_for(key): activity_values(members) for key, members in groups.items()}
+    groups_of = groups_by_activity(db, unit.id)
+    live = live_rows(db, unit.id)
+    lost = sum(
+        1 for row in live
+        if row.external_id not in stored
+        or not same_class(row, groups_of.get(row.id, set()), stored[row.external_id])
+    )
+    if groups and lost > len(live) * MAX_LOST_SHARE and faculty_code not in ctx.allowed:
+        report.held.append({"faculty": faculty_code, "lost": lost, "total": len(live)})
+        return  # nothing has been written for this faculty
+    names_before = linked_group_names(db, unit.id)
 
     seen: set[str] = set()
     for key, members in groups.items():
         external_id = external_id_for(key)
         seen.add(external_id)
-        values = activity_values(members)
+        values = stored[external_id]
         try:
             with db.begin_nested():
                 classroom_id = upsert_classroom(db, ctx, values["room_id"], members[0], report)
                 group_id = None
                 if values["group_api_id"] is not None:
                     group_id = upsert_group(db, ctx, values["group_api_id"], values["group_name"], report)
-                activity = upsert_activity(db, unit.id, external_id, values, classroom_id, group_id, report)
+                activity = upsert_activity(db, unit.id, external_id, values, classroom_id, group_id,
+                                           report, groups_of, faculty_code)
                 if activity is not None:
                     group_ids = [
                         upsert_group(db, ctx, api_id, name, report)
                         for api_id, name in sorted(values["groups"].items())
                     ]
-                    sync_activity_groups(db, activity.id, group_ids)
+                    if groups_of.get(activity.id, set()) != set(values["groups"]):
+                        sync_activity_groups(db, activity.id, group_ids)
         except Exception as exc:  # one bad row must not stop the file
             report.unparsed.append((source, members[0].item_id, members[0].subject,
-                                    f"database error: {type(exc).__name__}: {exc}"))
+                                    f"database error: {describe_db_error(exc)}"))
 
     if groups:
         cancel_stale(db, unit.id, seen, report)
+        report.missing_groups += sorted(names_before - linked_group_names(db, unit.id))
     else:  # an empty or unreadable feed must not cancel a whole faculty's timetable
         report.empty.append(faculty_code)
     db.commit()
     report.files_loaded.append(source)
+    if groups:
+        report.completed.append(faculty_code)
 
 
 # --- Run ---------------------------------------------------------------------------------
@@ -531,6 +657,7 @@ def read_envelopes(schedules_dir: Path, faculty_code: str | None, report: LoadRe
             envelope = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError) as exc:
             report.errors.append(f"{path.name}: cannot read ({type(exc).__name__}: {exc})")
+            report.failed.append(path.name)
             continue
         if faculty_code is not None and envelope.get("faculty_code") != faculty_code:
             continue
@@ -538,7 +665,9 @@ def read_envelopes(schedules_dir: Path, faculty_code: str | None, report: LoadRe
     return envelopes
 
 
-async def load_all(faculty_code: str | None = None, schedules_dir: Path = SCHEDULES_DIR) -> LoadReport:
+async def load_all(faculty_code: str | None, schedules_dir: Path, allowed: Collection[str] = (),
+                   done: Callable[[str], None] | None = None) -> LoadReport:
+    """`allowed`: faculties that may lose over 10%. `done` is told each faculty as it is saved."""
     report = LoadReport()
     envelopes = read_envelopes(schedules_dir, faculty_code, report)
     if not envelopes:
@@ -552,17 +681,62 @@ async def load_all(faculty_code: str | None = None, schedules_dir: Path = SCHEDU
     async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
         rooms = await fetch_rooms(client, sorted(faculty_ids))
 
-    ctx = LoadContext(rooms=rooms, faculty_ids=faculty_ids)
+    ctx = LoadContext(rooms=rooms, faculty_ids=faculty_ids, allowed=set(allowed))
     with SessionLocal() as db:
         for source, envelope in envelopes:
+            saved = len(report.completed)
             try:
                 load_envelope(db, envelope, ctx, report, source)
+                if done is not None:
+                    for code in report.completed[saved:]:
+                        done(code)
             except Exception as exc:
                 db.rollback()
                 ctx.forget_unsaved()
                 report.failed.append(str(envelope.get("faculty_code")))
-                report.errors.append(f"{source}: {type(exc).__name__}: {exc}")
+                if isinstance(exc, SQLAlchemyError):
+                    report.errors.append(f"{source}: database error: {describe_db_error(exc)}")
+                else:
+                    report.errors.append(f"{source}: {type(exc).__name__}: {exc}")
     return report
+
+
+async def load_fresh(
+    faculty_code: str | None = None, allowed: Collection[str] = (),
+    done: Callable[[str], None] | None = None,
+    step: Callable[[str], None] | None = None,
+) -> tuple[list[DownloadResult], LoadReport]:
+    """Download the current schedules into a temporary folder and load exactly those files.
+
+    An older file would put an earlier timetable back, so none is read from disk.
+    """
+    with tempfile.TemporaryDirectory() as folder:
+        if step is not None:
+            step("schedules")
+        downloads = await download_schedules(faculty_code, Path(folder))
+        if not downloads:
+            return downloads, LoadReport()
+        if step is not None:
+            step("timetable")
+        return downloads, await load_all(faculty_code, Path(folder), allowed, done)
+
+
+async def run_fresh(
+    faculty_code: str | None, allowed: Collection[str] = (),
+    done: Callable[[str], None] | None = None,
+    step: Callable[[str], None] | None = None,
+) -> tuple[list[DownloadResult], LoadReport]:
+    """load_fresh for the command line: print what was downloaded and what was loaded."""
+    downloads, report = await load_fresh(faculty_code, allowed, done, step)
+    if not downloads:
+        print(f"No current planning unit found{' for ' + faculty_code if faculty_code else ''}. "
+              "Run the sync step first.")
+        return downloads, report
+    print()
+    print(format_download_summary(downloads))
+    print()
+    print(format_report(report))
+    return downloads, report
 
 
 def format_report(report: LoadReport) -> str:
@@ -571,7 +745,7 @@ def format_report(report: LoadReport) -> str:
         f"entries read: {report.entries}",
         f"activities: inserted {report.inserted}, updated {report.updated}, unchanged {report.unchanged}, "
         f"skipped (admin-edited) {report.skipped_manual}, cancelled {report.cancelled}, "
-        f"restored {report.restored}",
+        f"restored {report.restored}, replaced {report.replaced}",
         f"deduplicated (entries merged into existing rows): {report.deduplicated}",
         f"not stored, no room or online: {report.no_room}",
         f"classrooms stored: {report.rooms_stored} (unknown capacity: {report.rooms_unknown_capacity}, "
@@ -579,6 +753,19 @@ def format_report(report: LoadReport) -> str:
         f"student groups stored: {report.groups_stored}",
         f"names truncated to fit: {report.truncated_names}",
     ]
+    for item in report.held:
+        lines.append(f"HELD {item['faculty']}: {item['lost']} of {item['total']} classes would be "
+                     f"cancelled or replaced; nothing changed. To apply: --allow-cancel {item['faculty']}")
+    for item in report.review:
+        lines.append(f"check the move: {item['faculty']} {item['room']} day {item['day']} "
+                     f"{item['start']}, moved from {', '.join(item['moves'])}")
+    for name in report.missing_groups:
+        lines.append(f"group with no class left: {name}")
+    if report.skipped:
+        lines.append("")
+        lines.append(f"not stored: {len(report.skipped)}")
+        lines.extend(f"  {source} | id {item_id} | {subject} | {reason}"
+                     for source, item_id, subject, reason in report.skipped)
     if report.errors:
         lines.append("")
         lines.append("file errors:")
@@ -597,19 +784,17 @@ def format_report(report: LoadReport) -> str:
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Load the schedule files into PostgreSQL")
-    parser.add_argument("--faculty", help="only this faculty's files, e.g. ing")
+    parser = argparse.ArgumentParser(description="Download the schedules and load them into PostgreSQL")
+    parser.add_argument("--faculty", help="only this faculty, e.g. ing")
     return parser.parse_args(argv)
 
 
 async def _main(argv: list[str] | None = None) -> None:
     args = _parse_args(argv)
-    report = await load_all(args.faculty)
-    if not report.files_loaded and not report.errors:
-        print("No schedule files found in data/schedules. Run the schedules step first.")
-        return
-    print(format_report(report))
+    await run_fresh(args.faculty)
 
 
 if __name__ == "__main__":
-    asyncio.run(_main())
+    from etl.schedule import cli  # here: the cli imports this module
+
+    sys.exit(cli.main(["--step", "load", *sys.argv[1:]]))

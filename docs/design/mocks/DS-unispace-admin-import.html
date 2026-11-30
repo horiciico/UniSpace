@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MOCK · DS-unispace-admin-import · draft</title>
-    <!-- Mock only: the real page is frontend/pages/admin/index.html ("Import date"). -->
+    <title>MOCK · DS-unispace-admin-import · confirmed</title>
+    <!-- Mock only: the real page is frontend/pages/admin/index.html ("Import date"). Sample data. -->
     <link rel="stylesheet" href="../../../frontend/styles/tokens.css" />
     <link rel="stylesheet" href="../../../frontend/styles/base.css" />
     <link rel="stylesheet" href="../../../frontend/styles/components/buttons.css" />
@@ -14,26 +14,75 @@
   </head>
   <body>
     <main class="container">
-      <p class="notice notice--error"><strong>Draft mock, built.</strong> Awaiting review in the pull request.</p>
+      <p class="notice notice--error"><strong>Mock 2 (import safety).</strong> Confirmed 2026-11-29. Sample data.</p>
       <section class="section">
         <h2>Importul orarului și al profesorilor</h2>
-        <p class="muted mt-3">Preia orarul și lista profesorilor de la universitate. Nu șterge nimic.</p>
+        <p class="muted mt-3">Preia orarul și lista profesorilor de la universitate. Nu șterge nimic: o oră care nu mai apare în orar este marcată anulată, iar rezervările, mutările și examenele rămân.</p>
         <div class="btn-group mt-3"><button class="btn" type="button">Pornește importul</button></div>
-        <p class="notice mt-3">Import în curs: descărcarea orarelor.</p>
-        <p class="notice notice--error mt-3">Importul a eșuat la pasul: salvarea orarului. Nimic nu a fost șters. Încearcă din nou.</p>
+
+        <h3 class="mt-5">Stări ale rândului de stare</h3>
+        <p class="notice mt-3">Import în curs: salvarea orarului. Facultăți terminate: dre, fse, ing.</p>
+        <p class="notice notice--error mt-3">Un alt import rulează deja (din panou sau din linia de comandă). Încearcă după ce se termină.</p>
+        <p class="notice notice--error mt-3">Importul s-a oprit la pasul: profesori. Facultățile deja salvate rămân salvate: dre, fse, ing, lit.</p>
+
         <div class="card mt-5">
           <h2>Rezultatul ultimului import</h2>
-          <ul><li>Ore adăugate: 12</li><li>Ore anulate pentru că nu mai apar în orar: 4</li><li>Profesori salvați: 203</li></ul>
-          <h3 class="mt-3">Ce nu s-a putut importa</h3>
-          <ul><li>ing: orarul nu a fost descărcat; orele au rămas cum erau.</li></ul>
-          <h3 class="mt-3">Suprapuneri de rezolvat</h3>
+          <p class="muted">Terminat la 29.11.2026, 17:40 · pornit din panou</p>
+
+          <h3 class="mt-3">Așteaptă confirmarea ta</h3>
+          <p class="notice notice--error mt-3">Aceste facultăți ar pierde mai mult de 10% din ore. Nu s-a schimbat nimic la ele.</p>
           <div class="table-wrap mt-3">
             <table>
-              <thead><tr><th>Data și ora</th><th>Sala</th><th>Rezervare, mutare sau examen</th><th>Ora importată</th><th>Suprapunere de</th></tr></thead>
-              <tbody><tr><td>2026-12-07 09:00–10:00</td><td>B110</td><td>Rezervare: Seara de jocuri</td><td>B110, 08:00–09:30</td><td>sală</td></tr></tbody>
+              <thead><tr><th>Confirm</th><th>Facultate</th><th>Ore anulate sau înlocuite</th></tr></thead>
+              <tbody>
+                <tr><td><input type="checkbox" aria-label="Confirm med" /></td><td>med</td><td>214 din 1050 (20%)</td></tr>
+                <tr><td><input type="checkbox" aria-label="Confirm ssu" /></td><td>ssu</td><td>130 din 982 (13%)</td></tr>
+              </tbody>
             </table>
           </div>
-          <p class="mt-3">Nicio suprapunere.</p>
+          <div class="btn-group mt-3"><button class="btn" type="button" disabled>Importă din nou și aplică la cele bifate</button></div>
+
+          <h3 class="mt-5">Sumar</h3>
+          <ul>
+            <li>Ore adăugate: 12 · actualizate: 3 · neschimbate: 6115</li>
+            <li>Ore anulate: 4 · înlocuite cu altă oră: 2 · reapărute: 1</li>
+            <li>Profesori adăugați: 1 · actualizați: 2 · neschimbați: 200</li>
+          </ul>
+
+          <h3 class="mt-5">Mutări de verificat</h3>
+          <p class="muted">Ora de bază a fost înlocuită sau anulată; mutarea a rămas la ora veche.</p>
+          <div class="table-wrap mt-3">
+            <table>
+              <thead><tr><th>Facultate</th><th>Ora veche</th><th>Profesor</th><th>Mutată din data</th></tr></thead>
+              <tbody><tr><td>ing</td><td>B110, luni 08:00–09:30</td><td>Popescu Ana</td><td>2026-12-07</td></tr></tbody>
+            </table>
+          </div>
+
+          <h3 class="mt-5">De verificat la persoane și grupe</h3>
+          <p class="muted">Nu s-a schimbat nimic automat.</p>
+          <ul>
+            <li>E-mail diferit la sursă, păstrat cel vechi: Ionescu Mihai</li>
+            <li>Profesor care nu mai apare în listă: Pop Elena</li>
+            <li>Grupă care nu mai are ore: 332/1</li>
+          </ul>
+
+          <h3 class="mt-5">Ce nu s-a putut importa</h3>
+          <ul><li>ing: orarul nu a fost descărcat; orele au rămas cum erau.</li><li>teo: universitatea nu are o perioadă curentă.</li></ul>
+          <details class="mt-3">
+            <summary>Intrări sărite (21)</summary>
+            <div class="table-wrap mt-3">
+              <table>
+                <thead><tr><th>Facultate sau fișier</th><th>Nr.</th><th>Materie sau nume</th><th>Motiv</th></tr></thead>
+                <tbody>
+                  <tr><td>dre</td><td>9552</td><td>Strategii de dezvoltare publică</td><td>time slot has no start or end time</td></tr>
+                  <tr><td>ing</td><td>7089</td><td>Proiectarea asistată a mașinilor și utilajelor, titlu foarte lung care trebuie să treacă pe rândul următor</td><td>activity type missing: stored as Course</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+
+          <h3 class="mt-5">Suprapuneri de rezolvat</h3>
+          <p>Nicio suprapunere. (Lista de acceptare vine în a doua parte.)</p>
         </div>
       </section>
     </main>

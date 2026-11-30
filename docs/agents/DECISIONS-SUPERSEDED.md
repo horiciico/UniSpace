@@ -10,6 +10,7 @@
 ## Index
 - D-013 · Sign-in is Google only; the app stores no passwords · _superseded-by D-021_
 - D-027 · The academic calendar (`academic_periods`) decides the time grid and whether weekly courses run · _superseded-by D-028_
+- D-031 · An import updates and never deletes; an admin starts it from the panel · _superseded-by D-032_
 
 ---
 
@@ -35,3 +36,12 @@
 - **Rejected:** per-faculty periods; a database exclusion constraint (user chose helper only).
 - **Evidence:** backend/app/academic_calendar.py, backend/app/models/academic_period.py, backend/tests/test_academic_calendar.py (Task 1; later tasks add the grid and booking uses)
 - **Source:** user (spec, answers and approval, 2026-11-26) · confidence high
+
+## D-031 · An import updates and never deletes; an admin starts it from the panel
+- **Status:** superseded-by D-032
+- **Date:** 2026-11-27
+- **Rule:** The schedule and professors pipelines delete nothing, from the command line or the panel. An imported weekly class of the loaded planning unit that is no longer in the feed is set `CANCELLED` (also when a move or a change request points at it) and set `APPROVED` again if it returns; a file with no class to store cancels nothing. Admin-edited classes, admin room fields (D-024), bookings, moves and exams are not written. An admin starts both pipelines, schedule then professors, for all faculties from the admin panel; the backend runs them in the background, one run at a time, loading only the files downloaded in that run. The professor load counts as full only when every faculty's file arrived. Afterwards the run lists the imported classes that clash with an approved booking, a moved class or an exam, and keeps both.
+- **Why:** Rerunning an import must not lose saved activities, bookings or moves. The user decided this on 2026-11-27 (plan approved; vanished classes: cancel; clashes: keep and list).
+- **Rejected:** deleting vanished rows; leaving them visible (a rescheduled class would show twice); resolving clashes automatically.
+- **Evidence:** etl/schedule/loader.py (cancel_stale), backend/app/data_import.py, backend/tests/test_data_import.py, etl/schedule/tests/test_loader_db.py
+- **Source:** user (2026-11-27) · confidence high

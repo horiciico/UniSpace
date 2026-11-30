@@ -5,7 +5,7 @@ records skipped, with the reason. Step 2 (`load.py`) reads these files. Run thro
 """
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -52,7 +52,10 @@ async def fetch_faculty_pages(client: httpx.AsyncClient, code: str) -> list[dict
         )
         response.raise_for_status()
         body = response.json()
-        items.extend(body.get("data") or [])
+        data = body.get("data") if isinstance(body, dict) else None
+        if not isinstance(data, list):
+            raise ValueError("the response has no list")
+        items.extend(data)
         last = (body.get("pagination") or {}).get("last_page", 1)
         page += 1
     return items
@@ -66,6 +69,7 @@ class ExtractResult:
     skipped: int = 0
     path: str = "-"
     note: str = ""
+    skipped_records: list[dict] = field(default_factory=list)  # {"id", "reason"}
 
 
 async def extract_faculty(client: httpx.AsyncClient, code: str, output_dir: Path) -> ExtractResult:
@@ -97,7 +101,8 @@ async def extract_faculty(client: httpx.AsyncClient, code: str, output_dir: Path
         write_json_atomic(path, document, JSON_INDENT)
     except OSError as exc:
         return ExtractResult(code, "error", note=f"file error: {exc}")
-    return ExtractResult(code, "ok", stored=len(professors), skipped=len(skipped), path=str(path))
+    return ExtractResult(code, "ok", stored=len(professors), skipped=len(skipped), path=str(path),
+                         skipped_records=skipped)
 
 
 async def extract_faculties(

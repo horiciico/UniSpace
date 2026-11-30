@@ -100,18 +100,20 @@ positions from JavaScript, the one allowed exception.
 
 ## ETL pipeline
 Runs as the compose service `etl` (profile `etl`, so a plain `docker compose up` does not start it),
-or from the admin panel (D-031): `backend/app/data_import.py` runs both pipelines in a background
+or from the admin panel (D-032): `backend/app/data_import.py` runs both pipelines in a background
 thread, into a temporary folder. The backend image copies `etl/` to `/opt/etl` (`PYTHONPATH`). Source: the ULBS schedule API.
 
 | Step | What it does | Writes |
 |---|---|---|
 | 1 faculties | `GET /api/faculties` | `faculties` |
 | 2 sync | active semester or module per faculty (`isCurrent`, date fallback) | `planning_time_units` |
-| 3 schedules | `GET /api/faculties/{code}/schedule/weekly` per current unit | `data/schedules/*.json` (file, not the database) |
-| 4 load | reads the files; rooms from `/api/faculties/{code}/rooms` (`?faculty=` filter, paginated) | `classrooms`, `student_groups`, `activities` |
+| 3 schedules | `GET /api/faculties/{code}/schedule/weekly` per current unit | files (not the database) |
+| 4 load | reads the files the same run downloaded, into the current unit only; rooms from `/api/faculties/{code}/rooms` (`?faculty=` filter, paginated) | `classrooms`, `student_groups`, `activities` |
 
 Run it: `docker compose --profile etl run --rm etl` (all four steps). Options: `--faculty <code>`,
 `--step sync|schedules|load`.
+`load` runs steps 3 and 4 into a temporary folder; `schedules` alone leaves files in
+`data/schedules/` to look at, which are never loaded.
 
 ### Professors pipeline (`etl/professors/`)
 A separate pipeline, run by an admin on demand (not on a schedule). Source: the ULBS professors API.
@@ -119,19 +121,21 @@ It does not depend on the schedule pipeline; it reads the faculty codes from `fa
 
 | Step | What it does | Writes |
 |---|---|---|
-| extract | `GET /api/faculties/{code}/professors` per faculty, all pages (500 per page) | `data/professors/<code>.json` (normalized records and the skipped ones) |
-| load | reads the files; upserts by `id`; deletes nothing | `professors` |
+| extract | `GET /api/faculties/{code}/professors` per faculty, all pages (500 per page) | one file per faculty (normalized records and the skipped ones) |
+| load | reads the files the same run downloaded; upserts by `id`; deletes nothing | `professors` |
 
 Run it (migrations first):
 `docker compose --profile etl run --rm --entrypoint sh etl -c "alembic upgrade head && python -m etl.professors.cli"`.
-Options: `--step extract|load`, `--faculty <code>`.
+Options: `--step extract|load`, `--faculty <code>`. `load` downloads first, into a temporary folder;
+`extract` alone leaves files in `data/professors/` to look at, which are never loaded.
 
 Rules (D-019): the email is stripped and lower-cased; a null, empty or blank email is skipped; the same
 professor in several faculties is stored once. Records that share a normalized email are one person:
 one id is kept (the id already stored for that email, else one used by an activity, else the smallest)
 and each other id is logged as a warning. If the API replaces a stored id with a new id for the same
 email, the row takes the new id and the users and activities that pointed at the old one are moved (full
-runs only). Emails are not printed or logged.
+runs only). Emails are not printed or logged: a database error is reported by its class and SQLSTATE,
+and a record the database refuses fails alone.
 
 Rules the loader applies (decisions D-014 to D-017 and the ETL answers in OPEN-QUESTIONS):
 - one `activities` row per (room, day, parity, start, end); every entry in that slot is merged into it.
@@ -141,7 +145,11 @@ Rules the loader applies (decisions D-014 to D-017 and the ETL answers in OPEN-Q
 - an entry with no study group is stored with no group; an entry with no type is stored as Course and reported as a warning.
 - rooms without a capacity store NULL ("unknown capacity").
 - rows edited by an admin (`is_manually_modified`) are never changed.
-- nothing is deleted (D-031): a row that leaves the feed is set CANCELLED, and APPROVED again if it returns.
+- nothing is deleted (D-032): a row that leaves the feed is set CANCELLED, and APPROVED again if it returns.
+- the same class means the same slot, professor (id or name) and groups; otherwise the old row is
+  CANCELLED under another `external_id` (keeping its moves) and a new row takes the slot.
+- a faculty that would lose over 10% of its classes is left unchanged until confirmed (`--allow-cancel`).
+- one import at a time (`etl/lock.py`, an advisory lock); each run is stored in `import_runs`.
 - a second run on the same data inserts and cancels nothing.
 
 ## Data flow
