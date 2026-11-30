@@ -8,6 +8,12 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-11-30 · PR #41: merge conflicts
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: fix the merge conflicts for #41.
+What I got: the four commits replayed onto main after #40 was merged; the conflicts in `AI_LOG.md` and `etl/schedule/tests/test_loader_db.py` resolved by keeping both sides.
+Result: `node scripts/test-all.mjs` on a throwaway database: 1220 tests and 4 checks pass.
+
 ## 2026-11-30 · PR #40: issue, rebase onto main
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: create an issue for PR #40, tie them, rebase the PR's branch onto main and push.
