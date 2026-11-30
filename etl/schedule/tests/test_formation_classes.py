@@ -77,6 +77,21 @@ def test_a_subgroup_attends_exactly_what_its_timetable_lists(db: Session) -> Non
     assert f.classes_of(YEAR) == {"Course", "Not theirs"}
 
 
+def test_a_group_does_not_take_the_classes_of_its_own_subgroups(db: Session) -> None:
+    f = Faculty(db, "frm7")
+    LEVELS[SUB_1] = 1  # SUB_1 is now a group, and SUB_2 its subgroup
+    try:
+        f.entries[2] = item(3, f.entries[2]["roomId"], SUB_1, "Lab one", 10)
+        f.entries[3]["studyFormation"]["parentId"] = SUB_1
+
+        f.load({SUB_1: [1, 3, 4], SUB_2: [1, 3, 4]})
+    finally:
+        LEVELS[SUB_1] = 0
+
+    assert f.classes_of(SUB_1) == {"Course", "Lab one"}
+    assert f.classes_of(SUB_2) == {"Course", "Lab one", "Lab two"}  # from above: kept
+
+
 def test_the_first_import_with_lists_replaces_nothing(db: Session) -> None:
     f = Faculty(db, "frm2")
     f.load(None)
@@ -148,6 +163,7 @@ def test_only_groups_and_subgroups_are_asked_and_failures_are_recorded(tmp_path)
         {"id": 3, "studyFormation": {"id": SUB_1, "level": 0}},
         {"id": 4, "studyFormation": {"id": SUB_2, "level": 1}},
         {"id": 5, "studyFormation": None},
+        "not an entry",
     ]}}
     asked: list[str] = []
 

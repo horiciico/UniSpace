@@ -41,6 +41,7 @@
 - D-036 · Room requirements are stored on bookings and activities; what a replacement room needs
 - D-037 · The bump is planned as an all-or-nothing dry run, in a fixed search order
 - D-038 · End-to-end tests use Playwright, on the host, with their own Compose stack
+- D-039 · ULBS's timetable for a group decides which classes it also attends
 
 ---
 
@@ -406,3 +407,12 @@
 - **Evidence:** issue #48
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-01
+
+## D-039 · ULBS's timetable for a group decides which classes it also attends
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** The schedule import links a group or subgroup (ULBS levels 0 and 1) to every class that ULBS's timetable for it lists, besides its own entries, except classes of its own subgroups. Year formations are not asked, and no year or name is worked out. A group whose timetable cannot be read keeps its links and is reported. These added links are not part of a class's identity (D-032). Admin-edited classes are not written; the groups they miss are reported.
+- **Why:** Courses shared by a year are registered to the year formation, so a subgroup's timetable showed only its labs. The weekly schedule also holds entries that ULBS's own subgroup timetable leaves out and that a student of ISM_31/1 confirmed are wrong. The user chose the subgroup's timetable as the answer (2026-11-30).
+- **Rejected:** following ULBS's parent links to the year (shows the wrong entries); a naming rule; separate attendance tables (a migration for the same view).
+- **Evidence:** etl/schedule/download.py (fetch_formation_classes), etl/schedule/loader.py (Attendance), etl/schedule/tests/test_formation_classes.py
+- **Source:** user (2026-11-30) · confidence high

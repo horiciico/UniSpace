@@ -103,6 +103,12 @@ What I asked: give every activity from the schedule, moved ones too, the same co
 What I got: courses, seminars and labs share one block colour; the legend is Didactic activity, Exam, Booking (ro and en); the block text still names the kind. No existing test changed.
 Result: `node scripts/test-all.mjs` on a throwaway database: all suites pass (1305 tests, 4 checks).
 
+## 2026-11-30 · A subgroup's timetable missed the courses shared with its year
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: make a student who filters by their subgroup see a complete and exact timetable, in the simplest way.
+What I got: the import reads ULBS's timetable for each group and subgroup and links it to those classes (D-039); no database change. The year-inheritance item left `REJECTED.md`. Rehearsed on a copy of the database: all 751 groups match, nothing replaced, `ISM_31/1` complete without the wrong Limbaje formale entries; conflicts waiting rose from 256 to 661.
+Result: `node scripts/test-all.mjs` on a throwaway database: all suites pass.
+
 ## 2026-11-30 · Room timetable hid other faculties' classes
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: why filtering by faculty and group hides the Monday courses of `ISM_31/1` in room C1; then, approved the proposed change to the room view, and decided that a subgroup does not show its year's courses.
