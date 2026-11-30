@@ -491,7 +491,7 @@ def test_classroom_lookup_lists_the_flags(client: TestClient, world: dict) -> No
     )
 
 
-# --- one planning unit per timetable ----------------------------------------------------
+# --- which planning units a timetable draws ---------------------------------------------
 
 
 @pytest.fixture
@@ -533,7 +533,7 @@ def titles(response_json: dict) -> set[str]:
     return {item["title"] for item in response_json["items"]}
 
 
-def test_room_timetable_shows_only_the_selected_faculty_unit(
+def test_room_timetable_shows_every_faculty_unit(
     client: TestClient, world: dict, other_faculty: dict
 ) -> None:
     room = str(world["owned"].id)
@@ -545,7 +545,7 @@ def test_room_timetable_shows_only_the_selected_faculty_unit(
             "faculty_id": str(world["faculty"].id),
         },
     ).json()
-    assert titles(mine) == {"Seminar X", "Colocviu"}  # the other faculty's "Intrus" is left out
+    assert titles(mine) == {"Seminar X", "Colocviu", "Intrus"}  # the room is shared
     assert mine["week_number"] == 8 and mine["parity"] == "EVEN"  # from this faculty's unit
 
     theirs = client.get(
@@ -556,19 +556,38 @@ def test_room_timetable_shows_only_the_selected_faculty_unit(
             "faculty_id": str(other_faculty["faculty"].id),
         },
     ).json()
-    assert titles(theirs) == {"Intrus", "Colocviu"}  # one-off bookings are shown for any unit
+    assert titles(theirs) == titles(mine)  # the faculty does not change what the room holds
 
 
-def test_without_a_faculty_the_most_used_unit_is_shown(
+def test_room_timetable_without_a_faculty_shows_every_unit(
     client: TestClient, world: dict, other_faculty: dict
 ) -> None:
-    # Odd week: the course of the world's unit runs, so that unit has two activities in this room
-    # against one of the other faculty's.
     body = client.get(
         "/api/schedule", params={"room_id": str(world["owned"].id), "date": MONDAY_ODD_WEEK}
     ).json()
-    assert "Intrus" not in titles(body)
-    assert {"Algebra", "Seminar X"} <= titles(body)
+    assert titles(body) == {"Algebra", "Seminar X", "Intrus"}
+    assert body["week_number"] == 7  # from the unit with the most activities in the room
+
+
+@pytest.mark.parametrize("entity", ["group", "professor"])
+def test_group_and_professor_timetables_still_draw_one_unit(
+    client: TestClient, world: dict, other_faculty: dict, db: Session, entity: str
+) -> None:
+    intruder = other_faculty["intruder"]
+    intruder.professor_name = world["professor"]
+    db.add(ActivityGroup(activity_id=intruder.id, group_id=world["group"].id))
+    db.flush()
+    key = {"group": "group_id", "professor": "professor"}[entity]
+    value = str(world["group"].id) if entity == "group" else world["professor"]
+    body = client.get(
+        "/api/schedule",
+        params={
+            key: value,
+            "date": MONDAY_ODD_WEEK,
+            "faculty_id": str(world["faculty"].id),
+        },
+    ).json()
+    assert "Algebra" in titles(body) and "Intrus" not in titles(body)
 
 
 def test_a_faculty_without_a_unit_for_the_week_shows_no_week_number(
@@ -598,4 +617,4 @@ def test_a_faculty_without_a_unit_for_the_week_shows_no_week_number(
         },
     ).json()
     assert body["week_number"] is None and body["parity"] is None
-    assert titles(body) == {"Colocviu"}  # only the one-off booking remains
+    assert titles(body) == {"Seminar X", "Colocviu"}  # the room's classes are shown anyway
