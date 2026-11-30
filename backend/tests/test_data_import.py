@@ -436,3 +436,17 @@ def test_cancelled_classes_leave_the_group_and_professor_lists(db: Session) -> N
 
     assert client.get(f"/api/groups?faculty_id={faculty.id}").json() == []
     assert client.get(f"/api/professors?faculty_id={faculty.id}").json() == []
+
+
+def test_a_professor_record_that_failed_is_a_problem(
+    pipelines: dict, tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setattr(
+        data_import,
+        "load_professors",
+        lambda folder, complete: ProfessorsReport(failed=[("abc", "DataError")]),
+    )
+
+    result = run(tmp_path, pipelines)
+
+    assert {"faculty": None, "kind": "professors_save"} in result["problems"]

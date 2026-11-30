@@ -94,3 +94,16 @@ def test_a_database_error_is_reported_not_raised(run_db: Session, tmp_path, monk
     assert report.stored == 0
     assert report.rekeyed == []
     assert any(error.startswith("database error: SQLAlchemyError") for error in report.errors)
+
+
+def test_a_database_error_text_holds_no_values(run_db: Session, tmp_path, monkeypatch) -> None:
+    write_faculty(tmp_path, "ing", [{"id": str(uuid.uuid4()), "name": "X", "email": "x@ulbsibiu.ro"}])
+
+    def broken(*args, **kwargs):
+        raise SQLAlchemyError("parameters: someone@ulbsibiu.ro")
+
+    monkeypatch.setattr(load, "sync_professors", broken)
+
+    report = load_professors(directory=tmp_path)
+
+    assert report.errors == ["database error: SQLAlchemyError"]

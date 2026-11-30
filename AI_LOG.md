@@ -8,6 +8,12 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-11-30 · PR #41: merge conflicts
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: fix the merge conflicts for #41.
+What I got: the four commits replayed onto main after #40 was merged; the conflicts in `AI_LOG.md` and `etl/schedule/tests/test_loader_db.py` resolved by keeping both sides.
+Result: `node scripts/test-all.mjs` on a throwaway database: 1220 tests and 4 checks pass.
+
 ## 2026-11-30 · PR #40: issue, rebase onto main
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: create an issue for PR #40, tie them, rebase the PR's branch onto main and push.
@@ -20,6 +26,20 @@ What I asked: fix three findings of the review of PR #39. Answers: name imported
 What I got: the loader names classes by subject (D-034); one schedule lock taken by exam scheduling, moves, booking creation and approval; an exam move is refused outside its groups' exam session, and the move dialog says so (D-029); contracts C-009 and C-011 and PATTERN-010.
 Tests changed (named as required): `test_loader.py` (`test_merged_row_is_a_didactic_activity_of_priority_five` renamed to `test_merged_row_has_priority_five_and_one_type`, expects the subject name); `test_loader_db.py` (`test_first_load_stores_one_row_per_slot_and_the_capacity_rule` expects subject names); `test_calendar_checks.py` (the exam moved within a session now has a group); `test_professor_move.py` (the one-off move test sets up an exam session; assertions unchanged).
 Result: see the pull request.
+
+## 2026-11-29 · Professor command line loads only fresh files; database repaired
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: go ahead with the three proposals: repair the development database after the stale load, publish the fixes, and make the professor load download first. The six audit decisions were approved too.
+What I got: the database was backed up inside the server and the same import as the panel button was run (42 classes restored, 52 cancelled; bookings, moves, manual rows and users unchanged). `etl.professors.cli` now stores only what the same run downloaded, and a faculty that was not downloaded makes the run partial.
+Tests changed (named as required), in `etl/professors/tests/test_professors_cli_run.py`: `test_load_only_passes_the_faculty_and_does_not_extract` is replaced by `test_a_load_downloads_afresh_and_loads_only_that`; the stand-ins in `test_extract_then_load_prints_both_results` take the new arguments (assertions unchanged).
+Result: `node scripts/test-all.mjs`: all suites pass.
+
+## 2026-11-29 · Command-line import loads only fresh files; database errors hold no values
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: after an audit of the import pipelines, start with the two gaps that need no decision: the command line must not load old files or a unit that is not current; database errors must not hold personal data and one bad record must fail alone.
+What I got: `etl --step load` (and the full run) download into a temporary folder and load only that; `load_all` has no default folder; a unit that is not current is refused; database errors are reported by class and SQLSTATE; a professor record or id move the database refuses fails alone and is reported.
+Incident: a new test, run before the fix, called the real loader and loaded the 22 November files into the development database (52 classes restored, 42 cancelled; nothing deleted). The test now only inspects the signature.
+Result: `node scripts/test-all.mjs`: all suites pass. The real command line was run twice on a throwaway database: 6142 classes, then no change.
 
 ## 2026-11-27 · Admin data import that never deletes (D-031)
 Tool: Claude Code, claude-sonnet-5-5

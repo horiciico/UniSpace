@@ -180,6 +180,19 @@
 - **Source:** user (2026-11-27) · code · confidence high
 - **Confirmed:** 2026-11-27
 
+### C-012 · Admin data import API (/api/admin/data-import)
+- **Status:** approved
+- **Interface:** HTTP JSON on the backend, same origin, through nginx at `/api/`. ADMIN only (401 signed out, 403 for any other role).
+- **Consumers:** `frontend/js/api.js` (`dataImport`, `startDataImport`); `frontend/js/pages/admin-import.js` (the Data import tab).
+- **Shape:**
+  - `GET /api/admin/data-import` → `{status, step, started_at, finished_at, result}`. `status`: `idle`, `running`, `done`, `failed`. `step`: `faculties`, `planning_units`, `schedules`, `timetable`, `professors`, `clashes` or null.
+  - `POST /api/admin/data-import` (no body) → 202 with the same shape; 409 while a run is going.
+  - `result` (when done): `{schedule: {inserted, updated, unchanged, restored, cancelled, kept_edited, unread_entries}, professors: {stored}, problems: [{faculty, kind}], clashes: [{date, start, end, room, what, title, class_start, class_end, class_room, reasons}]}`. `kind`: `planning`, `download`, `empty`, `load`, `professors`, `professors_save` (`faculty` null). `what`: `booking`, `class`, `exam`. `reasons`: `room`, `professor`, `group`.
+- **Rules:** D-031. The state is kept in memory, so a backend restart forgets it. No error text of a save is returned or logged (it can hold emails).
+- **Evidence:** backend/app/routers/admin_data_import.py, backend/app/data_import.py, backend/tests/test_data_import.py
+- **Source:** user (2026-11-27) · code · confidence high
+- **Confirmed:** 2026-11-27
+
 ## Consumed
 
 None yet.

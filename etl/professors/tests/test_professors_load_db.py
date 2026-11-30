@@ -156,3 +156,37 @@ def test_a_partial_run_does_not_move_rows_and_reports_the_refusal(db: Session) -
     assert report.rekeyed == []
     assert report.email_conflicts == [new_id]
     assert db.get(Professor, old_id) is not None
+
+
+def _docs(*records: dict) -> list[tuple[str, dict]]:
+    return [("a.json", {"professors": list(records)})]
+
+
+def test_a_record_the_database_refuses_fails_alone(db: Session) -> None:
+    bad = rec(name="x" * 300, email=f"bad-{uuid.uuid4().hex[:8]}@ulbsibiu.ro")
+    good = rec(email=f"good-{uuid.uuid4().hex[:8]}@ulbsibiu.ro")
+
+    report = LoadReport()
+    sync_professors(db, _docs(bad, good), full_run=False, report=report)
+
+    assert report.stored == 1
+    assert report.failed == [(bad["id"], "DataError (SQLSTATE 22001)")]
+    assert db.get(Professor, uuid.UUID(good["id"])) is not None
+    assert db.get(Professor, uuid.UUID(bad["id"])) is None
+
+
+def test_a_move_to_a_new_id_that_fails_does_not_stop_the_others(db: Session) -> None:
+    tag = uuid.uuid4().hex[:8]
+    old, taken = rec(email=f"a-{tag}@ulbsibiu.ro"), rec(email=f"b-{tag}@ulbsibiu.ro")
+    upsert_professors(db, [old, taken], LoadReport())
+    newcomer = rec(email=f"c-{tag}@ulbsibiu.ro")
+    # The first email now arrives under an id that another stored professor already has.
+    moved = {**old, "id": taken["id"]}
+
+    report = LoadReport()
+    sync_professors(db, _docs(moved, newcomer), full_run=True, report=report)
+
+    assert report.rekeyed == []
+    assert report.failed == [(taken["id"], "IntegrityError (SQLSTATE 23505)")]
+    assert db.get(Professor, uuid.UUID(newcomer["id"])) is not None
+    assert db.get(Professor, uuid.UUID(old["id"])).email == old["email"]
