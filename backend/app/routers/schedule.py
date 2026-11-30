@@ -107,9 +107,10 @@ def get_schedule(
 ) -> dict:
     """The Monday-to-Sunday week that contains `date`, for one group, professor or room.
 
-    Only one planning unit is shown: the faculty's unit that covers the week (faculty_id), or
-    without a faculty, the unit most of the entity's recurring activities use. One-off rows
-    (no planning unit) are always shown.
+    The week number comes from one planning unit: the faculty's unit that covers the week
+    (faculty_id), or without a faculty, the unit most of the entity's recurring activities use.
+    A group or professor timetable shows only that unit's weekly classes. A room is shared, so
+    its timetable shows the weekly classes of every unit. One-off rows are always shown.
     """
     name = professor.strip() if professor and professor.strip() else None
     given = [value for value in (group_id, name, room_id) if value is not None]
@@ -152,12 +153,13 @@ def get_schedule(
         ]
 
     unit = _timetable_unit(db, faculty_id, monday, sunday, conditions)
-    found = [
-        o
-        for o in found
-        if o.activity.specific_date is not None
-        or (unit is not None and o.activity.planning_time_unit_id == unit.id)
-    ]
+    if room_id is None:
+        found = [
+            o
+            for o in found
+            if o.activity.specific_date is not None
+            or (unit is not None and o.activity.planning_time_unit_id == unit.id)
+        ]
 
     items = activity_items(db, found)
 
