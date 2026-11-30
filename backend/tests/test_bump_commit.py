@@ -8,6 +8,7 @@ import uuid
 from datetime import time
 
 import pytest
+from fastapi import BackgroundTasks
 from sqlalchemy import event, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -66,7 +67,7 @@ def run(db: Session, placement: Placement, apply=lambda session: None):
     """Preview, then commit that preview."""
     db.commit()
     plan = dry_run(db, placement, NOW)
-    return execute_bump_plan(db, placement, plan, apply, NOW)
+    return execute_bump_plan(db, placement, plan, apply, NOW, BackgroundTasks())
 
 
 def moved_to_b(db: Session, world: dict, row: Booking) -> bool:  # noqa: F811
@@ -315,7 +316,7 @@ def test_a_changed_plan_writes_nothing_and_returns_the_new_one(db, world) -> Non
     called: list = []
 
     with pytest.raises(PlanOutdated) as outdated:
-        execute_bump_plan(db, placement, preview, called.append, NOW)
+        execute_bump_plan(db, placement, preview, called.append, NOW, BackgroundTasks())
 
     assert {m.item.id for m in outdated.value.plan.moves} == {first.id, late.id}
     db.refresh(first)
@@ -330,7 +331,7 @@ def test_a_plan_that_became_blocked_writes_nothing(db, world) -> None:  # noqa: 
     db.commit()
 
     with pytest.raises(PlanOutdated) as outdated:
-        execute_bump_plan(db, place(world), preview, lambda s: None, NOW)
+        execute_bump_plan(db, place(world), preview, lambda s: None, NOW, BackgroundTasks())
 
     assert outdated.value.plan.resolvable is False
     db.refresh(first)
@@ -344,7 +345,7 @@ def test_a_new_pending_request_does_not_invalidate_the_preview(db, world) -> Non
     late = booking(db, world, "a", status=BookingStatus.PENDING)
     db.commit()
 
-    execute_bump_plan(db, place(world), preview, lambda s: None, NOW)
+    execute_bump_plan(db, place(world), preview, lambda s: None, NOW, BackgroundTasks())
 
     db.refresh(late)
     assert late.status == BookingStatus.REJECTED
