@@ -242,17 +242,18 @@ def _base_occurrences(db: Session, first: date, last: date, *conditions) -> list
     suppressed = _weekly_suppression(db, first, last)
     found: list[Occurrence] = []
     for activity, unit_id, unit_start, unit_end, faculty_id in db.execute(stmt).all():
-        for offset in range((last - first).days + 1):
-            day = first + timedelta(days=offset)
+        if activity.specific_date is not None:  # the query kept only first..last
+            if activity.specific_date.isoweekday() == activity.day_of_week:
+                found.append(Occurrence(activity, activity.specific_date))
+            continue
+        # Only the unit's own days: `last` can be years past them (the conflict check goes up to
+        # the latest dated class or booking, which may be a mistyped year).
+        start = max(first, unit_start)
+        for offset in range((min(last, unit_end) - start).days + 1):
+            day = start + timedelta(days=offset)
             if day.isoweekday() != activity.day_of_week:
                 continue
-            if activity.specific_date is not None:
-                if activity.specific_date == day:
-                    found.append(Occurrence(activity, day))
-                continue
             if suppressed(day, faculty_id):
-                continue
-            if not (unit_start <= day <= unit_end):
                 continue
             if (
                 activity.parity != Parity.ALL

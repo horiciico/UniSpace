@@ -238,24 +238,77 @@ describe("admin data import", () => {
       [
         "Mon 08:00–09:30, even weeks",
         "room B110",
-        "<b>Algebra</b> · Ana · 221/1, 221/2 (ing, imported)",
-        "Physics (ing, imported)",
+        "<b>Algebra</b> · Ana · 221/1, 221/2 · B110, 08:00–09:30 (ing, imported)",
+        "Physics · B110, 08:00–09:30 (ing, imported)",
       ],
       [
         "Tue 08:00–09:30, odd weeks",
         "professor Pop; group 332/1",
-        "Civil (dre, added here)",
-        "Exam (exam)",
+        "Civil · B110, 08:00–09:30 (dre, added here)",
+        "Exam · B110, 08:00–09:30 (exam)",
       ],
       [
         "2026-12-07 08:00–09:30",
         "room B110",
-        "Approved booking: Club",
-        "Physics (ing, imported)",
+        "Approved booking: Club · B110, 08:00–09:30",
+        "Physics · B110, 08:00–09:30 (ing, imported)",
       ],
     ]);
     expect($("imp-conflicts").querySelector("b")).toBeNull();
     expect($("imp-no-conflicts").hidden).toBe(true);
+  });
+
+  it.each([
+    ["a failed run", { ...IDLE, status: "failed", step: "timetable" }],
+    ["a run that is going", RUNNING],
+  ])("keeps the waiting conflicts in view during %s", async (_, state) => {
+    await setup({ [URL_IMPORT]: () => response(state) });
+
+    await open();
+
+    expect($("imp-result").hidden).toBe(true);
+    expect($("imp-conflicts-block").hidden).toBe(false);
+    expect($("imp-conflicts").querySelectorAll("tr")).toHaveLength(3);
+  });
+
+  it("keeps the list when a new run starts and fails", async () => {
+    await setup({
+      [URL_IMPORT]: inTurn(DONE, RUNNING, {
+        ...IDLE,
+        status: "failed",
+        step: "professors",
+      }),
+    });
+    await open();
+
+    $("imp-start").click();
+    await flush();
+    expect($("imp-conflicts-block").hidden).toBe(false);
+    await tick();
+
+    expect($("imp-status").className).toContain("notice--error");
+    expect($("imp-conflicts-block").hidden).toBe(false);
+    expect($("imp-conflicts").querySelectorAll("tr")).toHaveLength(3);
+  });
+
+  it("still says what was accepted when nothing waits after a failed run", async () => {
+    await setup({
+      [URL_IMPORT]: () => response({ ...IDLE, status: "failed" }),
+      [URL_CONFLICTS]: () => response({ items: [], accepted: 2 }),
+    });
+
+    await open();
+
+    expect($("imp-conflicts-block").hidden).toBe(false);
+    expect($("imp-no-conflicts").hidden).toBe(false);
+  });
+
+  it("shows no conflict section before any run", async () => {
+    await setup();
+
+    await open();
+
+    expect($("imp-conflicts-block").hidden).toBe(true);
   });
 
   it("says when there is no problem and no conflict", async () => {

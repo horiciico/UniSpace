@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app import conflicts
+from app import conflicts, planning
 from app.auth import get_current_user
 from app.db import get_db
 from app.main import app
@@ -359,3 +359,24 @@ def test_accepting_nothing_is_refused(client) -> None:
     answer = client(Role.ADMIN).post(f"{URL}/accept", json={"fingerprints": []})
 
     assert answer.status_code == 422
+
+
+def test_a_far_future_date_does_not_make_the_check_walk_up_to_it(world: World, monkeypatch) -> None:
+    """A mistyped year must not make every weekly class be tried on every day until then."""
+    world.imported("Algebra", world.room, time(8, 0))
+    world.imported("Physics", world.room, time(9, 0))
+    world.activity("Typo", world.third, time(8, 0), specific_date=date(9999, 12, 27))
+    tried: list[date] = []
+
+    def suppression(db, first, last):
+        def is_off(day, faculty_id):
+            if faculty_id == world.faculty.id:
+                tried.append(day)
+            return False
+
+        return is_off
+
+    monkeypatch.setattr(planning, "_weekly_suppression", suppression)
+
+    assert len(world.found()) == 1
+    assert tried and max(tried) <= world.unit.end_date

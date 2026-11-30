@@ -2,7 +2,8 @@
  * Admin: the Data import tab (D-032, D-033, C-012). A button starts the import of the timetable and the
  * professors on the server; the tab then asks for its state every 3 seconds until it ends, and
  * shows the faculties held for confirmation, the counts, what to check, what could not be
- * imported and the conflicts to resolve, which the admin can accept one or many at a time. A held faculty is applied by a new run that names it.
+ * imported. A held faculty is applied by a new run that names it. The conflicts to resolve are a
+ * section of their own, which the admin can accept one or many at a time.
  * Room names and titles are shown as they arrive (D-012); the words around them are translated.
  */
 (() => {
@@ -19,6 +20,7 @@
   var counts = document.getElementById("imp-counts");
   var problemsBlock = document.getElementById("imp-problems-block");
   var problems = document.getElementById("imp-problems");
+  var conflictsBlock = document.getElementById("imp-conflicts-block");
   var noConflicts = document.getElementById("imp-no-conflicts");
   var conflictsBody = document.getElementById("imp-conflicts-body");
   var conflictsError = document.getElementById("imp-conflicts-error");
@@ -272,8 +274,6 @@
     );
     problemsBlock.hidden = found.length === 0;
     renderSkipped(result);
-
-    renderConflicts();
   }
 
   function when(item) {
@@ -301,9 +301,13 @@
   }
 
   function sideText(side) {
+    // Each side's own room and times: the overlap alone does not say what would be accepted.
+    var where = side.room + ", " + side.start + "–" + side.end;
     if (side.kind === "booking")
-      return t("admin.import.sideBooking", { title: side.title });
-    var text = [side.title, side.professor, side.groups.join(", ")]
+      return (
+        t("admin.import.sideBooking", { title: side.title }) + " · " + where
+      );
+    var text = [side.title, side.professor, side.groups.join(", "), where]
       .filter(Boolean)
       .join(" · ");
     var about = [side.faculty, t(SIDES[side.kind])].filter(Boolean);
@@ -341,6 +345,14 @@
   }
 
   function renderConflicts() {
+    // On its own, not part of the result: what waits stays in view while a run goes or after
+    // one fails.
+    conflictsBlock.hidden = !(
+      conflictError ||
+      current?.result ||
+      found?.items.length ||
+      found?.accepted
+    );
     conflictsError.hidden = !conflictError;
     conflictsError.textContent = conflictError ? t(conflictError) : "";
     noConflicts.hidden = !found || found.items.length > 0;
@@ -430,6 +442,7 @@
     startButton.disabled = current?.status === "running";
     resultBox.hidden = !current?.result;
     if (current?.result) renderResult(current.result);
+    renderConflicts();
   }
 
   function later() {
@@ -448,7 +461,9 @@
         errorKey = "";
         render();
         if (state.status === "running") later();
-        else if (state.result) loadConflicts(mine);
+        // Read after every run, failed or not. While one goes, the list read before stays.
+        if (state.status === "idle") return;
+        if (state.status !== "running" || !found) loadConflicts(mine);
       })
       .catch(() => {
         if (mine !== request) return;

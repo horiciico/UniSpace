@@ -8,6 +8,13 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-11-30 · PR #43: issue, three review findings, rebase onto main
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: create an issue for PR #43, resolve the three review findings (far-future date stalls the import; conflict rows without room and times; conflict list hidden during and after a failed run) and ensure it merges cleanly with main.
+What I got: issue #45; weekly classes are expanded only over their unit's days; each side shows its room and times; the conflict list is a section of its own, read after every run; the commit replayed onto main, with the conflicts in `AI_LOG.md`, `docs/agents/DECISIONS.md`, `etl/schedule/cli.py` and `etl/tests/test_command_line_runs.py` resolved; the command line records the conflict check as a step.
+Tests changed to the new behaviour (named as required): `admin-import.test.js` (the conflict row text now has room and times); `test_command_line_runs.py` (`test_a_schedule_run_records_each_step` expects the `clashes` step).
+Result: `node scripts/test-all.mjs` on a throwaway database: all suites pass.
+
 ## 2026-11-30 · PR #42: run step on the command line, a finished run shown as failed, conflicts
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: resolve the two review findings on PR #42, then resolve its merge conflicts.
