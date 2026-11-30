@@ -8,6 +8,12 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-11-30 · One colour for the classes of the schedule
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: give every activity from the schedule, moved ones too, the same colour, named "didactic activity" in the legend; bookings and exams get their own colours. Then approved the mock.
+What I got: courses, seminars and labs share one block colour; the legend is Didactic activity, Exam, Booking (ro and en); the block text still names the kind. No existing test changed.
+Result: `node scripts/test-all.mjs` on a throwaway database: all suites pass (1305 tests, 4 checks).
+
 ## 2026-11-30 · Room timetable hid other faculties' classes
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: why filtering by faculty and group hides the Monday courses of `ISM_31/1` in room C1; then, approved the proposed change to the room view, and decided that a subgroup does not show its year's courses.

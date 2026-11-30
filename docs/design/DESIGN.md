@@ -106,9 +106,9 @@ the lowest is 6.1:1.
 | `--color-on-accent` | #0e243c | #06201b | text on accent (5.3:1 / 5.7:1) |
 | `--color-focus` | #066e62 | #5ed8c6 | focus ring (same tint as links) |
 | `--color-success-bg` / `-text` | #d4f2ea / #0a5c4e | #123f35 / #9be6d4 | free, approved, confirmed (6.7:1 / 8.2:1) |
-| `--color-warning-bg` / `-text` | #fdebc8 / #7a4a00 | #4a3a14 / #ffd68a | soon, requested, pending, lab blocks (6.4:1 / 8.0:1) |
+| `--color-warning-bg` / `-text` | #fdebc8 / #7a4a00 | #4a3a14 / #ffd68a | soon, requested, pending (6.4:1 / 8.0:1) |
 | `--color-danger-bg` / `-text` | #fbd9d4 / #8a2118 | #4a1f1c / #ffb8ae | busy, rejected, bumped, cancelled (6.9:1 / 8.5:1) |
-| `--color-info-bg` / `-text` | #dbe7f2 / #1d3f63 | #1a3350 / #bcd9f2 | neutral info, course blocks (8.6:1 / 8.8:1) |
+| `--color-info-bg` / `-text` | #dbe7f2 / #1d3f63 | #1a3350 / #bcd9f2 | neutral info, didactic activity blocks (8.6:1 / 8.8:1) |
 | `--color-shadow` | rgb(20 19 40 / 0.08) | rgb(0 0 0 / 0.4) | card shadows |
 
 ### Typography

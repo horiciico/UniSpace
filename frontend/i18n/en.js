@@ -98,6 +98,7 @@ window.UniSpaceI18n.register("en", {
   "status.moved": "Moved",
   "status.roomOnly": "Room only",
   "kind.course": "Course",
+  "kind.didactic": "Didactic activity",
   "kind.seminar": "Seminar",
   "kind.lab": "Lab",
   "day.mon": "Mon",

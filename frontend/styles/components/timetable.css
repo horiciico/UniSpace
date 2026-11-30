@@ -153,22 +153,13 @@
   outline-offset: 1px;
 }
 
-.tt-block--course {
+/* Didactic activities (courses, seminars, labs) share one colour; the block text names the kind. */
+.tt-block--course,
+.tt-block--seminar,
+.tt-block--lab {
   background: var(--color-info-bg);
   color: var(--color-info-text);
-  border-left-color: var(--color-primary);
-}
-
-.tt-block--seminar {
-  background: var(--color-success-bg);
-  color: var(--color-success-text);
-  border-left-color: var(--color-success-text);
-}
-
-.tt-block--lab {
-  background: var(--color-warning-bg);
-  color: var(--color-warning-text);
-  border-left-color: var(--color-warning-text);
+  border-left-color: var(--color-info-text);
 }
 
 /* An approved room booking: a tinted block with a full accent outline, so its right edge is not lost in the grid lines. */
@@ -262,17 +253,11 @@
   border: 0;
 }
 
-/* Legend swatches: one colour per kind, the same as the blocks of that kind. */
-.legend__swatch--course {
-  background: var(--color-primary);
+/* Legend swatches: the same colour as the edge of the blocks they stand for. */
+.legend__swatch--didactic {
+  background: var(--color-info-text);
 }
-.legend__swatch--seminar {
-  background: var(--color-success-text);
-}
-.legend__swatch--lab {
-  background: var(--color-warning-text);
-}
-.legend__swatch--other {
+.legend__swatch--exam {
   background: var(--color-danger-text);
 }
 .legend__swatch--booking {
