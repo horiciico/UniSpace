@@ -31,6 +31,7 @@ def records(monkeypatch: pytest.MonkeyPatch) -> list:
     monkeypatch.setattr("app.import_runs.create", Runs().create)
     monkeypatch.setattr("app.import_runs.update", Runs().update)
     monkeypatch.setattr("app.import_runs.add_completed", Runs().add_completed)
+    monkeypatch.setattr("app.conflicts.check_now", lambda: 4)  # it would write
     return saved
 
 
@@ -146,7 +147,7 @@ def test_a_schedule_run_records_each_step(monkeypatch, steps, records) -> None:
     stand_in_schedule_steps(monkeypatch)
 
     assert schedule.main([]) == 0
-    assert steps == ["faculties", "planning_units", "schedules", "timetable"]
+    assert steps == ["faculties", "planning_units", "schedules", "timetable", "clashes"]
     assert records[0]["step"] is None  # a finished run is at no step
 
 
@@ -171,3 +172,11 @@ def test_a_professor_run_records_its_step(monkeypatch, steps) -> None:
 
     assert professors.main([]) == 0
     assert steps == ["professors"]
+
+
+def test_a_load_checks_the_conflicts_and_records_how_many_wait(monkeypatch, records, capsys) -> None:
+    outcome(monkeypatch, LoadReport())
+
+    assert schedule.main([]) == 0
+    assert records[0]["result"]["conflicts"] == 4
+    assert "conflicts to resolve: 4" in capsys.readouterr().out

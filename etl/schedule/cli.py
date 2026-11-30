@@ -131,6 +131,7 @@ async def _main(
 
 
 def main(argv: list[str] | None = None) -> int:
+    from app import conflicts
     from etl.summary import summarize  # imports the loader
 
     args = _parse_args(argv)
@@ -139,7 +140,13 @@ def main(argv: list[str] | None = None) -> int:
 
     def work(done: Callable[[str], None], step: Callable[[str], None]) -> tuple[dict, bool]:
         outcome = asyncio.run(_main(argv, done, step))
-        return summarize(outcome.synced, outcome.downloads, outcome.report), outcome.trouble()
+        waiting = None
+        if outcome.report is not None:  # the timetable was loaded: check it for overlaps
+            step("clashes")
+            waiting = conflicts.check_now()
+            print(f"conflicts to resolve: {waiting} (see the Data import tab)")
+        result = summarize(outcome.synced, outcome.downloads, outcome.report, conflicts=waiting)
+        return result, outcome.trouble()
 
     return recorded_run(work, args.allow_cancel)
 

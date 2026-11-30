@@ -238,7 +238,7 @@ designs:
 
   - id: DS-unispace-admin-import
     kind: screen
-    source: frontend/pages/admin/index.html  # "Data import" tab (D-032)
+    source: frontend/pages/admin/index.html  # "Data import" tab (D-032, D-033)
     screenshots: []
     design_ref: docs/design/mocks/DS-unispace-admin-import.html
-    status: implemented  # mock 2 (import safety) confirmed and built 2026-11-29; checked in headless Chrome with sample data (light, dark, 500px); tests in frontend/tests/unit/admin-import.test.js
+    status: implemented  # mocks 2 (import safety) and 3 (conflict list) confirmed and built 2026-11-29; checked in headless Chrome with sample data (light, dark, 500px); tests in frontend/tests/unit/admin-import.test.js

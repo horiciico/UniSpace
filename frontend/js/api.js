@@ -133,6 +133,10 @@
     dataImport: () => get("/admin/data-import"),
     startDataImport: (confirm) =>
       send("POST", "/admin/data-import", { confirm }),
+    // The conflicts that wait (C-012): { items, accepted }; accepting answers the same.
+    dataConflicts: () => get("/admin/data-import/conflicts"),
+    acceptConflicts: (fingerprints) =>
+      send("POST", "/admin/data-import/conflicts/accept", { fingerprints }),
     // Admin review of booking requests (C-006). Only an administrator gets an answer.
     pendingBookings: () => get("/admin/bookings/pending"),
     // Booking history (admin, C-006): one page of bookings. params: limit, offset, faculty_id, classroom_id, status.

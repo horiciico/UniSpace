@@ -44,6 +44,8 @@ interface Window {
     adminInvitations(): Promise<any[]>;
     dataImport(): Promise<any>;
     startDataImport(confirm?: string[]): Promise<any>;
+    dataConflicts(): Promise<any>;
+    acceptConflicts(fingerprints: string[]): Promise<any>;
     createInvitation(body: Record<string, any>): Promise<any>;
     revokeInvitation(id: string): Promise<null>;
     professorTimetable(weekStart: string): Promise<any>;

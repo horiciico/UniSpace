@@ -36,6 +36,7 @@
 - D-029 · A class cannot be moved onto a holiday or into an exam session, and an approval follows the calendar
 - D-030 · Exams are scheduled in half hours, only in the groups' exam session
 - D-032 · An import never deletes, keeps a different class apart, and holds back large losses
+- D-033 · Overlaps are listed for an admin to accept, never changed
 - D-034 · An imported class is named by its subject
 
 ---
@@ -341,6 +342,16 @@
 - **Why:** The audit of 2026-11-29 showed gaps in D-031 and that it was wrong about id changes. The user approved the six rules and the plan on 2026-11-29.
 - **Rejected:** keeping a class's identity by slot only (a move would apply to a different class); applying additions while holding cancellations (double bookings); storing a changed email for a professor with an account; one transaction for a whole run.
 - **Evidence:** etl/schedule/loader.py, etl/professors/load.py, etl/lock.py, backend/app/data_import.py
+- **Source:** user (2026-11-29) · confidence high
+- **Confirmed:** 2026-11-29
+
+## D-033 · Overlaps are listed for an admin to accept, never changed
+- **Status:** approved
+- **Date:** 2026-11-29
+- **Rule:** A conflict is two things that overlap in time and share a room, a professor or a student group, at least one of them an imported class; the others are imported classes, classes and exams added here, and approved bookings. Pending bookings do not count. The check runs after every timetable load, from the panel or the command line, from today on; two weekly classes that keep meeting are one conflict. An admin accepts conflicts, one or many at a time; an accepted one does not show again until one side changes its time, room, professor or groups. Accepted conflicts are not listed and cannot be un-accepted. The check moves, cancels and deletes nothing; editing from the list is not built.
+- **Why:** The user approved persisting the conflict list so that intentional overlaps do not resurface on later runs (2026-11-29).
+- **Rejected:** a view of accepted conflicts with undo (user, 2026-11-29).
+- **Evidence:** backend/app/conflicts.py, backend/tests/test_conflicts.py
 - **Source:** user (2026-11-29) · confidence high
 - **Confirmed:** 2026-11-29
 

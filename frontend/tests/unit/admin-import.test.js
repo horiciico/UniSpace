@@ -9,8 +9,58 @@ import {
   stubFetch,
 } from "../helpers.js";
 
-// Admin: the Data import tab (D-032, C-012).
+// Admin: the Data import tab (D-032, D-033, C-012).
 const URL_IMPORT = "/api/admin/data-import";
+const URL_CONFLICTS = `${URL_IMPORT}/conflicts`;
+const URL_ACCEPT = `${URL_CONFLICTS}/accept`;
+const side = (title, extra = {}) => ({
+  kind: "imported",
+  title,
+  professor: null,
+  groups: [],
+  faculty: "ing",
+  room: "B110",
+  start: "08:00",
+  end: "09:30",
+  ...extra,
+});
+const conflict = (fingerprint, extra = {}) => ({
+  fingerprint,
+  types: ["room"],
+  date: null,
+  weekday: 1,
+  start: "08:00",
+  end: "09:30",
+  parity: "ALL",
+  shared: { room: "B110", professor: null, groups: [] },
+  faculties: ["ing"],
+  first: side("Algebra"),
+  second: side("Physics"),
+  ...extra,
+});
+const CONFLICTS = [
+  conflict("a", {
+    parity: "EVEN",
+    first: side("<b>Algebra</b>", {
+      professor: "Ana",
+      groups: ["221/1", "221/2"],
+    }),
+  }),
+  conflict("b", {
+    types: ["professor", "group"],
+    weekday: 2,
+    parity: "ODD",
+    shared: { room: null, professor: "Pop", groups: ["332/1"] },
+    faculties: ["dre", "ing"],
+    first: side("Civil", { kind: "added", faculty: "dre" }),
+    second: side("Exam", { kind: "exam", faculty: null }),
+  }),
+  conflict("c", {
+    date: "2026-12-07",
+    faculties: ["fse"],
+    first: side("Club", { kind: "booking", faculty: null }),
+  }),
+];
 const IDLE = {
   status: "idle",
   step: null,
@@ -46,32 +96,7 @@ const RESULT = {
     { faculty: "ing", kind: "download" },
     { faculty: null, kind: "professors_save" },
   ],
-  clashes: [
-    {
-      date: "2026-12-07",
-      start: "09:00",
-      end: "10:00",
-      room: "B110",
-      what: "booking",
-      title: "<b>Club</b>",
-      class_start: "08:00",
-      class_end: "09:30",
-      class_room: "B110",
-      reasons: ["room"],
-    },
-    {
-      date: "2026-12-08",
-      start: "09:00",
-      end: "10:00",
-      room: "B111",
-      what: "exam",
-      title: "Algebra",
-      class_start: "09:40",
-      class_end: "11:10",
-      class_room: "B112",
-      reasons: ["professor", "group"],
-    },
-  ],
+  conflicts: 3,
 };
 const DONE = {
   ...IDLE,
@@ -100,6 +125,7 @@ async function setup(routes = {}, language = "en") {
     "/api/admin/bookings": () =>
       response({ items: [], total: 0, limit: 15, offset: 0 }),
     [URL_IMPORT]: () => response(IDLE),
+    [URL_CONFLICTS]: () => response({ items: CONFLICTS, accepted: 12 }),
     ...routes,
   });
   await loadScript("js/pages/admin-history.js");
@@ -180,7 +206,7 @@ describe("admin data import", () => {
     expect($("imp-result").hidden).toBe(false);
   });
 
-  it("lists the counts, the problems and the clashes as text", async () => {
+  it("lists the counts and the problems as text", async () => {
     await setup({ [URL_IMPORT]: () => response(DONE) });
 
     await open();
@@ -195,44 +221,242 @@ describe("admin data import", () => {
       "ing: the schedule was not downloaded; its classes were left as they were.",
       "Some professors could not be saved.",
     ]);
-    const rows = [...$("imp-clashes").querySelectorAll("tr")].map((row) =>
-      [...row.children].map((cell) => cell.textContent),
+  });
+
+  it("lists the conflicts as text, with when, what and both sides", async () => {
+    await setup({ [URL_IMPORT]: () => response(DONE) });
+
+    await open();
+
+    expect($("imp-conflicts-count").textContent).toBe(
+      "To resolve: 3 · accepted: 12",
+    );
+    const rows = [...$("imp-conflicts").querySelectorAll("tr")].map((row) =>
+      [...row.children].slice(1, 5).map((cell) => cell.textContent),
     );
     expect(rows).toEqual([
       [
-        "2026-12-07 09:00–10:00",
-        "B110",
-        "Booking: <b>Club</b>",
-        "B110, 08:00–09:30",
-        "room",
+        "Mon 08:00–09:30, even weeks",
+        "room B110",
+        "<b>Algebra</b> · Ana · 221/1, 221/2 · B110, 08:00–09:30 (ing, imported)",
+        "Physics · B110, 08:00–09:30 (ing, imported)",
       ],
       [
-        "2026-12-08 09:00–10:00",
-        "B111",
-        "Exam: Algebra",
-        "B112, 09:40–11:10",
-        "professor, group",
+        "Tue 08:00–09:30, odd weeks",
+        "professor Pop; group 332/1",
+        "Civil · B110, 08:00–09:30 (dre, added here)",
+        "Exam · B110, 08:00–09:30 (exam)",
+      ],
+      [
+        "2026-12-07 08:00–09:30",
+        "room B110",
+        "Approved booking: Club · B110, 08:00–09:30",
+        "Physics · B110, 08:00–09:30 (ing, imported)",
       ],
     ]);
-    expect($("imp-clashes").querySelector("b")).toBeNull();
-    expect($("imp-no-clashes").hidden).toBe(true);
+    expect($("imp-conflicts").querySelector("b")).toBeNull();
+    expect($("imp-no-conflicts").hidden).toBe(true);
   });
 
-  it("says when there is no problem and no clash", async () => {
+  it.each([
+    ["a failed run", { ...IDLE, status: "failed", step: "timetable" }],
+    ["a run that is going", RUNNING],
+  ])("keeps the waiting conflicts in view during %s", async (_, state) => {
+    await setup({ [URL_IMPORT]: () => response(state) });
+
+    await open();
+
+    expect($("imp-result").hidden).toBe(true);
+    expect($("imp-conflicts-block").hidden).toBe(false);
+    expect($("imp-conflicts").querySelectorAll("tr")).toHaveLength(3);
+  });
+
+  it("keeps the list when a new run starts and fails", async () => {
+    await setup({
+      [URL_IMPORT]: inTurn(DONE, RUNNING, {
+        ...IDLE,
+        status: "failed",
+        step: "professors",
+      }),
+    });
+    await open();
+
+    $("imp-start").click();
+    await flush();
+    expect($("imp-conflicts-block").hidden).toBe(false);
+    await tick();
+
+    expect($("imp-status").className).toContain("notice--error");
+    expect($("imp-conflicts-block").hidden).toBe(false);
+    expect($("imp-conflicts").querySelectorAll("tr")).toHaveLength(3);
+  });
+
+  it("still says what was accepted when nothing waits after a failed run", async () => {
+    await setup({
+      [URL_IMPORT]: () => response({ ...IDLE, status: "failed" }),
+      [URL_CONFLICTS]: () => response({ items: [], accepted: 2 }),
+    });
+
+    await open();
+
+    expect($("imp-conflicts-block").hidden).toBe(false);
+    expect($("imp-no-conflicts").hidden).toBe(false);
+  });
+
+  it("shows no conflict section before any run", async () => {
+    await setup();
+
+    await open();
+
+    expect($("imp-conflicts-block").hidden).toBe(true);
+  });
+
+  it("says when there is no problem and no conflict", async () => {
     await setup({
       [URL_IMPORT]: () =>
-        response({
-          ...DONE,
-          result: { ...RESULT, problems: [], clashes: [] },
-        }),
+        response({ ...DONE, result: { ...RESULT, problems: [] } }),
+      [URL_CONFLICTS]: () => response({ items: [], accepted: 0 }),
     });
 
     await open();
 
     expect($("imp-problems-block").hidden).toBe(true);
-    expect($("imp-clashes-wrap").hidden).toBe(true);
-    expect($("imp-no-clashes").hidden).toBe(false);
+    expect($("imp-conflicts-body").hidden).toBe(true);
+    expect($("imp-no-conflicts").hidden).toBe(false);
   });
+
+  const shown = () =>
+    [...$("imp-conflicts").querySelectorAll("tr")].map(
+      (row) => row.children[3].textContent,
+    ).length;
+  const choose = (id, value) => {
+    $(id).value = value;
+    $(id).dispatchEvent(new Event("change"));
+  };
+  const accepted = (fetch) => JSON.parse(posts(fetch)[0][1].body).fingerprints;
+  const done = (routes = {}) => ({
+    [URL_IMPORT]: () => response(DONE),
+    [URL_ACCEPT]: () => response({ items: [CONFLICTS[2]], accepted: 14 }),
+    ...routes,
+  });
+
+  it("filters by type and by faculty and keeps both when the language changes", async () => {
+    await setup(done());
+    await open();
+
+    expect(
+      [...$("imp-conflict-faculty").options].map((option) => option.value),
+    ).toEqual(["", "dre", "fse", "ing"]);
+    choose("imp-conflict-type", "group");
+    expect(shown()).toBe(1);
+    choose("imp-conflict-faculty", "fse");
+    expect(shown()).toBe(0);
+    choose("imp-conflict-type", "");
+    expect(shown()).toBe(1);
+
+    window.UniSpaceI18n.setLanguage("ro");
+    await flush();
+
+    expect($("imp-conflict-faculty").value).toBe("fse");
+    expect(shown()).toBe(1);
+    expect($("imp-select-all-label").textContent).toBe(
+      "Selectează toate cele afișate (1)",
+    );
+  });
+
+  it("accepts one conflict", async () => {
+    const { fetch } = await setup(done());
+    await open();
+
+    $("imp-conflicts").querySelector("button").click();
+    await flush();
+
+    expect(posts(fetch)[0][0]).toBe(URL_ACCEPT);
+    expect(accepted(fetch)).toEqual(["a"]);
+    expect(shown()).toBe(1);
+    expect($("imp-conflicts-count").textContent).toBe(
+      "To resolve: 1 · accepted: 14",
+    );
+  });
+
+  it("accepts the selected ones that are shown", async () => {
+    const { fetch } = await setup(done());
+    await open();
+    expect($("imp-accept-selected").disabled).toBe(true);
+    const boxes = () => [...$("imp-conflicts").querySelectorAll("input")];
+
+    boxes()[2].click(); // fse: hidden by the filter below, so not accepted
+    choose("imp-conflict-faculty", "ing");
+    expect($("imp-accept-selected").disabled).toBe(true);
+    $("imp-select-all").click();
+    expect(boxes().every((box) => box.checked)).toBe(true);
+    boxes()[1].click();
+    expect($("imp-select-all").checked).toBe(false);
+    boxes()[1].click();
+    expect($("imp-select-all").checked).toBe(true);
+    $("imp-select-all").click();
+    expect($("imp-accept-selected").disabled).toBe(true);
+    $("imp-select-all").click();
+    $("imp-accept-selected").click();
+    await flush();
+
+    expect(accepted(fetch)).toEqual(["a", "b"]);
+  });
+
+  it("says when accepting or reading the conflicts fails", async () => {
+    await setup(done({ [URL_ACCEPT]: () => response({}, 500) }));
+    await open();
+
+    $("imp-conflicts").querySelector("button").click();
+    await flush();
+
+    expect($("imp-conflicts-error").textContent).toBe(
+      "The acceptance could not be saved. Try again.",
+    );
+    expect(shown()).toBe(3);
+    expect($("imp-conflicts").querySelector("button").disabled).toBe(false);
+  });
+
+  it("says when the conflicts cannot be read", async () => {
+    await setup(done({ [URL_CONFLICTS]: () => response({}, 500) }));
+
+    await open();
+
+    expect($("imp-conflicts-error").textContent).toBe(
+      "Could not read the conflicts.",
+    );
+    expect($("imp-conflicts-body").hidden).toBe(true);
+    expect($("imp-no-conflicts").hidden).toBe(true);
+  });
+
+  it.each([
+    ["answer", () => response({ items: [], accepted: 0 })],
+    ["failure", () => response({}, 500)],
+  ])(
+    "ignores a late %s from an older read of the conflicts",
+    async (_, late) => {
+      const slow = deferred();
+      let reads = 0;
+      await setup(
+        done({
+          [URL_CONFLICTS]: () => {
+            reads += 1;
+            return reads === 1
+              ? slow.promise
+              : response({ items: CONFLICTS, accepted: 12 });
+          },
+        }),
+      );
+      await open();
+      await open();
+
+      slow.resolve(late());
+      await flush();
+
+      expect(shown()).toBe(3);
+      expect($("imp-conflicts-error").hidden).toBe(true);
+    },
+  );
 
   it("shows a run that has not reached its first step", async () => {
     await setup({
@@ -408,8 +632,7 @@ describe("admin data import", () => {
     expect($("imp-meta").textContent).toContain(
       "started from the command line",
     );
-    // A command-line run does not look for clashes, so it must not claim there are none.
-    expect($("imp-clashes-block").hidden).toBe(true);
+    expect($("imp-conflicts").querySelectorAll("tr")).toHaveLength(3);
   });
 
   it("lists the held faculties and applies only the ticked ones", async () => {

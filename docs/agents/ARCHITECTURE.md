@@ -150,6 +150,8 @@ Rules the loader applies (decisions D-014 to D-017 and the ETL answers in OPEN-Q
   CANCELLED under another `external_id` (keeping its moves) and a new row takes the slot.
 - a faculty that would lose over 10% of its classes is left unchanged until confirmed (`--allow-cancel`).
 - one import at a time (`etl/lock.py`, an advisory lock); each run is stored in `import_runs`.
+- after a load, the conflicts (same room, professor or group at once, at least one side imported) are
+  stored in `import_conflicts` (`app/conflicts.py`, D-033); accepted ones stay away until they change.
 - a second run on the same data inserts and cancels nothing.
 
 ## Data flow

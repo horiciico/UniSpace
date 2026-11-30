@@ -1,8 +1,9 @@
 /*
- * Admin: the Data import tab (D-032, C-012). A button starts the import of the timetable and the
+ * Admin: the Data import tab (D-032, D-033, C-012). A button starts the import of the timetable and the
  * professors on the server; the tab then asks for its state every 3 seconds until it ends, and
  * shows the faculties held for confirmation, the counts, what to check, what could not be
- * imported and the clashes to resolve. A held faculty is applied by a new run that names it.
+ * imported. A held faculty is applied by a new run that names it. The conflicts to resolve are a
+ * section of their own, which the admin can accept one or many at a time.
  * Room names and titles are shown as they arrive (D-012); the words around them are translated.
  */
 (() => {
@@ -19,10 +20,25 @@
   var counts = document.getElementById("imp-counts");
   var problemsBlock = document.getElementById("imp-problems-block");
   var problems = document.getElementById("imp-problems");
-  var noClashes = document.getElementById("imp-no-clashes");
-  var clashesWrap = document.getElementById("imp-clashes-wrap");
-  var clashes = document.getElementById("imp-clashes");
-  var clashesBlock = document.getElementById("imp-clashes-block");
+  var conflictsBlock = document.getElementById("imp-conflicts-block");
+  var noConflicts = document.getElementById("imp-no-conflicts");
+  var conflictsBody = document.getElementById("imp-conflicts-body");
+  var conflictsError = document.getElementById("imp-conflicts-error");
+  var conflictsCount = document.getElementById("imp-conflicts-count");
+  var conflictRows = document.getElementById("imp-conflicts");
+  var typeFilter = /** @type {HTMLSelectElement} */ (
+    document.getElementById("imp-conflict-type")
+  );
+  var facultyFilter = /** @type {HTMLSelectElement} */ (
+    document.getElementById("imp-conflict-faculty")
+  );
+  var selectAll = /** @type {HTMLInputElement} */ (
+    document.getElementById("imp-select-all")
+  );
+  var selectAllLabel = document.getElementById("imp-select-all-label");
+  var acceptButton = /** @type {HTMLButtonElement} */ (
+    document.getElementById("imp-accept-selected")
+  );
   var meta = document.getElementById("imp-meta");
   var heldBlock = document.getElementById("imp-held-block");
   var held = document.getElementById("imp-held");
@@ -64,15 +80,20 @@
     professors: "admin.import.problemProfessors",
     professors_save: "admin.import.problemProfessorsSave",
   };
-  var KINDS = {
-    booking: "admin.import.whatBooking",
-    class: "admin.import.whatClass",
-    exam: "admin.import.whatExam",
+  var SIDES = {
+    imported: "admin.import.sideImported",
+    added: "admin.import.sideAdded",
+    exam: "admin.import.sideExam",
   };
-  var REASONS = {
-    room: "admin.import.reasonRoom",
-    professor: "admin.import.reasonProfessor",
-    group: "admin.import.reasonGroup",
+  var SHARED = {
+    room: "admin.import.sharedRoom",
+    professor: "admin.import.sharedProfessor",
+    group: "admin.import.sharedGroup",
+  };
+  var PARITY = {
+    ALL: "admin.import.everyWeek",
+    ODD: "admin.import.oddWeeks",
+    EVEN: "admin.import.evenWeeks",
   };
 
   var current = null; // the last state the server answered
@@ -80,6 +101,10 @@
   var request = 0;
   var timer = 0;
   var ticked = new Set(); // the held faculties the admin ticked
+  var found = null; // the conflicts: { items, accepted }
+  var chosen = new Set(); // fingerprints of the selected conflicts
+  var conflictError = "";
+  var accepting = false;
 
   function element(tag, text) {
     var node = document.createElement(tag);
@@ -249,21 +274,163 @@
     );
     problemsBlock.hidden = found.length === 0;
     renderSkipped(result);
+  }
 
-    // A command-line run does not look for clashes.
-    clashesBlock.hidden = current.source === "cli";
-    clashes.textContent = "";
-    result.clashes.forEach((clash) => {
-      row(clashes, [
-        clash.date + " " + clash.start + "–" + clash.end,
-        clash.room,
-        t(KINDS[clash.what]) + ": " + clash.title,
-        clash.class_room + ", " + clash.class_start + "–" + clash.class_end,
-        clash.reasons.map((reason) => t(REASONS[reason])).join(", "),
-      ]);
+  function when(item) {
+    if (item.date) return item.date + " " + item.start + "–" + item.end;
+    return (
+      t(DAYS[item.weekday - 1]) +
+      " " +
+      item.start +
+      "–" +
+      item.end +
+      ", " +
+      t(PARITY[item.parity])
+    );
+  }
+
+  function sharedText(shared) {
+    var parts = [];
+    if (shared.room) parts.push(t(SHARED.room, { name: shared.room }));
+    if (shared.professor)
+      parts.push(t(SHARED.professor, { name: shared.professor }));
+    shared.groups.forEach((name) => {
+      parts.push(t(SHARED.group, { name }));
     });
-    clashesWrap.hidden = result.clashes.length === 0;
-    noClashes.hidden = result.clashes.length !== 0;
+    return parts.join("; ");
+  }
+
+  function sideText(side) {
+    // Each side's own room and times: the overlap alone does not say what would be accepted.
+    var where = side.room + ", " + side.start + "–" + side.end;
+    if (side.kind === "booking")
+      return (
+        t("admin.import.sideBooking", { title: side.title }) + " · " + where
+      );
+    var text = [side.title, side.professor, side.groups.join(", "), where]
+      .filter(Boolean)
+      .join(" · ");
+    var about = [side.faculty, t(SIDES[side.kind])].filter(Boolean);
+    return text + " (" + about.join(", ") + ")";
+  }
+
+  function visibleConflicts() {
+    var type = typeFilter.value;
+    var faculty = facultyFilter.value;
+    return found.items.filter(
+      (item) =>
+        (!type || item.types.includes(type)) &&
+        (!faculty || item.faculties.includes(faculty)),
+    );
+  }
+
+  function fillFaculties() {
+    var codes = [...new Set(found.items.flatMap((item) => item.faculties))];
+    var selected = facultyFilter.value;
+    while (facultyFilter.options.length > 1) facultyFilter.remove(1);
+    codes.sort().forEach((code) => {
+      facultyFilter.add(new Option(code, code));
+    });
+    facultyFilter.value = codes.includes(selected) ? selected : "";
+  }
+
+  function updateSelection() {
+    var shown = visibleConflicts();
+    var picked = shown.filter((item) => chosen.has(item.fingerprint)).length;
+    selectAll.checked = shown.length > 0 && picked === shown.length;
+    selectAllLabel.textContent = t("admin.import.selectAll", {
+      n: shown.length,
+    });
+    acceptButton.disabled = accepting || picked === 0;
+  }
+
+  function renderConflicts() {
+    // On its own, not part of the result: what waits stays in view while a run goes or after
+    // one fails.
+    conflictsBlock.hidden = !(
+      conflictError ||
+      current?.result ||
+      found?.items.length ||
+      found?.accepted
+    );
+    conflictsError.hidden = !conflictError;
+    conflictsError.textContent = conflictError ? t(conflictError) : "";
+    noConflicts.hidden = !found || found.items.length > 0;
+    conflictsBody.hidden = !found || found.items.length === 0;
+    conflictRows.textContent = "";
+    if (!found) return;
+    conflictsCount.textContent = t("admin.import.conflictCounts", {
+      open: found.items.length,
+      accepted: found.accepted,
+    });
+    fillFaculties();
+    visibleConflicts().forEach((item, index) => {
+      var line = row(conflictRows, [
+        "",
+        when(item),
+        sharedText(item.shared),
+        sideText(item.first),
+        sideText(item.second),
+        "",
+      ]);
+      var box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = chosen.has(item.fingerprint);
+      box.setAttribute(
+        "aria-label",
+        t("admin.import.selectOne", { n: index + 1 }),
+      );
+      box.addEventListener("change", () => {
+        if (box.checked) chosen.add(item.fingerprint);
+        else chosen.delete(item.fingerprint);
+        updateSelection();
+      });
+      line.firstElementChild.appendChild(box);
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn";
+      button.disabled = accepting;
+      button.textContent = t("admin.import.accept");
+      button.addEventListener("click", () => accept([item.fingerprint]));
+      line.lastElementChild.appendChild(button);
+    });
+    updateSelection();
+  }
+
+  function loadConflicts(mine) {
+    return api
+      .dataConflicts()
+      .then((answer) => {
+        if (mine !== request) return;
+        found = answer;
+        conflictError = "";
+        renderConflicts();
+      })
+      .catch(() => {
+        if (mine !== request) return;
+        found = null;
+        conflictError = "admin.import.conflictsError";
+        renderConflicts();
+      });
+  }
+
+  function accept(fingerprints) {
+    accepting = true;
+    renderConflicts();
+    return api
+      .acceptConflicts(fingerprints)
+      .then((answer) => {
+        found = answer;
+        chosen.clear();
+        conflictError = "";
+      })
+      .catch(() => {
+        conflictError = "admin.import.acceptError";
+      })
+      .then(() => {
+        accepting = false;
+        renderConflicts();
+      });
   }
 
   function render() {
@@ -275,6 +442,7 @@
     startButton.disabled = current?.status === "running";
     resultBox.hidden = !current?.result;
     if (current?.result) renderResult(current.result);
+    renderConflicts();
   }
 
   function later() {
@@ -293,6 +461,9 @@
         errorKey = "";
         render();
         if (state.status === "running") later();
+        // Read after every run, failed or not. While one goes, the list read before stays.
+        if (state.status === "idle") return;
+        if (state.status !== "running" || !found) loadConflicts(mine);
       })
       .catch(() => {
         if (mine !== request) return;
@@ -327,6 +498,22 @@
   tab.addEventListener("click", load);
   startButton.addEventListener("click", () => start([]));
   confirmButton.addEventListener("click", () => start([...ticked]));
+  typeFilter.addEventListener("change", renderConflicts);
+  facultyFilter.addEventListener("change", renderConflicts);
+  selectAll.addEventListener("change", () => {
+    visibleConflicts().forEach((item) => {
+      if (selectAll.checked) chosen.add(item.fingerprint);
+      else chosen.delete(item.fingerprint);
+    });
+    renderConflicts();
+  });
+  acceptButton.addEventListener("click", () =>
+    accept(
+      visibleConflicts()
+        .map((item) => item.fingerprint)
+        .filter((fingerprint) => chosen.has(fingerprint)),
+    ),
+  );
   document.addEventListener("unispace:langchange", () => {
     if (current || errorKey) render();
   });

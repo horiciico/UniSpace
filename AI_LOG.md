@@ -8,6 +8,13 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-11-30 · PR #43: issue, three review findings, rebase onto main
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: create an issue for PR #43, resolve the three review findings (far-future date stalls the import; conflict rows without room and times; conflict list hidden during and after a failed run) and ensure it merges cleanly with main.
+What I got: issue #45; weekly classes are expanded only over their unit's days; each side shows its room and times; the conflict list is a section of its own, read after every run; the commit replayed onto main, with the conflicts in `AI_LOG.md`, `docs/agents/DECISIONS.md`, `etl/schedule/cli.py` and `etl/tests/test_command_line_runs.py` resolved; the command line records the conflict check as a step.
+Tests changed to the new behaviour (named as required): `admin-import.test.js` (the conflict row text now has room and times); `test_command_line_runs.py` (`test_a_schedule_run_records_each_step` expects the `clashes` step).
+Result: `node scripts/test-all.mjs` on a throwaway database: all suites pass.
+
 ## 2026-11-30 · PR #42: run step on the command line, a finished run shown as failed, conflicts
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: resolve the two review findings on PR #42, then resolve its merge conflicts.
@@ -33,6 +40,13 @@ What I asked: fix three findings of the review of PR #39. Answers: name imported
 What I got: the loader names classes by subject (D-034); one schedule lock taken by exam scheduling, moves, booking creation and approval; an exam move is refused outside its groups' exam session, and the move dialog says so (D-029); contracts C-009 and C-011 and PATTERN-010.
 Tests changed (named as required): `test_loader.py` (`test_merged_row_is_a_didactic_activity_of_priority_five` renamed to `test_merged_row_has_priority_five_and_one_type`, expects the subject name); `test_loader_db.py` (`test_first_load_stores_one_row_per_slot_and_the_capacity_rule` expects subject names); `test_calendar_checks.py` (the exam moved within a session now has a group); `test_professor_move.py` (the one-off move test sets up an exam session; assertions unchanged).
 Result: see the pull request.
+
+## 2026-11-29 · Import conflict list (D-033)
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: "do not show the accepted conflicts; go ahead with the mock", building the approved second pull request.
+What I got: the check for room, professor and group overlaps, a migration for `import_conflicts`, two admin endpoints, the list with filters and bulk accept in Romanian and English, D-033 and C-012.
+Tests changed to the new behaviour (named as required): `backend/tests/test_data_import.py` (the four `find_clashes` tests and their fixture are removed; their scenarios are in `test_conflicts.py` against the conflict list; the run reports a conflict count); `backend/tests/test_models.py` (adds `import_conflicts`); `etl/tests/test_command_line_runs.py` (the check is stood in); `frontend/tests/unit/admin-import.test.js` (the clashes table tests are replaced by conflict list tests).
+Result: backend, ETL and frontend tests pass; on a copy of the development database the check found 256 conflicts in about a second.
 
 ## 2026-11-29 · Import safety, admin screen (D-032)
 Tool: Claude Code, claude-sonnet-5-5
