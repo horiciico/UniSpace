@@ -162,7 +162,9 @@ Rules the loader applies (decisions D-014 to D-017 and the ETL answers in OPEN-Q
 ## Priority bump (dry run)
 `app/bump_snapshot.py` reads the day of a proposed placement and the next one (rooms, occupants,
 pending bookings, calendar); `app/bump_engine.py` searches it without touching the database and
-returns a `BumpPlan` (D-037). No endpoint calls it yet, and nothing commits a plan.
+returns a `BumpPlan` (D-037). `app/bump_commit.py` carries a previewed plan out in one
+transaction, under the schedule lock, together with the initiator's own write (`write_move`,
+`write_exam`, `new_booking`, `decide_booking`: none of them commits). No endpoint calls it yet.
 
 ## State and storage
 | What | Where | Owner | Notes |

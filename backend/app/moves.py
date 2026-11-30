@@ -50,6 +50,55 @@ REFUSALS = {
 }
 
 
+def write_move(
+    db: Session,
+    activity: Activity,
+    user: User,
+    original_date: date,
+    new_date: date,
+    start: time,
+    end: time,
+    room: Classroom,
+    group_ids: list[uuid.UUID],
+) -> Activity:
+    """Add the move without checking or committing: returns the new one-off."""
+    if activity.specific_date is not None:
+        activity.status = Status.CANCELLED
+        activity.is_manually_modified = True
+    else:
+        db.add(
+            ActivityException(
+                activity_id=activity.id,
+                original_date=original_date,
+                is_cancelled=True,
+                created_by_id=user.id,
+            )
+        )
+    new = Activity(
+        name=activity.name,
+        type=activity.type,
+        priority=activity.priority,
+        classroom_id=room.id,
+        day_of_week=new_date.isoweekday(),
+        start_time=start,
+        end_time=end,
+        parity=Parity.ALL,
+        specific_date=new_date,
+        professor_id=activity.professor_id,
+        professor_name=activity.professor_name,
+        user_id=user.id,
+        status=Status.APPROVED,
+        is_manually_modified=True,
+        required_seats=activity.required_seats,
+        needs_projector=activity.needs_projector,
+    )
+    db.add(new)
+    db.flush()
+    for group_id in group_ids:
+        db.add(ActivityGroup(activity_id=new.id, group_id=group_id))
+    return new
+
+
 def move_occurrence(
     db: Session,
     professor: Professor,
@@ -126,38 +175,17 @@ def move_occurrence(
     if reasons:
         raise HTTPException(409, " ".join(reasons))
 
-    if is_one_off:
-        activity.status = Status.CANCELLED
-        activity.is_manually_modified = True
-    else:
-        db.add(
-            ActivityException(
-                activity_id=activity.id,
-                original_date=original_date,
-                is_cancelled=True,
-                created_by_id=user.id,
-            )
-        )
-    new = Activity(
-        name=activity.name,
-        type=activity.type,
-        priority=activity.priority,
-        classroom_id=room.id,
-        day_of_week=new_date.isoweekday(),
-        start_time=start,
-        end_time=end,
-        parity=Parity.ALL,
-        specific_date=new_date,
-        professor_id=activity.professor_id,
-        professor_name=activity.professor_name,
-        user_id=user.id,
-        status=Status.APPROVED,
-        is_manually_modified=True,
+    new = write_move(
+        db,
+        activity,
+        user,
+        original_date,
+        new_date,
+        start,
+        end,
+        room,
+        [group_id for group_id, _ in groups],
     )
-    db.add(new)
-    db.flush()
-    for group_id, _ in groups:
-        db.add(ActivityGroup(activity_id=new.id, group_id=group_id))
     try:
         db.commit()
     except IntegrityError:

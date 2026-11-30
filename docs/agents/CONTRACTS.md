@@ -96,6 +96,7 @@
 - **Source:** user (2026-11-24: any signed-in user books; admins auto-approve; the defaults for errors, cancel, ordering and fields) · code · confidence high
 - **Link:** the Bookings page reads `/bookings/?faculty_id=UUID|campus&room=UUID&date=YYYY-MM-DD&start=HH:MM&end=HH:MM` (values optional, malformed ones dropped; `frontend/js/bookings.js`).
 - **Change 2026-11-24 (2):** `faculty_name` is `null` for a room with no faculty (user request, D-012), not the text "Campus".
+- **Change 2026-12-01 (D-037), approved by the user:** every booking response also carries `system_reason`: `null`, `no_replacement` (bumped with nothing else free: `cancelled`) or `room_taken` (a pending request whose room was taken: `rejected`). Such a booking has no `decision_message`; the Bookings page shows the reason's text in the selected language. Consumer: `frontend/js/pages/bookings.js` (keys `bookings.system.*`).
 
 ### C-006 · Admin booking review API (/api/admin/bookings)
 - **Status:** approved

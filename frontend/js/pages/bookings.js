@@ -279,6 +279,20 @@
       });
   }
 
+  // Why the system changed a booking, in the chosen language.
+  var SYSTEM_NOTES = {
+    no_replacement: "bookings.system.noReplacement",
+    room_taken: "bookings.system.roomTaken",
+  };
+
+  // The note under a request: the system's reason, or the administrator's message (issue #23).
+  function noteFor(booking) {
+    var key = SYSTEM_NOTES[booking.system_reason];
+    if (key) return t(key);
+    if (!booking.decision_message) return "";
+    return t("bookings.decisionNote", { message: booking.decision_message });
+  }
+
   // One request of the signed-in user, as a list row.
   function row(booking) {
     var item = document.createElement("li");
@@ -300,14 +314,12 @@
       "–" +
       booking.end_time;
     text.appendChild(meta);
-    // The administrator's message on a decided request (issue #23): shown only when there is one.
-    if (booking.decision_message) {
+    const explanation = noteFor(booking);
+    if (explanation) {
       text.appendChild(document.createElement("br"));
       const note = document.createElement("span");
       note.className = "muted decision-note";
-      note.textContent = t("bookings.decisionNote", {
-        message: booking.decision_message,
-      });
+      note.textContent = explanation;
       text.appendChild(note);
     }
     item.appendChild(text);

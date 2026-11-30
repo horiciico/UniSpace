@@ -318,6 +318,10 @@ window.UniSpaceI18n.register("en", {
   "admin.queueTitle": "Waiting for approval",
 
   "bookings.decisionNote": "Note from the administrator: {message}",
+  "bookings.system.noReplacement":
+    "This booking was cancelled automatically. A higher-priority activity was scheduled in this room at this time, and no other suitable room or time was found on the same day or the next. You can make a new booking.",
+  "bookings.system.roomTaken":
+    "This request was rejected automatically. The room was given to another activity for this time before the request could be approved. You can send a new request for another room or time.",
   "admin.loadError": "Could not load the requests. Try again.",
   "admin.errorGeneric": "Something went wrong. Try again.",
   "admin.errorCalendar":

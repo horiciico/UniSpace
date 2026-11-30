@@ -328,6 +328,10 @@ window.UniSpaceI18n.register("ro", {
   "admin.queueTitle": "În așteptarea aprobării",
 
   "bookings.decisionNote": "Mesaj de la administrator: {message}",
+  "bookings.system.noReplacement":
+    "Această rezervare a fost anulată automat. În această sală a fost programată, în același interval, o activitate cu prioritate mai mare și nu s-a găsit o altă sală sau un alt interval potrivit în aceeași zi sau în ziua următoare. Poți face o rezervare nouă.",
+  "bookings.system.roomTaken":
+    "Această cerere a fost respinsă automat. Sala a fost alocată altei activități în acest interval înainte ca cererea să fie aprobată. Poți trimite o nouă cerere pentru altă sală sau alt interval.",
   "admin.loadError": "Nu am putut încărca cererile. Încearcă din nou.",
   "admin.errorGeneric": "Ceva nu a mers. Încearcă din nou.",
   "admin.errorCalendar":

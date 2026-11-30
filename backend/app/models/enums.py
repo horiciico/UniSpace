@@ -57,6 +57,13 @@ class BookingStatus(enum.StrEnum):
     CANCELLED = "cancelled"
 
 
+class BookingSystemReason(enum.StrEnum):
+    """Why the system changed a booking. The frontend shows the text in the chosen language."""
+
+    NO_REPLACEMENT = "no_replacement"  # bumped, and nothing else was free: cancelled
+    ROOM_TAKEN = "room_taken"  # a pending request whose room was taken: rejected
+
+
 class BoardType(enum.StrEnum):
     """Lowercase values, as in classrooms.board_type (admin-managed, never set by the ETL)."""
 

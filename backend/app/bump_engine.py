@@ -90,6 +90,7 @@ class Placement:
     professor_id: uuid.UUID | None = None
     group_ids: frozenset[uuid.UUID] = frozenset()
     vacates: tuple[uuid.UUID, date] | None = None
+    booking_id: uuid.UUID | None = None  # the pending request being approved
 
 
 @dataclass(frozen=True)
@@ -212,7 +213,8 @@ class _Search:
             [
                 p
                 for p in self.snapshot.pending
-                if any(
+                if p.id != new.booking_id
+                and any(
                     p.room_id == s.room_id
                     and p.day == s.day
                     and _overlaps(p.start, p.end, s.start, s.end)

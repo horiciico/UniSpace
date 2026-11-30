@@ -60,6 +60,41 @@ def professor_subjects(db: Session, professor: Professor) -> list[dict]:
     ]
 
 
+def write_exam(
+    db: Session,
+    professor: Professor,
+    user: User,
+    subject_name: str,
+    group_ids: list[uuid.UUID],
+    exam_date: date,
+    start: time,
+    end: time,
+    classroom_id: uuid.UUID,
+) -> Activity:
+    """Add the exam and its groups without checking or committing."""
+    exam = Activity(
+        name=subject_name,
+        type=ActivityType.EXAM,
+        priority=Priority.EXAM,
+        classroom_id=classroom_id,
+        day_of_week=exam_date.isoweekday(),
+        start_time=start,
+        end_time=end,
+        parity=Parity.ALL,
+        specific_date=exam_date,
+        professor_id=professor.id,
+        professor_name=professor.name,
+        user_id=user.id,
+        status=Status.APPROVED,
+        is_manually_modified=True,
+    )
+    db.add(exam)
+    db.flush()
+    for group_id in group_ids:
+        db.add(ActivityGroup(activity_id=exam.id, group_id=group_id))
+    return exam
+
+
 def schedule_exam(
     db: Session,
     professor: Professor,
@@ -106,26 +141,17 @@ def schedule_exam(
     if reasons:
         raise HTTPException(409, " ".join(reasons))
 
-    exam = Activity(
-        name=subject_name,
-        type=ActivityType.EXAM,
-        priority=Priority.EXAM,
-        classroom_id=room.id,
-        day_of_week=exam_date.isoweekday(),
-        start_time=start,
-        end_time=end,
-        parity=Parity.ALL,
-        specific_date=exam_date,
-        professor_id=professor.id,
-        professor_name=professor.name,
-        user_id=user.id,
-        status=Status.APPROVED,
-        is_manually_modified=True,
+    exam = write_exam(
+        db,
+        professor,
+        user,
+        subject_name,
+        [group_id for group_id, _ in groups],
+        exam_date,
+        start,
+        end,
+        room.id,
     )
-    db.add(exam)
-    db.flush()
-    for group_id, _ in groups:
-        db.add(ActivityGroup(activity_id=exam.id, group_id=group_id))
     try:
         db.commit()
     except IntegrityError:

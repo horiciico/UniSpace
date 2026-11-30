@@ -82,6 +82,16 @@ def _check_calendar(db: Session, booking: Booking) -> None:
         raise HTTPException(400, str(exc)) from exc
 
 
+def decide_booking(
+    booking: Booking, admin_id: uuid.UUID, status: BookingStatus, message: str | None
+) -> None:
+    """Record the admin's decision on the booking, without committing."""
+    booking.status = status
+    booking.decided_by_id = admin_id
+    booking.decided_at = local_now().replace(tzinfo=None)
+    booking.decision_message = message
+
+
 @router.post("/{booking_id}/decision")
 def decide(
     booking_id: uuid.UUID,
@@ -111,12 +121,8 @@ def decide(
         )
         if reason is not None:
             raise HTTPException(409, reason)
-        booking.status = BookingStatus.APPROVED
-    else:
-        booking.status = BookingStatus.REJECTED
-    booking.decided_by_id = admin.id
-    booking.decided_at = local_now().replace(tzinfo=None)
-    booking.decision_message = body.message
+    status = BookingStatus.APPROVED if body.decision == "approve" else BookingStatus.REJECTED
+    decide_booking(booking, admin.id, status, body.message)
     db.commit()
     room = db.get(Classroom, booking.classroom_id)
     assert room is not None

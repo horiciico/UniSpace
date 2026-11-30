@@ -19,7 +19,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
-from app.models.enums import BookingStatus, Priority
+from app.models.enums import BookingStatus, BookingSystemReason, Priority
 
 
 class Booking(Base):
@@ -75,3 +75,11 @@ class Booking(Base):
     )
     decided_at: Mapped[datetime | None] = mapped_column(DateTime)
     decision_message: Mapped[str | None] = mapped_column(Text)
+    # Set when the system changed the booking (a priority bump), instead of a message.
+    system_reason: Mapped[BookingSystemReason | None] = mapped_column(
+        Enum(
+            BookingSystemReason,
+            name="booking_system_reason",
+            values_callable=lambda enum_cls: [member.value for member in enum_cls],
+        )
+    )

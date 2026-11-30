@@ -222,7 +222,11 @@ describe("bookings page: the user's requests", () => {
       routes: {
         "/api/bookings/my": () =>
           response([
-            { ...MINE[0], status: "cancelled", system_reason: "no_replacement" },
+            {
+              ...MINE[0],
+              status: "cancelled",
+              system_reason: "no_replacement",
+            },
             { ...MINE[1], status: "rejected", system_reason: "room_taken" },
           ]),
       },

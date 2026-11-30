@@ -106,6 +106,7 @@ def booking_out(booking: Booking, room_name: str, faculty_name: str | None) -> d
         "status": booking.status.value,
         "created_at": booking.created_at.isoformat() if booking.created_at else None,
         "decided_at": booking.decided_at.isoformat() if booking.decided_at else None,
+        "system_reason": booking.system_reason.value if booking.system_reason else None,
         "decision_message": booking.decision_message,  # the admin's message, if any (issue #23)
     }
 
@@ -113,6 +114,31 @@ def booking_out(booking: Booking, room_name: str, faculty_name: str | None) -> d
 def _faculty_name(db: Session, room: Classroom) -> str | None:
     faculty = db.get(Faculty, room.faculty_id) if room.faculty_id else None
     return faculty.name if faculty else None
+
+
+def new_booking(
+    db: Session,
+    user: User,
+    classroom_id: uuid.UUID,
+    day: date,
+    start: time,
+    end: time,
+    title: str,
+) -> Booking:
+    """Add the user's booking without committing. An admin's is approved at once (D-023)."""
+    booking = Booking(
+        user_id=user.id,
+        classroom_id=classroom_id,
+        specific_date=day,
+        start_time=start,
+        end_time=end,
+        title=title,
+        priority=booking_priority(user.role),
+        status=BookingStatus.APPROVED if user.role == Role.ADMIN else BookingStatus.PENDING,
+    )
+    db.add(booking)
+    db.flush()
+    return booking
 
 
 @router.post("", status_code=201)
@@ -137,17 +163,7 @@ def create_booking(
     if reason is not None:
         raise HTTPException(409, reason)
 
-    booking = Booking(
-        user_id=user.id,
-        classroom_id=room.id,
-        specific_date=body.specific_date,
-        start_time=start,
-        end_time=end,
-        title=body.title,
-        priority=booking_priority(user.role),
-        status=BookingStatus.APPROVED if user.role == Role.ADMIN else BookingStatus.PENDING,
-    )
-    db.add(booking)
+    booking = new_booking(db, user, room.id, body.specific_date, start, end, body.title)
     db.commit()
     db.refresh(booking)
     return booking_out(booking, room.name, _faculty_name(db, room))

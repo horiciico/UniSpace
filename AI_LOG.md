@@ -8,6 +8,12 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-01 · Priority bump, task 3: atomic commit and automatic notes
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: commit a bump plan in one transaction with locking and re-validation, reject overlapping pending requests, cancel student bookings with no slot, and test atomicity; automatic notes only in the language chosen with the toggle (C-005 change approved).
+What I got: `app/bump_commit.py`; the four initiator writes split from their commits; `bookings.system_reason` (migration `b8d3e6f1a4c9`) shown by the Bookings page from the dictionaries; `Placement.booking_id` so an approval does not reject itself. No endpoint calls the commit yet.
+Result: `node scripts/test-all.mjs`: all suites pass (1386 tests, 4 checks) after formatting three frontend files; `docker compose config` and `docker compose build backend` pass; two racing commits checked on a temporary database; Bookings page looked at in headless Chrome, RO and EN, with stubbed data. No existing test changed.
+
 ## 2026-12-01 · Priority bump, task 2: dry-run resolution engine
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: a service that plans a bump without committing it (moves, cancellations, pending rejections, blocking reason), with the approved search order and tests; then answered the three plan questions.
