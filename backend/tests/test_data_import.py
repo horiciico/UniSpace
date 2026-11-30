@@ -555,3 +555,16 @@ def test_no_faculty_list_fails_the_run(pipelines: dict, tmp_path: Path, monkeypa
 
     with pytest.raises(ValueError, match="no faculty"):
         run(tmp_path, pipelines)
+
+
+def test_a_run_that_finishes_while_it_is_read_is_not_failed(runs: FakeRuns, monkeypatch) -> None:
+    runs.create("panel", [])
+
+    def finishes_first() -> bool:
+        # The run saves its end and lets the lock go between the two looks of state().
+        runs.update(1, status="done", step=None, result={"conflicts": 0})
+        return False
+
+    monkeypatch.setattr(data_import.lock, "is_locked", finishes_first)
+
+    assert data_import.state()["status"] == "done"

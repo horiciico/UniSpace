@@ -704,24 +704,30 @@ async def load_all(faculty_code: str | None, schedules_dir: Path, allowed: Colle
 async def load_fresh(
     faculty_code: str | None = None, allowed: Collection[str] = (),
     done: Callable[[str], None] | None = None,
+    step: Callable[[str], None] | None = None,
 ) -> tuple[list[DownloadResult], LoadReport]:
     """Download the current schedules into a temporary folder and load exactly those files.
 
     An older file would put an earlier timetable back, so none is read from disk.
     """
     with tempfile.TemporaryDirectory() as folder:
+        if step is not None:
+            step("schedules")
         downloads = await download_schedules(faculty_code, Path(folder))
         if not downloads:
             return downloads, LoadReport()
+        if step is not None:
+            step("timetable")
         return downloads, await load_all(faculty_code, Path(folder), allowed, done)
 
 
 async def run_fresh(
     faculty_code: str | None, allowed: Collection[str] = (),
     done: Callable[[str], None] | None = None,
+    step: Callable[[str], None] | None = None,
 ) -> tuple[list[DownloadResult], LoadReport]:
     """load_fresh for the command line: print what was downloaded and what was loaded."""
-    downloads, report = await load_fresh(faculty_code, allowed, done)
+    downloads, report = await load_fresh(faculty_code, allowed, done, step)
     if not downloads:
         print(f"No current planning unit found{' for ' + faculty_code if faculty_code else ''}. "
               "Run the sync step first.")

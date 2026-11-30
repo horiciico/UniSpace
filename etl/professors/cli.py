@@ -105,7 +105,10 @@ async def _extract_and_load(codes: list[str], faculty: str | None, outcome: Outc
     print(format_load(outcome.report))
 
 
-async def _main(argv: list[str] | None = None, done: Callable[[str], None] | None = None) -> Outcome:
+async def _main(
+    argv: list[str] | None = None, done: Callable[[str], None] | None = None,
+    step: Callable[[str], None] | None = None,
+) -> Outcome:
     args = _parse_args(argv)
     outcome = Outcome()
     codes = _faculty_codes(args.faculty)
@@ -117,6 +120,8 @@ async def _main(argv: list[str] | None = None, done: Callable[[str], None] | Non
         outcome.extracted = await extract_faculties(codes)
         print(format_extract(outcome.extracted))
     else:
+        if step is not None:
+            step("professors")
         await _extract_and_load(codes, args.faculty, outcome)
     return outcome
 
@@ -128,8 +133,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.step == "extract":  # only writes files to look at: not an import
         return 1 if asyncio.run(_main(argv)).trouble() else 0
 
-    def work(done: Callable[[str], None]) -> tuple[dict, bool]:
-        outcome = asyncio.run(_main(argv, done))
+    def work(done: Callable[[str], None], step: Callable[[str], None]) -> tuple[dict, bool]:
+        outcome = asyncio.run(_main(argv, done, step))
         return summarize(extracted=outcome.extracted, professors=outcome.report), outcome.trouble()
 
     return recorded_run(work)

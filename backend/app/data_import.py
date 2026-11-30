@@ -62,7 +62,11 @@ def state() -> dict:
     if latest is None:
         return dict(_IDLE)
     if latest["status"] == "running" and not lock.is_locked():
-        latest = {**latest, "status": "failed"}  # its process ended without saying so
+        # Read again: the run may have saved its end and let the lock go since the first read.
+        seen = latest["id"]
+        latest = runs.latest() or latest
+        if latest["id"] == seen and latest["status"] == "running":
+            latest = {**latest, "status": "failed"}  # its process ended without saying so
     return {name: latest[name] for name in _IDLE}
 
 

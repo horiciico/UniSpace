@@ -58,6 +58,7 @@ class Outcome:
     downloads: list[DownloadResult] = field(default_factory=list)
     report: "LoadReport | None" = None  # when the load step ran
     stopped: bool = False  # a requested faculty is not there
+    step: Callable[[str], None] = lambda name: None  # records the step a run is at
 
     def trouble(self) -> bool:
         report = self.report
@@ -71,6 +72,7 @@ class Outcome:
 
 async def _run_sync(args: argparse.Namespace, outcome: Outcome) -> bool:
     """Steps 1 and 2. Returns False when a requested faculty is not in the database."""
+    outcome.step("faculties")
     payload = await fetch_faculties()
     with SessionLocal() as db:
         codes = upsert_faculties(db, payload)
@@ -78,6 +80,7 @@ async def _run_sync(args: argparse.Namespace, outcome: Outcome) -> bool:
         raise ValueError("the source returned no faculty")
     print("Faculties stored:", len(codes))
 
+    outcome.step("planning_units")
     outcome.synced = await sync_planning_units(args.faculty, args.year)
     if args.faculty and not outcome.synced:
         print(f"Faculty '{args.faculty}' is not in the database. Known codes: {', '.join(codes)}")
@@ -102,12 +105,19 @@ async def _run_load(args: argparse.Namespace, outcome: Outcome, done: Callable[[
     """Steps 3 and 4. Imported here so that the CLI does not depend on the loader at import time."""
     from etl.schedule.loader import run_fresh
 
-    outcome.downloads, outcome.report = await run_fresh(args.faculty, args.allow_cancel, done)
+    outcome.downloads, outcome.report = await run_fresh(
+        args.faculty, args.allow_cancel, done, outcome.step
+    )
 
 
-async def _main(argv: list[str] | None = None, done: Callable[[str], None] | None = None) -> Outcome:
+async def _main(
+    argv: list[str] | None = None, done: Callable[[str], None] | None = None,
+    step: Callable[[str], None] | None = None,
+) -> Outcome:
     args = _parse_args(argv)
     outcome = Outcome()
+    if step is not None:
+        outcome.step = step
     if args.step in ("all", "sync"):
         if not await _run_sync(args, outcome):
             return outcome
@@ -127,8 +137,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.step == "schedules":  # only writes files to look at: not an import
         return 1 if asyncio.run(_main(argv)).trouble() else 0
 
-    def work(done: Callable[[str], None]) -> tuple[dict, bool]:
-        outcome = asyncio.run(_main(argv, done))
+    def work(done: Callable[[str], None], step: Callable[[str], None]) -> tuple[dict, bool]:
+        outcome = asyncio.run(_main(argv, done, step))
         return summarize(outcome.synced, outcome.downloads, outcome.report), outcome.trouble()
 
     return recorded_run(work, args.allow_cancel)

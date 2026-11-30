@@ -8,6 +8,13 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-11-30 · PR #42: run step on the command line, a finished run shown as failed, conflicts
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: resolve the two review findings on PR #42, then resolve its merge conflicts.
+What I got: the command lines record each step as the panel does; `state()` reads the run again before calling it failed; the three commits replayed onto the clean tip of #41, with the conflicts in `AI_LOG.md` and `docs/agents/DECISIONS.md` resolved.
+Tests changed (named as required): `etl/tests/test_command_line_runs.py` (three stand-ins take the new `step` argument; assertions unchanged).
+Result: `node scripts/test-all.mjs` on a throwaway database: all suites pass.
+
 ## 2026-11-30 · PR #41: merge conflicts
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: fix the merge conflicts for #41.

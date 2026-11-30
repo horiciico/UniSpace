@@ -5,9 +5,10 @@ from collections.abc import Callable, Iterable
 from app import import_runs
 from etl import lock
 
-# work(done) does the steps, calls done(faculty_code) as each faculty is saved, and returns the
-# report to record and whether anything did not go through.
-Work = Callable[[Callable[[str], None]], tuple[dict, bool]]
+# work(done, step) does the steps, calls step(name) as each one starts (the panel's step names) and
+# done(faculty_code) as each faculty is saved, and returns the report to record and whether anything
+# did not go through.
+Work = Callable[[Callable[[str], None], Callable[[str], None]], tuple[dict, bool]]
 
 
 def recorded_run(work: Work, allowed: Iterable[str] = ()) -> int:
@@ -16,7 +17,10 @@ def recorded_run(work: Work, allowed: Iterable[str] = ()) -> int:
         with lock.import_lock():
             run_id = import_runs.create("cli", sorted(allowed))
             try:
-                result, trouble = work(lambda code: import_runs.add_completed(run_id, code))
+                result, trouble = work(
+                    lambda code: import_runs.add_completed(run_id, code),
+                    lambda name: import_runs.update(run_id, step=name),
+                )
             except Exception as exc:  # its text can hold names or emails: only the class is shown
                 print(f"Import failed: {type(exc).__name__}")
                 import_runs.update(run_id, status="failed")
