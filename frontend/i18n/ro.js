@@ -100,6 +100,7 @@ window.UniSpaceI18n.register("ro", {
   "status.moved": "Mutat",
   "status.roomOnly": "Doar sala",
   "kind.course": "Curs",
+  "kind.didactic": "Activitate didactică",
   "kind.seminar": "Seminar",
   "kind.lab": "Laborator",
   "day.mon": "Lun",

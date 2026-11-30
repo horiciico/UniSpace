@@ -54,6 +54,13 @@ designs:
     design_ref: docs/design/mocks/DS-unispace-timetable-grid.html
     status: implemented  # built in steps 3-4; mock confirmed 2026-11-24; screenshots light and dark
 
+  - id: DS-unispace-timetable-colors
+    kind: component
+    source: frontend/styles/components/timetable.css  # block and legend colours; legend in pages/student/timetable.html
+    screenshots: []  # none: no screenshot command yet (Q-003)
+    design_ref: docs/design/mocks/DS-unispace-timetable-colors.html
+    status: implemented  # mock confirmed 2026-11-30; tests in frontend/tests/unit/timetable-colors.test.js
+
   - id: DS-unispace-timetable-move
     kind: screen
     source: frontend/pages/student/timetable.html  # "Orarul meu" tab (professors only), move button and the Move Activity dialog (frontend/js/move.js)

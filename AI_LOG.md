@@ -8,6 +8,19 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-11-30 · One colour for the classes of the schedule
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: give every activity from the schedule, moved ones too, the same colour, named "didactic activity" in the legend; bookings and exams get their own colours. Then approved the mock.
+What I got: courses, seminars and labs share one block colour; the legend is Didactic activity, Exam, Booking (ro and en); the block text still names the kind. No existing test changed.
+Result: `node scripts/test-all.mjs` on a throwaway database: all suites pass (1305 tests, 4 checks).
+
+## 2026-11-30 · Room timetable hid other faculties' classes
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: why filtering by faculty and group hides the Monday courses of `ISM_31/1` in room C1; then, approved the proposed change to the room view, and decided that a subgroup does not show its year's courses.
+What I got: the group view is as intended (those courses are linked to the year formations); the room view now draws the weekly classes of every planning unit; C-003 updated; the year inheritance recorded in `REJECTED.md`.
+Tests changed to the new behaviour (named as required), in `test_timetable_api.py`: `test_room_timetable_shows_only_the_selected_faculty_unit` (now `test_room_timetable_shows_every_faculty_unit`), `test_without_a_faculty_the_most_used_unit_is_shown` (now `test_room_timetable_without_a_faculty_shows_every_unit`), `test_a_faculty_without_a_unit_for_the_week_shows_no_week_number` (the room's weekly class is now shown).
+Result: `node scripts/test-all.mjs` on a throwaway database: all suites pass (1301 tests, 4 checks).
+
 ## 2026-11-30 · PR #43: issue, three review findings, rebase onto main
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: create an issue for PR #43, resolve the three review findings (far-future date stalls the import; conflict rows without room and times; conflict list hidden during and after a failed run) and ensure it merges cleanly with main.
