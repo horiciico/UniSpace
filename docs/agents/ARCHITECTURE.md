@@ -159,6 +159,11 @@ Rules the loader applies (decisions D-014 to D-017 and the ETL answers in OPEN-Q
 2. Browser calls the API → FastAPI route → `get_db` session → PostgreSQL → JSON response.
 3. Schema change → new Alembic revision → `alembic upgrade head` applies it to PostgreSQL.
 
+## Priority bump (dry run)
+`app/bump_snapshot.py` reads the day of a proposed placement and the next one (rooms, occupants,
+pending bookings, calendar); `app/bump_engine.py` searches it without touching the database and
+returns a `BumpPlan` (D-037). No endpoint calls it yet, and nothing commits a plan.
+
 ## State and storage
 | What | Where | Owner | Notes |
 |---|---|---|---|

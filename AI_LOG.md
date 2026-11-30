@@ -8,6 +8,12 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-01 · Priority bump, task 2: dry-run resolution engine
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: a service that plans a bump without committing it (moves, cancellations, pending rejections, blocking reason), with the approved search order and tests; then answered the three plan questions.
+What I got: `app/bump_engine.py` (pure search) and `app/bump_snapshot.py` (database to snapshot), with tests written first; D-037 added, Q-021 answered, ARCHITECTURE updated. Nothing calls the engine yet.
+Result: `node scripts/test-all.mjs`: all suites pass (1371 tests, 4 checks); `docker compose config` and `docker compose build backend` pass. No existing test changed.
+
 ## 2026-12-01 · Priority bump, task 1: priority levels and room requirements
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: align the priority columns to the five levels, add the seat and projector requirements where missing, and test priority order and room eligibility; then approved the plan and its two proposals.

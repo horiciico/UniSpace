@@ -291,8 +291,11 @@ def test_a_dead_end_backtracks_to_the_next_room() -> None:
     stuck = item(first, Priority.STUDENT_ORG, projector=True)  # only `first` has a projector
     movable = item(second, Priority.STUDENT_ORG, seats=100)
     spare = room("R4", 110, faculty=OTHER)
+    # `stuck` has no other hour either: `first` is taken for the rest of both days.
+    full = [item(first, Priority.COURSE, at=at) for at in [M1, (M3[0], ALL_DAY[1])]]
+    full.append(item(first, Priority.COURSE, at=ALL_DAY, day=NEXT))
     # R2 is tried first (smaller) and fails for `stuck`; R3 works.
-    plan = run([r1, first, second, spare], [event, stuck, movable], placement(r1))
+    plan = run([r1, first, second, spare], [event, stuck, movable, *full], placement(r1))
 
     assert moved(plan) == {event.id: to(second), movable.id: to(spare)}
 
@@ -503,9 +506,7 @@ def test_pending_bookings_on_the_new_activity_and_on_replacements_are_listed() -
     on_replacement = item(r2)
     elsewhere = item(r2, at=M3)
 
-    plan = run(
-        [r1, r2], [booking], placement(r1), pending=[on_target, on_replacement, elsewhere]
-    )
+    plan = run([r1, r2], [booking], placement(r1), pending=[on_target, on_replacement, elsewhere])
 
     assert moved(plan) == {booking.id: to(r2)}
     assert {p.id for p in plan.pending_rejections} == {on_target.id, on_replacement.id}

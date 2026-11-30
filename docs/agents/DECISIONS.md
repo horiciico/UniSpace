@@ -39,6 +39,7 @@
 - D-034 · An imported class is named by its subject
 - D-035 · Five priority levels; a booking stores the level of its owner's role
 - D-036 · Room requirements are stored on bookings and activities; what a replacement room needs
+- D-037 · The bump is planned as an all-or-nothing dry run, in a fixed search order
 
 ---
 
@@ -375,3 +376,22 @@
 - **Evidence:** backend/app/room_eligibility.py, backend/app/models/activity.py, backend/app/models/booking.py, backend/tests/test_room_eligibility.py. Nothing writes the columns or applies the current-room fallback yet.
 - **Source:** user (2026-12-01) · confidence high
 - **Confirmed:** 2026-12-01
+
+## D-037 · The bump is planned as an all-or-nothing dry run, in a fixed search order
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** A higher level (D-035) can take a slot from a strictly lower one. The whole chain is planned first without writing, and is committed only if it resolves.
+  1. **Who triggers:** a professor moving a didactic activity or scheduling an exam, an admin booking a faculty event, a student organization booking when an admin approves it (the admin sees the full plan). Student bookings never bump; a professor's own room request is a student booking.
+  2. **Target room:** an occupant of equal or higher level blocks; so does a lower one starting in less than 2 hours. A professor moving a class may sit beside their own classes, also in the same room, if the groups are free. The new activity's groups or professor being busy elsewhere blocks.
+  3. **Each bumped item, whole:** same time: free room of its faculty, lower-level room of its faculty, free room elsewhere, lower-level room elsewhere. Else the nearest free slot on the same day or the next, earlier or later, at least 2 hours from now (ties: original room, same faculty, smallest room). The same time wins even when it costs a student booking its slot. Rooms as in D-036; ties in a tier go to the smallest. Campus rooms count as their own faculty.
+  4. **Calendar:** never onto a holiday; modules in teaching weeks and half hours in an exam session; an exam stays in its groups' session with groups and professor free, keeps its times in a same-time move, and is never moved onto a weekend (it may change room on one). Only bookings are moved onto a weekend.
+  5. **No replacement:** a student booking is cancelled; anything else blocks the whole plan.
+  6. **Pending bookings** never block and are not shown to the initiator; those overlapping the new activity or a replacement are rejected with an automatic reason on commit.
+  7. **After commit:** moved items are approved at once, with no deadline to answer. Owners can cancel any future booking of theirs; a professor can move a moved exam again or cancel it. If the plan changed since the preview, nothing is committed and the new plan is shown.
+  8. **Emails:** the owner of a bumped, cancelled or rejected booking; the professor of a bumped exam; and, for every move or cancellation of a class or exam, each student whose study formation is one of its groups.
+- **Why:** The user's business rules and answers of 2026-12-01.
+- **Rejected:** a deadline to accept a replacement (the course brief mentions one); committing part of a chain; preferring a later free slot over a same-time room that cancels a student.
+- **Evidence:** backend/app/bump_engine.py, backend/app/bump_snapshot.py, backend/tests/test_bump_engine.py, backend/tests/test_bump_snapshot.py. Rules 2 to 6 are in the dry run; the commit, rules 1, 7, 8, and the endpoint changes are not built. D-026, C-005, C-009 and C-011 hold until it is connected.
+- **Source:** user (2026-12-01) · confidence high
+- **Confirmed:** 2026-12-01
+

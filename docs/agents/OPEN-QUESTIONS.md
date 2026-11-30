@@ -29,7 +29,7 @@
 - Q-018 · Does a move of an occurrence to another room need to block that room?
 - Q-019 · Should Free now and the Move dialog use the hourly grid in an exam session?
 - Q-020 · May a professor move a class into an exam session? · _answered_
-- Q-021 · What does a replacement require when the current room has no known capacity?
+- Q-021 · What does a replacement require when the current room has no known capacity? · _answered_
 
 ---
 
@@ -169,8 +169,8 @@
 - **Who answers:** the user
 
 ## Q-021 · What does a replacement require when the current room has no known capacity?
-- **Status:** open
+- **Status:** answered
+- **Answer (user, 2026-12-01):** requested seats first, else the seats of the room it was made in; when that room has none recorded, any room with a capacity of 1 or more.
 - **Found (2026-12-01):** an activity or booking with no `required_seats` takes its current room's capacity (D-036), and some rooms have none.
-- **Proposed answer (agent, not confirmed):** any room with a known capacity, with no minimum. The alternative is to treat it as having no replacement, which blocks the whole bump.
-- **Blocks:** the replacement search for such an item.
+- **Blocks:** nothing now.
 - **Who answers:** the user
