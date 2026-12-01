@@ -15,12 +15,12 @@ What I got: the fix (a subgroup attends the classes ULBS's own timetable for it 
 Tests changed: none of the existing ones; the base-URL test now sets the variable in a fresh interpreter and checks all six addresses.
 Result: `node scripts/test-all.mjs` passes (1539 tests, 4 checks). Not pushed; the import has not been run with it on the VM.
 
-## 2026-12-01 · Pages for the import conflicts
+## 2026-12-01 · Remove the placeholder rooms pages
 Tool: Claude Code, claude-sonnet-5-5
-What I asked: show the conflicts to resolve 15 at a time with Next and Previous buttons, instead of one long list; "select all" ticks only the page shown (approved plan).
-What I got: the Data import tab slices the filtered list to 15, with the same pager as the Rooms and History tabs; a filter returns to the first page, accepting the last rows steps back a page, ticks stay across pages, and the row numbers count across the list. One new text, `admin.import.pagerAria`, in both languages. No API change.
-Tests changed: none of the existing ones; six new in admin-import.test.js.
-Result: `node scripts/test-all.mjs` passes (1545 tests, 4 checks); looked at in headless Chrome with 40 sample conflicts (light, dark, last page, 500 px), screenshots saved in docs/design/screens.
+What I asked: remove the rooms page, a placeholder (approved plan: the rooms list and the room detail page; Free now and the admin Rooms tab stay; the home page's sample cards link to Free now).
+What I got: the two pages, their nginx routes, the Rooms nav link, 35 dictionary keys only they used, and their registry entries are gone; `/rooms/` and `/rooms/detail` give the 404 page. D-012's evidence path was fixed and lost its Confirmed line.
+Tests changed: header.test.js: the navigation list no longer has "Rooms", and "marks the page the visitor is on" uses /rooms/free; one new end-to-end test in 00-smoke.
+Result: see the commit.
 
 ## 2026-12-01 · A setting for the timetable site's address
 Tool: Claude Code, claude-sonnet-5-5

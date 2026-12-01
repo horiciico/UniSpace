@@ -48,6 +48,22 @@ for (const role of ["admin", "professor", "student_org", "student"] as Role[]) {
   });
 }
 
+test("the placeholder rooms pages are gone: no nav link, and their addresses give the 404 page", async ({
+  as,
+}) => {
+  const page = await as("student");
+  await page.goto("/timetable");
+  const nav = page.getByRole("navigation").first();
+  await expect(nav.getByRole("link", { name: "Free now" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Rooms", exact: true })).toHaveCount(0);
+
+  for (const path of ["/rooms/", "/rooms/detail"]) {
+    const response = await page.goto(path);
+    expect(response?.status(), path).toBe(404);
+  }
+  expect((await page.goto("/rooms/free"))?.status()).toBe(200);
+});
+
 test("every admin tab opens without console errors", async ({ as, consoleErrors }) => {
   const page = await as("admin");
   await page.goto("/admin/");

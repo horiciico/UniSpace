@@ -81,20 +81,6 @@ designs:
     design_ref: none
     status: implemented
 
-  - id: DS-unispace-rooms
-    kind: screen
-    source: frontend/pages/student/rooms/index.html
-    screenshots: []
-    design_ref: none
-    status: implemented
-
-  - id: DS-unispace-room-detail
-    kind: screen
-    source: frontend/pages/student/rooms/detail.html
-    screenshots: []
-    design_ref: none
-    status: implemented
-
   - id: DS-unispace-free-rooms
     kind: screen
     source: frontend/pages/student/rooms/free.html

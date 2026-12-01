@@ -155,7 +155,7 @@ Rules the loader applies (decisions D-014 to D-017 and the ETL answers in OPEN-Q
 - a second run on the same data inserts and cancels nothing.
 
 ## Data flow
-1. Browser requests a page → nginx checks the session, then serves the page file. Clean URLs map to files explicitly in `infra/nginx/default.conf`: `/timetable` → `pages/student/timetable.html`, `/rooms/` → `pages/student/rooms/index.html`. Unknown paths → `pages/shared/404.html`.
+1. Browser requests a page → nginx checks the session, then serves the page file. Clean URLs map to files explicitly in `infra/nginx/default.conf`: `/timetable` → `pages/student/timetable.html`, `/rooms/free` → `pages/student/rooms/free.html`. Unknown paths → `pages/shared/404.html`.
 2. Browser calls the API → FastAPI route → `get_db` session → PostgreSQL → JSON response.
 3. Schema change → new Alembic revision → `alembic upgrade head` applies it to PostgreSQL.
 
