@@ -107,6 +107,7 @@ docker compose run --rm backend pytest                # backend tests only
 docker compose run --rm backend alembic upgrade head  # apply migrations
 docker compose run --rm backend alembic revision --autogenerate -m "describe the change"
 docker compose config                                 # validate the compose file
+npm --prefix e2e run test:e2e                         # end-to-end, own stack (D-038; first: npm ci in e2e/)
 ```
 Not set up yet: lint and type-check (Q-006); screenshots (Q-003).
 

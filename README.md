@@ -130,6 +130,21 @@ docker compose run --rm backend alembic revision --autogenerate -m "describe the
 
 Database schema changes must be delivered as new Alembic revisions. Do not edit an applied Migration.
 
+### End-to-end tests
+
+Playwright drives a real browser against a separate, throwaway stack (`docker-compose.e2e.yml`, frontend on port 8081, database in memory). It never touches the development database, reads no `.env` and sends no email. It needs Docker, and Node 24 on the host:
+
+```bash
+cd e2e
+npm ci
+npx playwright install chromium   # first time only
+npm run test:e2e                  # headless
+npm run test:e2e:headed           # with a visible browser
+npm run test:e2e:ui               # step by step, in Playwright's interface
+```
+
+Each test starts from the dataset of `backend/scripts/seed_e2e.py`, dated from the current week.
+
 ## Authentication and access
 
 Google OAuth starts at `/auth/login`. After a successful sign-in, the Backend creates a signed session cookie. nginx checks that session before serving protected pages; `/admin/` additionally requires the admin role.

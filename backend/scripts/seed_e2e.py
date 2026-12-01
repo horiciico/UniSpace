@@ -13,7 +13,7 @@ import json
 import os
 import sys
 import uuid
-from datetime import date, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -315,12 +315,67 @@ def student_booking(db, weeks) -> dict:
     }
 
 
+def etl(db, weeks) -> dict:
+    """What an import leaves behind, without running one (it would call the university): two pairs
+    of imported classes in the same room on Saturday, the real conflict check, and a report."""
+    from app import conflicts
+    from app import models as m
+    from app.planning import local_today
+    from etl.summary import summarize
+
+    for key, name, room, start, end in (
+        ("sat-1", "Fizica", "A101", time(9, 40), time(11, 10)),
+        ("sat-2", "Chimie", "A101", time(9, 40), time(11, 10)),
+        ("sat-3", "Istorie", "A102", time(13), time(14, 30)),
+        ("sat-4", "Geografie", "A102", time(13), time(14, 30)),
+    ):
+        db.add(
+            m.Activity(
+                id=uid(key),
+                name=name,
+                type=m.ActivityType.COURSE,
+                priority=m.Priority.COURSE,
+                classroom_id=uid("room-" + room),
+                day_of_week=6,
+                start_time=start,
+                end_time=end,
+                planning_time_unit_id=uid("unit-fa"),
+                external_id=key,
+            )
+        )
+    db.flush()
+    found = conflicts.refresh(db, local_today())
+    report = summarize(conflicts=found)
+    report["schedule"] = {
+        "inserted": 4,
+        "updated": 2,
+        "unchanged": 7,
+        "restored": 0,
+        "cancelled": 1,
+        "replaced": 0,
+        "kept_edited": 0,
+        "unread_entries": 0,
+        "not_stored": 0,
+    }
+    db.add(
+        m.ImportRun(
+            source="panel",
+            status="done",
+            finished_at=datetime.now(UTC),
+            completed=["fa", "fb"],
+            result=report,
+        )
+    )
+    return {"conflicts": str(found)}
+
+
 SCENARIOS = {
     "base": lambda db, weeks: {},
     "cascade": cascade,
     "cascade_full": cascade_full,
     "unresolvable": unresolvable,
     "student_booking": student_booking,
+    "etl": etl,
 }
 
 

@@ -8,6 +8,13 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-01 · Playwright end-to-end tests (issue #48)
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: a deterministic Playwright suite for the critical journeys, on its own test database, in seven tasks; then approved the plan.
+What I got: `docker-compose.e2e.yml`, `backend/scripts/seed_e2e.py`, `E2E_MODE` (console email only), `e2e/` with six spec files (19 tests), a CI job, D-038 and a candidate pattern.
+Tests changed: none of the existing ones.
+Result: `npm run test:e2e` passed 19 of 19, three runs in a row with no retries; `node scripts/test-all.mjs` passes. The headed and UI modes and the CI job have not been run.
+
 ## 2026-12-01 · Cancel buttons for bookings and exams
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: approved the mock for cancelling an approved booking and an exam.

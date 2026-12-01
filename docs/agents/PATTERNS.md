@@ -17,6 +17,7 @@
 - PATTERN-008 · Keep the translation dictionaries complete with a test that reads the pages · candidate
 - PATTERN-010 · Take the schedule lock before a clash check · candidate
 - PATTERN-011 · A shared panel is a script that draws into a container its caller gives it · candidate
+- PATTERN-012 · An end-to-end scene is a seed scenario, and each test starts from it · candidate
 
 ---
 
@@ -109,3 +110,10 @@
 - **Why:** The dialogs, the booking form and the admin table share one look and one set of texts.
 - **Source:** code · confidence medium
 
+## PATTERN-012 · An end-to-end scene is a seed scenario, and each test starts from it
+- **Status:** candidate
+- **Use when:** an end-to-end test needs rows that the base dataset does not have.
+- **How:** Add a function to `SCENARIOS` in `backend/scripts/seed_e2e.py` that writes the rows, dated from `weeks`, and returns their ids. The spec asks for it with `test.use({ scenario: "<name>" })`, reads `seed.scenario`, and acts as people through `as(role)`. Do not build the scene through the interface unless that is what is tested.
+- **Example:** backend/scripts/seed_e2e.py (`cascade`), e2e/tests/04-bump-cascade.spec.ts
+- **Why:** Every test starts from the same known state, with no order between tests.
+- **Source:** code · confidence medium
