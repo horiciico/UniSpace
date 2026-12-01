@@ -40,10 +40,10 @@
 - **Who answers:** the user (product owner)
 
 ## Q-002 · Which branches and version scheme does the release use?
-- **Status:** answered (branch), open (version scheme)
+- **Status:** answered
 - **Answer (user, 2026-11-22):** `main` is the default branch and the one used for releases and deploys.
-- **Still open:** whether releases get version numbers (such as `1.0.0`) or dates. Not answered yet.
-- **Blocks:** the version source and the changelog in AGENTS.md section 5.
+- **Answer (user, 2026-12-01):** versions are `v<n>/<yy>`: `v1/26` is the first version of 2026.
+- **Blocks:** the version source and the changelog in AGENTS.md section 5 (not written yet).
 - **Who answers:** the user
 
 ## Q-003 · How are UI screenshots taken for review?
@@ -61,6 +61,7 @@
 ## Q-005 · Where and how is the platform deployed?
 - **Status:** answered
 - **Answer:** Oracle Cloud (the user, 2026-11-17; replaces the earlier Vercel answer). A VM there can run the Compose stack as it is. The deploy plan still needs a domain, HTTPS, the Google redirect URI for production, and backups.
+- **Note (user, 2026-12-01):** the first deploy is a demo, to be as useful as possible. The host is still being decided by price; the wanted domain is unispace.ro, not yet obtained.
 - **Blocks:** a production compose setup, secrets handling in production, and the deploy steps in AGENTS.md section 5.
 - **Who answers:** the user
 
