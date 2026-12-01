@@ -256,7 +256,7 @@ window.UniSpaceI18n.register("en", {
   "rooms.accessHint":
     "Plain words, for example: Key from the porter, ground floor.",
   "rooms.equipment": "Equipment and inventory notes",
-  "rooms.equipmentHint": "Admins only. Not shown on Free now.",
+  "rooms.equipmentHint": "Shown with the room's timetable.",
   "rooms.save": "Save",
   "rooms.cancel": "Cancel",
   "rooms.yes": "Yes",
@@ -586,6 +586,7 @@ window.UniSpaceI18n.register("en", {
   "timetable.legendAria": "Legend",
   "timetable.bookHint": "Click any free slot to book this room",
   "timetable.roomAccess": "Access",
+  "timetable.roomEquipment": "Equipment",
   "timetable.close": "Close",
   "timetable.room": "Room",
   "timetable.professor": "Professor",

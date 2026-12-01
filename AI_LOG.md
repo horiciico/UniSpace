@@ -8,6 +8,11 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-02 · The room's characteristics on its timetable
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: in the timetable filtered by room, list the room's capacity, access notes, equipment notes, projector and board types between the week buttons and the legend.
+What I got: the description that already held the access notes (between the week buttons and the legend) now lists seats, projector, board types, access and equipment, read from `GET /api/classrooms` (no backend change). Anything not set reads "Unspecified"; no capacity reads "Unknown capacity". The admin hint of the equipment field said the notes were admins-only and not on Free now; it now says they show with the room's timetable (both languages). Test changed: the fixture of `timetable-calendar.test.js` gets the full room shape the API already sends.
+
 ## 2026-12-02 · Filter the rooms by board type
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: add a board filter to Free now and Custom interval; with several kinds all must be present (AND); projector only filters when ticked; rooms that cannot be booked never appear; not four tickboxes.

@@ -32,7 +32,17 @@ const PERIODS = [
 ];
 const FACULTIES = [{ id: "f1", code: "dre", name: "Facultatea de Drept" }];
 const CLASSROOMS = [
-  { id: "r1", name: "Sala 107", faculty_id: "f1", is_bookable: true },
+  {
+    id: "r1",
+    name: "Sala 107",
+    faculty_id: "f1",
+    is_bookable: true,
+    capacity: 30,
+    has_projector: null,
+    board_types: [],
+    access_notes: null,
+    equipment_notes: null,
+  },
 ];
 
 function schedule(date) {

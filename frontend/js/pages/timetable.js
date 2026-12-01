@@ -31,6 +31,18 @@
   var bookHint = document.getElementById("tt-hint");
   var roomBox = document.getElementById("tt-room");
   var roomAccess = document.getElementById("tt-room-access");
+  var roomCapacity = document.getElementById("tt-room-capacity");
+  var roomProjector = document.getElementById("tt-room-projector");
+  var roomBoard = document.getElementById("tt-room-board");
+  var roomEquipment = document.getElementById("tt-room-equipment");
+
+  // The board labels: literal keys, so the key check reads them.
+  var BOARD_KEYS = {
+    whiteboard: "rooms.boardWhiteboard",
+    blackboard: "rooms.boardBlackboard",
+    smartboard: "rooms.boardSmartboard",
+    none: "rooms.boardNone",
+  };
   var mineTab = document.getElementById("tt-tab-mine");
   var facultyField = document.getElementById("tt-filter-faculty");
   var entityField = document.getElementById("tt-filter-entity");
@@ -341,12 +353,27 @@
     emptyNote.hidden = false;
   }
 
-  // The room's description above the timetable: its access notes (admin-written, C-003). Room view only.
+  // The room's description above the timetable (room view only): seats, projector, boards, access
+  // and equipment notes, as the admin set them (C-003). Anything not set reads "Unspecified".
   function renderRoomDescription() {
     roomBox.hidden = state.mode !== "room";
-    if (state.mode === "room")
-      roomAccess.textContent =
-        state.entity.accessNotes || t("rooms.unspecified");
+    if (state.mode !== "room") return;
+    var room = state.entity;
+    var unspecified = t("rooms.unspecified");
+    roomCapacity.textContent =
+      room.capacity === null ? t("rooms.seatsUnknown") : String(room.capacity);
+    if (room.hasProjector === null) {
+      roomProjector.textContent = unspecified;
+    } else {
+      roomProjector.textContent = room.hasProjector
+        ? t("rooms.yes")
+        : t("rooms.no");
+    }
+    roomBoard.textContent = room.boardTypes.length
+      ? room.boardTypes.map((kind) => t(BOARD_KEYS[kind])).join(", ")
+      : unspecified;
+    roomAccess.textContent = room.accessNotes || unspecified;
+    roomEquipment.textContent = room.equipmentNotes || unspecified;
   }
 
   function showBody() {
@@ -389,7 +416,11 @@
           name: row.name,
           bookable: row.is_bookable,
           facultyId: row.faculty_id,
+          capacity: row.capacity,
+          hasProjector: row.has_projector,
+          boardTypes: row.board_types,
           accessNotes: row.access_notes,
+          equipmentNotes: row.equipment_notes,
         })),
       );
     }
