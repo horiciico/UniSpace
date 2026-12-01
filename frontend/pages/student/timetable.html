@@ -7,6 +7,7 @@
     <script src="/js/modules.js" defer></script>
     <script src="/js/grid.js" defer></script>
     <script src="/js/bookings.js" defer></script>
+    <script src="/js/bump-preview.js" defer></script>
     <script src="/js/move.js" defer></script>
     <script src="/js/exam.js" defer></script>
     <script src="/js/pages/timetable.js" defer></script>
@@ -83,19 +84,29 @@
 
     <dialog class="tt-dialog" id="tt-dialog" aria-labelledby="tt-d-title">
       <h2 id="tt-d-title"></h2>
-      <p><span class="pill pill--info" id="tt-d-kind"></span></p>
-      <dl>
-        <dt data-i18n="timetable.date">Data</dt><dd id="tt-d-date"></dd>
-        <dt data-i18n="timetable.time">Ora</dt><dd id="tt-d-time"></dd>
-        <dt data-i18n="timetable.room">Sală</dt><dd id="tt-d-room"></dd>
-        <dt data-i18n="timetable.professor">Profesor</dt><dd id="tt-d-professor"></dd>
-        <dt data-i18n="timetable.groups">Grupe</dt><dd id="tt-d-groups"></dd>
-        <dt data-i18n="timetable.priority">Prioritate</dt><dd id="tt-d-priority"></dd>
-        <dt data-i18n="timetable.parity">Paritate</dt><dd id="tt-d-parity"></dd>
-        <dt data-i18n="timetable.occurrence">Tip</dt><dd id="tt-d-recurring"></dd>
-      </dl>
-      <div class="card__actions">
-        <button class="btn btn-small" id="tt-d-close" type="button" data-i18n="timetable.close">Închide</button>
+      <div id="tt-d-info">
+        <p><span class="pill pill--info" id="tt-d-kind"></span></p>
+        <dl>
+          <dt data-i18n="timetable.date">Data</dt><dd id="tt-d-date"></dd>
+          <dt data-i18n="timetable.time">Ora</dt><dd id="tt-d-time"></dd>
+          <dt data-i18n="timetable.room">Sală</dt><dd id="tt-d-room"></dd>
+          <dt data-i18n="timetable.professor">Profesor</dt><dd id="tt-d-professor"></dd>
+          <dt data-i18n="timetable.groups">Grupe</dt><dd id="tt-d-groups"></dd>
+          <dt data-i18n="timetable.priority">Prioritate</dt><dd id="tt-d-priority"></dd>
+          <dt data-i18n="timetable.parity">Paritate</dt><dd id="tt-d-parity"></dd>
+          <dt data-i18n="timetable.occurrence">Tip</dt><dd id="tt-d-recurring"></dd>
+        </dl>
+        <div class="card__actions">
+          <button class="btn btn-small" id="tt-d-close" type="button" data-i18n="timetable.close">Închide</button>
+          <button class="btn btn-small" id="tt-d-cancel-exam" type="button" hidden data-i18n="timetable.cancelExam">Anulează examenul</button>
+        </div>
+      </div>
+      <div id="tt-d-cancel" hidden>
+        <p class="notice" id="tt-d-ask" role="alert" data-i18n="timetable.cancelExamAsk">Anulezi acest examen? Studenții din grupe primesc un e-mail. Nu poate fi refăcut.</p>
+        <div class="card__actions">
+          <button class="btn btn-small" id="tt-d-keep" type="button" data-i18n="timetable.keep">Păstrează</button>
+          <button class="btn btn-small btn-primary" id="tt-d-confirm" type="button" data-i18n="timetable.cancelExam">Anulează examenul</button>
+        </div>
       </div>
     </dialog>
 
@@ -157,7 +168,9 @@
           <span class="field__label" data-i18n="timetable.moveStepRoom">Sală</span>
           <select id="mv-room"></select>
         </label>
-        <p class="notice" id="mv-noroom" hidden data-i18n="timetable.moveNoRoom">Nicio sală liberă în acest interval. Alege alt interval.</p>
+        <p class="notice" id="mv-noroom" hidden data-i18n="timetable.moveNoRoom">Nicio sală nu poate fi folosită în acest interval.</p>
+        <p class="notice" id="mv-taken-note" hidden data-i18n="bump.takenRoom">Sala este ocupată de activități cu prioritate mai mică. Verifică mai jos ce se mută.</p>
+        <div id="mv-bump"></div>
         <div class="mv-actions">
           <button class="btn btn-small" id="mv-back-4" type="button" data-i18n="timetable.moveBack">Înapoi</button>
           <button class="btn" id="mv-submit" type="button" disabled data-i18n="timetable.moveButton">Mută activitatea</button>
@@ -195,9 +208,11 @@
         </div>
         <p class="notice" id="ex-status" role="status" aria-live="polite"></p>
         <label class="field">
-          <span class="field__label" data-i18n="exam.room">Sală liberă</span>
+          <span class="field__label" data-i18n="exam.room">Sală</span>
           <select id="ex-room"></select>
         </label>
+        <p class="notice" id="ex-taken-note" hidden data-i18n="bump.takenRoom">Sala este ocupată de activități cu prioritate mai mică. Verifică mai jos ce se mută.</p>
+        <div id="ex-bump"></div>
         <p class="notice notice--error" id="ex-error" role="alert" hidden><span id="ex-error-text"></span></p>
         <div class="mv-actions">
           <button class="btn btn-small" id="ex-cancel" type="button" data-i18n="timetable.moveCancel">Anulează</button>

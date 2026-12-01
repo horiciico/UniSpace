@@ -8,6 +8,60 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-01 · Cancel buttons for bookings and exams
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: approved the mock for cancelling an approved booking and an exam.
+What I got: a confirm step in the booking's row and in the exam's details dialog; the corrected hint; screenshots, with the bump ones retaken for the new wording.
+Tests changed: the Bookings list test now expects a Cancel button on a future approved booking.
+Result: `node scripts/test-all.mjs`: all suites pass (1505 tests, 4 checks); `docker compose config` and `docker compose build backend` pass; screens looked at with stubbed data, not against the real backend.
+
+## 2026-12-01 · Open items: cancellations (API), translated refusals, small wording fixes
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: repair the nine open items; only the professor's own future exams can be cancelled, the owner gets a cancellation email, and no merge before my own test.
+What I got: owners can cancel approved bookings and professors their exams through the API, with emails; refusals and busy reasons are shown in the selected language; the exam room label, the preview's English back button and the no-room message are fixed. The two cancel screens wait for a confirmed mock.
+Tests changed: the student's approved booking can now be cancelled (renamed, expects 200); the exam dialog's no-room text; `test_i18n.py` reads the `refusal` keys.
+Result: `node scripts/test-all.mjs`: all suites pass (1493 tests, 4 checks).
+
+## 2026-12-01 · Priority bump, task 6: preview and confirmation screens
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: show a bump preview in the move, exam and booking screens, with confirmation disabled and a reason when the slot cannot be used, in Romanian and English; approved listing bumpable rooms, enabling the professor's own class times, and the preview on the admin's approval.
+What I got: `bumpable_classrooms` in both availability answers (C-009, C-011); `js/bump-preview.js` and its stylesheet, used by the two dialogs, the booking form and the pending requests; the dictionary texts; screenshots under `docs/design/screens/`.
+Tests changed: `test_i18n.py` also reads keys of the `bump` namespace; no assertion changed.
+Result: `node scripts/test-all.mjs`: all suites pass (1458 tests, 4 checks); `docker compose config` and `docker compose build backend` pass; screens looked at in headless Chrome with stubbed data, not against the real backend.
+
+## 2026-12-01 · Priority bump, task 5: preview and confirm endpoints
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: a dry-run preview and an `allow_bump` flag on the move, exam and high-priority booking endpoints, with API tests; approved a `plan_token`, bumping on exam moves, organization requests over student bookings, and rejecting overlapping pending requests.
+What I got: `app/bump_api.py`; `dry_run`, `allow_bump` and `plan_token` on the four endpoints; contract changes C-005, C-006, C-009, C-011; D-026 rule 4 amended and D-037 updated. No screen sends the new fields yet.
+Tests changed: `test_a_busy_professor_is_409` (move) became `test_a_class_may_move_beside_the_professors_own_class`, which expects 200 (D-037 rule 2).
+Result: `node scripts/test-all.mjs`: all suites pass (1416 tests, 4 checks); `docker compose config` and `docker compose build backend` pass.
+
+## 2026-12-01 · Priority bump, task 4: email notifications
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: email the owners of moved, cancelled and rejected bookings and the students of moved activities after a commit, log failures without undoing it, and test every recipient group; approved turning student emails on for professor moves now, in both languages.
+What I got: four messages in `email_service.py`; `app/bump_emails.py`; `execute_bump_plan` queues after the commit; the professor's move endpoint emails the students (C-009 change line).
+Tests changed: `test_bump_commit.py` calls pass the new `background_tasks` argument; no assertion changed.
+Result: `node scripts/test-all.mjs`: all suites pass (1394 tests, 4 checks); `docker compose config` and `docker compose build backend` pass. No real email was sent by the tests.
+
+## 2026-12-01 · Priority bump, task 3: atomic commit and automatic notes
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: commit a bump plan in one transaction with locking and re-validation, reject overlapping pending requests, cancel student bookings with no slot, and test atomicity; automatic notes only in the language chosen with the toggle (C-005 change approved).
+What I got: `app/bump_commit.py`; the four initiator writes split from their commits; `bookings.system_reason` (migration `b8d3e6f1a4c9`) shown by the Bookings page from the dictionaries; `Placement.booking_id` so an approval does not reject itself. No endpoint calls the commit yet.
+Result: `node scripts/test-all.mjs`: all suites pass (1386 tests, 4 checks) after formatting three frontend files; `docker compose config` and `docker compose build backend` pass; two racing commits checked on a temporary database; Bookings page looked at in headless Chrome, RO and EN, with stubbed data. No existing test changed.
+
+## 2026-12-01 · Priority bump, task 2: dry-run resolution engine
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: a service that plans a bump without committing it (moves, cancellations, pending rejections, blocking reason), with the approved search order and tests; then answered the three plan questions.
+What I got: `app/bump_engine.py` (pure search) and `app/bump_snapshot.py` (database to snapshot), with tests written first; D-037 added, Q-021 answered, ARCHITECTURE updated. Nothing calls the engine yet.
+Result: `node scripts/test-all.mjs`: all suites pass (1371 tests, 4 checks); `docker compose config` and `docker compose build backend` pass. No existing test changed.
+
+## 2026-12-01 · Priority bump, task 1: priority levels and room requirements
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: align the priority columns to the five levels, add the seat and projector requirements where missing, and test priority order and room eligibility; then approved the plan and its two proposals.
+What I got: `OFFICIAL_FACULTY` renamed to `FACULTY_EVENT`; `bookings.priority` set from the owner's role; `required_seats` and `needs_projector` on bookings and activities (migration `a2f7c9e4b1d8`); `app/room_eligibility.py`; D-007 superseded by D-035, D-036 added, Q-021 opened.
+Tests changed to the new behaviour (named as required): `test_models.py::test_all_tables_and_enums_registered` (uses the new name `FACULTY_EVENT`).
+Result: `node scripts/test-all.mjs`: all suites pass (1322 tests, 4 checks); `docker compose config` and `docker compose build backend` pass. Upgrade, downgrade and backfill checked by hand on a throwaway database.
+
 ## 2026-11-30 · One colour for the classes of the schedule
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: give every activity from the schedule, moved ones too, the same colour, named "didactic activity" in the legend; bookings and exams get their own colours. Then approved the mock.

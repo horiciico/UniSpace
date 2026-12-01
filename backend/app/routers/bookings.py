@@ -1,13 +1,16 @@
 import uuid
 from datetime import date, datetime, time
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, field_validator
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from pydantic import field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.academic_calendar import get_period_type_for_date
 from app.auth import get_current_user
+from app.bump_api import BumpFields, BumpOptions, check_plan, settle
+from app.bump_emails import queue_owner_cancel_email
+from app.bump_engine import Placement
 from app.db import get_db
 from app.models import (
     Activity,
@@ -15,8 +18,10 @@ from app.models import (
     BookingStatus,
     Classroom,
     Faculty,
+    Priority,
     Role,
     User,
+    booking_priority,
 )
 from app.planning import (
     LOCAL_TZ,
@@ -30,7 +35,7 @@ from app.planning import (
 router = APIRouter(prefix="/api/bookings", tags=["bookings"])
 
 
-class BookingIn(BaseModel):
+class BookingIn(BumpFields):
     classroom_id: uuid.UUID
     specific_date: date
     start_time: time
@@ -105,6 +110,7 @@ def booking_out(booking: Booking, room_name: str, faculty_name: str | None) -> d
         "status": booking.status.value,
         "created_at": booking.created_at.isoformat() if booking.created_at else None,
         "decided_at": booking.decided_at.isoformat() if booking.decided_at else None,
+        "system_reason": booking.system_reason.value if booking.system_reason else None,
         "decision_message": booking.decision_message,  # the admin's message, if any (issue #23)
     }
 
@@ -114,11 +120,45 @@ def _faculty_name(db: Session, room: Classroom) -> str | None:
     return faculty.name if faculty else None
 
 
+def new_booking(
+    db: Session,
+    user: User,
+    classroom_id: uuid.UUID,
+    day: date,
+    start: time,
+    end: time,
+    title: str,
+) -> Booking:
+    """Add the user's booking without committing. An admin's is approved at once (D-023)."""
+    booking = Booking(
+        user_id=user.id,
+        classroom_id=classroom_id,
+        specific_date=day,
+        start_time=start,
+        end_time=end,
+        title=title,
+        priority=booking_priority(user.role),
+        status=BookingStatus.APPROVED if user.role == Role.ADMIN else BookingStatus.PENDING,
+    )
+    db.add(booking)
+    db.flush()
+    return booking
+
+
 @router.post("", status_code=201)
 def create_booking(
-    body: BookingIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+    body: BookingIn,
+    background_tasks: BackgroundTasks,
+    dry_run: bool = False,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ) -> dict:
-    """A booking request. Admins' bookings are approved at once; others wait for an admin."""
+    """A booking request. Admins' bookings are approved at once; others wait for an admin.
+
+    An admin's booking and an organization's request outrank students' (D-037): `dry_run` previews
+    what would move, and `allow_bump` with the preview's `plan_token` confirms it. An organization's
+    request stays pending, and nothing moves until an admin approves it.
+    """
     room = db.get(Classroom, body.classroom_id)
     if room is None:
         raise HTTPException(404, "Room not found.")
@@ -129,24 +169,29 @@ def create_booking(
         start, end = validate_booking_times(period_type, body.start_time, body.end_time)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
-    if datetime.combine(body.specific_date, start, tzinfo=LOCAL_TZ) <= local_now():
+    options = BumpOptions.of(body, dry_run, local_now(), background_tasks)
+    if datetime.combine(body.specific_date, start, tzinfo=LOCAL_TZ) <= options.now:
         raise HTTPException(400, "That time has already passed.")
     lock_schedule(db)
     reason = clash(db, room.id, body.specific_date, start, end)
-    if reason is not None:
-        raise HTTPException(409, reason)
+    reasons = [reason] if reason is not None else []
+    level = booking_priority(user.role)
+    placement = Placement(level, body.specific_date, start, end, room.id)
 
-    booking = Booking(
-        user_id=user.id,
-        classroom_id=room.id,
-        specific_date=body.specific_date,
-        start_time=start,
-        end_time=end,
-        title=body.title,
-        status=BookingStatus.APPROVED if user.role == Role.ADMIN else BookingStatus.PENDING,
-    )
-    db.add(booking)
-    db.commit()
+    def apply(session: Session) -> Booking:
+        return new_booking(session, user, room.id, body.specific_date, start, end, body.title)
+
+    if user.role == Role.ADMIN:
+        booking = settle(db, placement, reasons, apply, options)
+    else:
+        # Previews, and an organization's request over a lower level. A student's request cannot
+        # outrank anything, so a taken slot is refused as it is.
+        if dry_run or (reasons and level >= Priority.STUDENT_ORG):
+            check_plan(db, placement, reasons, options)
+        elif reasons:
+            raise HTTPException(409, reason)
+        booking = apply(db)
+        db.commit()
     db.refresh(booking)
     return booking_out(booking, room.name, _faculty_name(db, room))
 
@@ -177,18 +222,28 @@ def my_bookings(
 
 @router.delete("/{booking_id}")
 def cancel_booking(
-    booking_id: uuid.UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+    booking_id: uuid.UUID,
+    background_tasks: BackgroundTasks,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ) -> dict:
-    """Cancel your own pending booking. The row is kept with status cancelled."""
+    """Cancel your own pending request, or your approved booking that has not started yet (D-037).
+    The row is kept with status cancelled, and you are emailed."""
+    lock_schedule(db)  # a bump may be moving this booking right now
     booking = db.get(Booking, booking_id)
     if booking is None:
         raise HTTPException(404, "Booking not found.")
     if booking.user_id != user.id:
         raise HTTPException(403, "You can only cancel your own bookings.")
-    if booking.status != BookingStatus.PENDING:
-        raise HTTPException(409, "Only a pending booking can be cancelled.")
+    if booking.status not in (BookingStatus.PENDING, BookingStatus.APPROVED):
+        raise HTTPException(409, "Only a pending or approved booking can be cancelled.")
+    was_approved = booking.status == BookingStatus.APPROVED
+    starts = datetime.combine(booking.specific_date, booking.start_time, tzinfo=LOCAL_TZ)
+    if was_approved and starts <= local_now():
+        raise HTTPException(409, "Only a booking that has not started yet can be cancelled.")
     booking.status = BookingStatus.CANCELLED
     db.commit()
+    queue_owner_cancel_email(db, booking, user.email, was_approved, background_tasks)
     room = db.get(Classroom, booking.classroom_id)
     assert room is not None
     return booking_out(booking, room.name, _faculty_name(db, room))

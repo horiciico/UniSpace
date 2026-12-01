@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pytest
 
+from app.refusals import TEXTS
+
 FRONTEND = Path(os.environ.get("FRONTEND_DIR", "/frontend"))
 LANGUAGES = ["ro", "en"]
 
@@ -17,11 +19,12 @@ LANGUAGES = ["ro", "en"]
 DYNAMIC_KEYS = (
     [f"role.{r}" for r in ("STUDENT", "PROFESSOR", "STUDENT_ORG", "ADMIN")]
     + [f"theme.{m}" for m in ("auto", "light", "dark")]
+    + [f"refusal.{code}" for code in TEXTS]  # the server's codes
     + [f"login.{reason}{part}" for reason in ("denied", "failed") for part in ("Title", "Text")]
 )
 # A key is a dotted name such as "nav.timetable" in quotes.
 KEY_IN_SCRIPT = re.compile(
-    r'"((?:nav|header|footer|theme|role|toast|placeholder|login|onboarding|status|kind|day|timetable|common|home|announce|calendar|acal|changes|admin|adminHistory|usersPage|bookings|rooms|roomDetail|free|notFound|exam)\.[A-Za-z0-9_.]+)"'
+    r'"((?:nav|header|footer|theme|role|toast|placeholder|login|onboarding|status|kind|day|timetable|common|home|announce|calendar|acal|changes|admin|adminHistory|usersPage|bookings|rooms|roomDetail|free|notFound|exam|bump|refusal)\.[A-Za-z0-9_.]+)"'
 )
 
 

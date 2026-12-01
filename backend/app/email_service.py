@@ -6,8 +6,8 @@ A failed send is logged with the subject and the error's type only: never the bo
 the address or the password (AGENTS.md). The invite link is a secret: the console shows
 `[link hidden]` in its place.
 
-The three helpers (invitation, booking approved, booking rejected) write each message in Romanian
-and English. User-supplied text is escaped in the HTML part.
+The helpers (invitation, booking approved or rejected, and the priority bump's changes) write each
+message in Romanian and English. User-supplied text is escaped in the HTML part.
 """
 
 import html
@@ -175,6 +175,19 @@ def _span(start: time, end: time) -> str:
     return f"{start.strftime('%H:%M')}–{end.strftime('%H:%M')}"
 
 
+@dataclass(frozen=True)
+class Where:
+    """A room and a time, as an email names them."""
+
+    room: str
+    day: date
+    start: time
+    end: time
+
+    def __str__(self) -> str:
+        return f"{self.room}, {_day(self.day)}, {_span(self.start, self.end)}"
+
+
 def send_invitation_email(to_email: str, role: str, invite_url: str, expires_at: datetime) -> None:
     """The invitation to sign in with the invited role. The link is hidden from the console."""
     role_ro, role_en = ROLE_NAMES.get(role, (role, role))
@@ -284,3 +297,145 @@ def send_booking_rejected_email(
         ]
     )
     send_email(to_email, "Rezervare respinsă · Booking rejected", text, html_body)
+
+
+def _send_change(to_email: str, subject: str, ro: _Section, en: _Section) -> None:
+    text, html_body = _render([ro, en])
+    send_email(to_email, subject, text, html_body)
+
+
+def send_relocated_email(
+    to_email: str, title: str, old: Where, new: Where, is_booking: bool
+) -> None:
+    """To the owner of a bumped booking, or the professor of a bumped exam."""
+    if is_booking:
+        ro_what, en_what = "Rezervarea ta", "Your booking"
+        ro_done = (
+            "Noua rezervare este deja confirmată. Dacă nu ți se potrivește, o poți anula în "
+            "aplicație."
+        )
+        en_done = (
+            "The new booking is already confirmed. If it does not work for you, you can cancel "
+            "it in the app."
+        )
+    else:
+        ro_what, en_what = "Examenul tău", "Your exam"
+        ro_done = (
+            "Noul interval este deja confirmat. Dacă nu ți se potrivește, poți muta examenul "
+            "din nou."
+        )
+        en_done = (
+            "The new time is already confirmed. If it does not work for you, you can move the "
+            "exam again."
+        )
+    _send_change(
+        to_email,
+        "Mutare în UniSpace · Moved in UniSpace",
+        _Section(
+            intro=(
+                f"{ro_what} a primit alt loc, deoarece o activitate cu prioritate mai mare a "
+                "fost programată în sală."
+            ),
+            rows=[("Titlu", title), ("Înainte", str(old)), ("Acum", str(new))],
+            closing=ro_done,
+        ),
+        _Section(
+            intro=f"{en_what} was relocated because a higher-priority activity took the room.",
+            rows=[("Title", title), ("Before", str(old)), ("Now", str(new))],
+            closing=en_done,
+        ),
+    )
+
+
+def send_bump_cancelled_email(to_email: str, title: str, where: Where) -> None:
+    _send_change(
+        to_email,
+        "Rezervare anulată · Booking cancelled",
+        _Section(
+            intro=(
+                "Rezervarea ta a fost anulată: o activitate cu prioritate mai mare a ocupat "
+                "sala și nu a fost disponibilă nicio altă sală sau alt interval potrivit."
+            ),
+            rows=[("Titlu", title), ("Rezervarea anulată", str(where))],
+        ),
+        _Section(
+            intro=(
+                "Your booking was cancelled: a higher-priority activity took the room and no "
+                "other suitable room or time was available."
+            ),
+            rows=[("Title", title), ("Cancelled booking", str(where))],
+        ),
+    )
+
+
+def send_bump_rejected_email(to_email: str, title: str, where: Where) -> None:
+    _send_change(
+        to_email,
+        "Cerere respinsă · Request rejected",
+        _Section(
+            intro=(
+                "Cererea ta de rezervare a fost respinsă automat, deoarece o activitate cu "
+                "prioritate mai mare a ocupat intervalul."
+            ),
+            rows=[("Titlu", title), ("Cererea", str(where))],
+        ),
+        _Section(
+            intro=(
+                "Your booking request was rejected automatically because a higher-priority "
+                "activity took the slot."
+            ),
+            rows=[("Title", title), ("Request", str(where))],
+        ),
+    )
+
+
+def send_timetable_change_email(to_email: str, subject_name: str, old: Where, new: Where) -> None:
+    """To a student of a group whose class or exam was moved."""
+    _send_change(
+        to_email,
+        "Modificare în orar · Timetable change",
+        _Section(
+            intro="O activitate din orarul tău a fost mutată.",
+            rows=[("Activitate", subject_name), ("Înainte", str(old)), ("Acum", str(new))],
+        ),
+        _Section(
+            intro="An activity in your timetable has been moved.",
+            rows=[("Activity", subject_name), ("Before", str(old)), ("Now", str(new))],
+        ),
+    )
+
+
+def send_booking_cancelled_email(
+    to_email: str, title: str, where: Where, was_approved: bool
+) -> None:
+    """To the owner, confirming what they cancelled."""
+    ro_what = "rezervarea" if was_approved else "cererea de rezervare"
+    en_what = "booking" if was_approved else "booking request"
+    _send_change(
+        to_email,
+        "Anulare confirmată · Cancellation confirmed",
+        _Section(
+            intro=f"Ai anulat {ro_what}.",
+            rows=[("Titlu", title), ("Anulat", str(where))],
+        ),
+        _Section(
+            intro=f"You cancelled your {en_what}.",
+            rows=[("Title", title), ("Cancelled", str(where))],
+        ),
+    )
+
+
+def send_exam_cancelled_email(to_email: str, subject_name: str, where: Where) -> None:
+    """To a student of a group whose exam was cancelled."""
+    _send_change(
+        to_email,
+        "Examen anulat · Exam cancelled",
+        _Section(
+            intro="Un examen din orarul tău a fost anulat.",
+            rows=[("Examen", subject_name), ("Era programat", str(where))],
+        ),
+        _Section(
+            intro="An exam in your timetable has been cancelled.",
+            rows=[("Exam", subject_name), ("Was scheduled", str(where))],
+        ),
+    )

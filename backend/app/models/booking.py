@@ -2,11 +2,14 @@ import uuid
 from datetime import date, datetime, time
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
     Enum,
     ForeignKey,
+    Integer,
+    SmallInteger,
     String,
     Text,
     Time,
@@ -16,7 +19,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
-from app.models.enums import BookingStatus
+from app.models.enums import BookingStatus, BookingSystemReason, Priority
 
 
 class Booking(Base):
@@ -30,6 +33,9 @@ class Booking(Base):
             "decision_message IS NULL OR char_length(decision_message) <= 100",
             name="ck_booking_decision_message_length",
         ),
+        # A booking is a faculty event, a student organization's or a student's (D-035).
+        CheckConstraint("priority BETWEEN 1 AND 3", name="ck_booking_priority"),
+        CheckConstraint("required_seats > 0", name="ck_booking_required_seats"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -55,6 +61,13 @@ class Booking(Base):
         server_default=BookingStatus.PENDING.value,
         index=True,
     )
+    # Taken from the owner's role when the booking is made (booking_priority, D-035).
+    priority: Mapped[int] = mapped_column(
+        SmallInteger, default=Priority.STUDENT, server_default=text("1")
+    )
+    # What a replacement room needs (D-036). NULL = what the current room has.
+    required_seats: Mapped[int | None] = mapped_column(Integer)
+    needs_projector: Mapped[bool | None] = mapped_column(Boolean)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     # The admin's decision (issue #23): who decided, when, and an optional message to the requester.
     decided_by_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -62,3 +75,11 @@ class Booking(Base):
     )
     decided_at: Mapped[datetime | None] = mapped_column(DateTime)
     decision_message: Mapped[str | None] = mapped_column(Text)
+    # Set when the system changed the booking (a priority bump), instead of a message.
+    system_reason: Mapped[BookingSystemReason | None] = mapped_column(
+        Enum(
+            BookingSystemReason,
+            name="booking_system_reason",
+            values_callable=lambda enum_cls: [member.value for member in enum_cls],
+        )
+    )

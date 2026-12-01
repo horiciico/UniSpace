@@ -466,13 +466,13 @@ def test_a_busy_room_is_409_with_the_reason(db, world, client_signed_in) -> None
     assert "room" in response.json()["detail"].lower()
 
 
-def test_a_busy_professor_is_409(db, world, client_signed_in) -> None:
+def test_a_class_may_move_beside_the_professors_own_class(db, world, client_signed_in) -> None:
+    # D-037, rule 2 (approved 2026-12-01): their own classes do not block their class move.
     world["weekly"]("Own class", M1, day=2, professor=world["ulbs_id"], room=world["room_b"])
 
     response = move(client_signed_in, world["algebra"], move_body(world["room_b"]))
 
-    assert response.status_code == 409
-    assert "Professor busy" in response.json()["detail"]
+    assert response.status_code == 200, response.text
 
 
 def test_a_busy_group_is_409_and_names_the_group(db, world, client_signed_in) -> None:

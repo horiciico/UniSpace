@@ -13,7 +13,6 @@
 - D-004 · The local stack runs in Docker Compose
 - D-005 · Configuration comes from the environment; .env is never committed
 - D-006 · Primary keys are UUIDs; enums are native PostgreSQL enums
-- D-007 · Booking priority scale is 1 to 5
 - D-008 · day_of_week is an integer 1 to 7, Monday = 1
 - D-009 · Login is a signed HttpOnly session cookie, 8 hours · _proposed_
 - D-010 · Pages are gated by nginx, not by JavaScript · _proposed_
@@ -38,6 +37,9 @@
 - D-032 · An import never deletes, keeps a different class apart, and holds back large losses
 - D-033 · Overlaps are listed for an admin to accept, never changed
 - D-034 · An imported class is named by its subject
+- D-035 · Five priority levels; a booking stores the level of its owner's role
+- D-036 · Room requirements are stored on bookings and activities; what a replacement room needs
+- D-037 · The bump is planned as an all-or-nothing dry run, in a fixed search order
 
 ---
 
@@ -101,16 +103,6 @@
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-26
 
-## D-007 · Booking priority scale is 1 to 5
-- **Status:** approved
-- **Date:** 2026-11-12
-- **Rule:** Priority is an integer 1-5; a higher number wins a bump: 5 COURSE, 4 EXAM, 3 OFFICIAL_FACULTY, 2 STUDENT_ORG, 1 STUDENT. Enforced by a CHECK on `activity.priority`; the names live in `Priority` (`backend/app/models/enums.py`).
-- **Why:** The user confirmed the chain course > exam > official faculty activity > student organization > student.
-- **Rejected:** the schema brief's four levels with EXAM above COURSE
-- **Evidence:** backend/app/models/enums.py:Priority, backend/app/models/activity.py
-- **Source:** user · confidence high
-- **Confirmed:** 2026-11-12
-
 ## D-008 · day_of_week is an integer 1 to 7, Monday = 1
 - **Status:** approved
 - **Date:** 2026-11-12
@@ -147,7 +139,7 @@
 - **Rejected:** a translation library (a dependency with no need yet); JSON fetched at run time; a reload on switch
 - **Evidence:** frontend/i18n/i18n.js, frontend/i18n/ro.js, frontend/i18n/en.js, frontend/components/app.js, frontend/components/header.js, backend/tests/test_i18n.py
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-26
+- **Confirmed:** 2026-12-01
 
 ## D-012 · Records from the backend are shown as they arrive, not translated in the frontend
 - **Status:** approved
@@ -157,7 +149,7 @@
 - **Rejected:** translating course and room names in the frontend
 - **Evidence:** frontend/pages/student/timetable.html, frontend/js/pages/timetable.js, frontend/pages/student/rooms/index.html
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-26
+- **Confirmed:** 2026-12-01
 
 ## D-014 · Parity is by week number: 0 ALL, 1 ODD, 2 EVEN
 - **Status:** approved
@@ -263,7 +255,7 @@
 - **Rejected:** only students and student organizations can book (the earlier default, replaced by the user's decision)
 - **Evidence:** backend/app/routers/bookings.py (create_booking), backend/tests/test_bookings_api.py
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-24
+- **Confirmed:** 2026-12-01
 
 ## D-024 · Admin-managed room fields are never written by the classroom ETL
 - **Status:** approved
@@ -291,7 +283,7 @@
 - **Rule:** A PROFESSOR linked to a `professors` row (LOWER(users.email) = LOWER(professors.email)) may move one occurrence of an activity they teach:
   1. The move takes effect at once (no admin approval). It is an `activity_exceptions` row for that occurrence (D-016).
   2. Only one occurrence (one date) moves. Permanent, semester-wide changes stay out of scope (D-016: an admin request).
-  3. There is no cancel action. A moved occurrence is the new source of truth; moving it again uses the same flow on the moved occurrence.
+  3. There is no cancel action for a class (a professor can cancel an exam, D-037; amended 2026-12-01). A moved occurrence is the new source of truth; moving it again uses the same flow on the moved occurrence.
   4. A move is allowed only to a slot where every target group and the professor are free, and where a bookable classroom is free (the availability rules of C-009).
   5. The vacated occurrence is freed at once: its classroom and time become bookable and free in the availability and free-room checks across the app (Q-017).
   6. A PROFESSOR user with no matching `professors` row has no activities and cannot move any; the app shows an empty state.
@@ -299,7 +291,7 @@
 - **Rejected:** a cancel action (a move replaces it); a permanent change from the professor's own screen (admin request, D-016); a move that needs admin approval.
 - **Evidence:** backend/app/professors.py (get_professor_for_user), backend/app/routers/professors.py, backend/app/availability.py, backend/app/planning.py (occurrences), backend/tests/test_professor_timetable.py, backend/tests/test_professor_availability.py. Rules 1 to 6 are enforced by the move endpoint (C-009, backend/app/moves.py, backend/tests/test_professor_move.py). The frontend Move Activity modal is not built yet.
 - **Source:** user (business rules 1 to 6, pasted spec "Business Rules (Approved)", 2026-11-26) · confidence high
-- **Confirmed:** 2026-11-26
+- **Amended 2026-12-01, approved by the user:** rule 4 no longer holds as written. D-037 applies: lower levels can be moved out of the room, and a professor's own classes do not block their class move.
 
 ## D-028 · Each faculty has its own academic calendar, with all-faculties periods as the default
 - **Status:** approved
@@ -324,7 +316,8 @@
 - **Evidence:** backend/app/moves.py, backend/app/availability.py, backend/app/academic_calendar.py, backend/app/routers/admin_bookings.py, backend/tests/test_calendar_checks.py
 - **Change 2026-11-30:** an exam can no longer be moved out of the session (review of PR #39; the user chose "only within a session").
 - **Source:** user (2026-11-27, 2026-11-30) · confidence high
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
+
 ## D-030 · Exams are scheduled in half hours, only in the groups' exam session
 - **Status:** approved
 - **Date:** 2026-11-27
@@ -333,7 +326,7 @@
 - **Rejected:** an end time of 21:30; whole-hour room bookings beside half-hour exams; requiring the room's faculty to be in a session too.
 - **Evidence:** backend/app/planning.py (session_window), backend/app/exams.py, backend/app/academic_calendar.py (all_in_exam_session), backend/tests/test_professor_exams.py, backend/tests/test_bookings_academic_periods.py
 - **Source:** user (2026-11-26, 2026-11-27) · confidence high
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-01
 
 ## D-032 · An import never deletes, keeps a different class apart, and holds back large losses
 - **Status:** approved
@@ -364,3 +357,40 @@
 - **Evidence:** etl/schedule/loader.py (activity_values), etl/schedule/tests/test_loader.py
 - **Source:** user (2026-11-30) · confidence high
 - **Confirmed:** 2026-11-30
+
+## D-035 · Five priority levels; a booking stores the level of its owner's role
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** Priority is an integer 1-5; a higher number wins a bump: 5 COURSE (every didactic activity: course, lab, seminar), 4 EXAM, 3 FACULTY_EVENT, 2 STUDENT_ORG, 1 STUDENT. The names live in `Priority` (`backend/app/models/enums.py`); `activities.priority` is checked 1-5. A booking stores its priority when it is made (`booking_priority`, checked 1-3): ADMIN → FACULTY_EVENT, STUDENT_ORG → STUDENT_ORG, STUDENT and PROFESSOR → STUDENT. A later role change does not change it.
+- **Why:** The user's business rules and answers of 2026-12-01 for the priority bump system. Supersedes D-007.
+- **Rejected:** working the priority out from the owner's current role each time; keeping the name OFFICIAL_FACULTY.
+- **Evidence:** backend/app/models/enums.py, backend/app/models/booking.py, backend/app/routers/bookings.py, backend/alembic/versions/20261201_a2f7c9e4b1d8_bump_priority_requirements.py, backend/tests/test_priority.py
+- **Source:** user (2026-12-01) · confidence high
+- **Confirmed:** 2026-12-01
+
+## D-036 · Room requirements are stored on bookings and activities; what a replacement room needs
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** `bookings` and `activities` hold nullable `required_seats` (above 0) and `needs_projector`. NULL means the values of the current room. A replacement room must be bookable, have a known capacity of at least the required seats, and have a known projector when one is required.
+- **Why:** The replacement search of the priority bump system needs recorded requirements (user, 2026-12-01). Stored on activities too, so a move into a larger room does not raise what is required later.
+- **Rejected:** columns on bookings only.
+- **Evidence:** backend/app/room_eligibility.py, backend/app/models/activity.py, backend/app/models/booking.py, backend/tests/test_room_eligibility.py. Nothing writes the columns or applies the current-room fallback yet.
+- **Source:** user (2026-12-01) · confidence high
+- **Confirmed:** 2026-12-01
+
+## D-037 · The bump is planned as an all-or-nothing dry run, in a fixed search order
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** A higher level (D-035) can take a slot from a strictly lower one. The whole chain is planned first without writing, and is committed only if it resolves.
+  1. **Who triggers:** a professor moving a didactic activity or an exam, or scheduling an exam, an admin booking a faculty event, a student organization booking when an admin approves it (the admin sees the full plan; the organization may send the pending request over lower levels once it confirms). Student bookings never bump; a professor's own room request is a student booking.
+  2. **Target room:** an occupant of equal or higher level blocks; so does a lower one starting in less than 2 hours. A professor moving a class may sit beside their own classes, also in the same room, if the groups are free. The new activity's groups or professor being busy elsewhere blocks.
+  3. **Each bumped item, whole:** same time: free room of its faculty, lower-level room of its faculty, free room elsewhere, lower-level room elsewhere. Else the nearest free slot on the same day or the next, earlier or later, at least 2 hours from now (ties: original room, same faculty, smallest room). The same time wins even when it costs a student booking its slot. Rooms as in D-036; ties in a tier go to the smallest. Campus rooms count as their own faculty.
+  4. **Calendar:** never onto a holiday; modules in teaching weeks and half hours in an exam session; an exam stays in its groups' session with groups and professor free, keeps its times in a same-time move, and is never moved onto a weekend (it may change room on one). Only bookings are moved onto a weekend.
+  5. **No replacement:** a student booking is cancelled; anything else blocks the whole plan.
+  6. **Pending bookings** never block and are not shown to the initiator; those overlapping the new activity or a replacement are rejected with an automatic reason on commit, also when nothing has to move.
+  7. **After commit:** moved items are approved at once, with no deadline to answer. Owners can cancel any future booking of theirs; a professor can move a moved exam again, and can cancel any future exam that is theirs. A commit that moves or cancels something sends back the preview's `plan_token`; if the plan changed since the preview, nothing is committed and the new plan is shown.
+  8. **Emails:** the owner of a bumped, cancelled or rejected booking; the professor of a bumped exam; the owner who cancels their own booking or request; and, for every move or cancellation of a class or exam, each student whose study formation is one of its groups.
+- **Why:** The user's business rules and answers of 2026-12-01.
+- **Rejected:** a deadline to accept a replacement (the course brief mentions one); committing part of a chain; preferring a later free slot over a same-time room that cancels a student.
+- **Evidence:** backend/app/bump_engine.py, backend/app/bump_snapshot.py, backend/tests/test_bump_engine.py, backend/tests/test_bump_snapshot.py. Rules 2 to 6 are in the dry run; `backend/app/bump_commit.py` commits a plan and `backend/app/bump_api.py` connects it to the four endpoints (backend/tests/test_bump_api.py). Rule 8 is in `backend/app/bump_emails.py` (emails for a cancelled class or exam wait for that action). The preview and confirmation screens are `frontend/js/bump-preview.js` with the move and exam dialogs, the booking form and the admin's pending requests (frontend/tests/unit/bump-preview.test.js). Owner cancellation and exam cancellation are in the API and on the Bookings and timetable screens (backend/tests/test_cancellations.py, frontend/tests/unit/cancel-screens.test.js).
+- **Source:** user (2026-12-01) · confidence high

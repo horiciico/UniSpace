@@ -4,6 +4,9 @@ Built on planning.occurrences, so parity, one-offs, exceptions, cancellations an
 same way as on the timetable. Approved bookings block a room; pending ones do not (D-023). Only
 bookable rooms are listed, as in the free-room search.
 
+A room whose every occupant ranks below the activity being placed is listed apart, as one a bump
+could take (D-037). A class move is not blocked by the professor's own classes.
+
 Reusable by PR 2 (Schedule Exam): it takes any list of groups and a day.
 """
 
@@ -21,13 +24,22 @@ from app.academic_calendar import (
     get_period_type_for_date,
     teaching_faculty_ids,
 )
-from app.models import AcademicPeriodType, Activity, ActivityGroup, Classroom, Faculty
+from app.models import (
+    AcademicPeriodType,
+    Activity,
+    ActivityGroup,
+    Booking,
+    BookingStatus,
+    Classroom,
+    Faculty,
+    Priority,
+)
 from app.planning import MODULES, hhmm, occurrences
+from app.refusals import Reason
 from app.routers.bookings import approved_busy
 
 Busy = tuple[str, time, time]  # (what is on, start, end)
-BLOCKED = {AcademicPeriodType.HOLIDAY: "Holiday.", AcademicPeriodType.EXAM_SESSION: "Exam session."}
-NOT_A_SESSION = "Not an exam session."
+BLOCKED = {AcademicPeriodType.HOLIDAY: "holiday", AcademicPeriodType.EXAM_SESSION: "examSession"}
 
 
 def _overlaps(start: time, end: time, other_start: time, other_end: time) -> bool:
@@ -58,9 +70,15 @@ def _day_state(
     professor_id: uuid.UUID,
     groups: list[tuple[uuid.UUID, str]],
     exclude_activity_id: uuid.UUID | None,
+    moved: Activity | None,
 ):
     """What is busy on the day: the professor, each group, each room; and the bookable rooms."""
-    professor_busy = _busy_of(db, day, exclude_activity_id, Activity.professor_id == professor_id)
+    # A class may be moved beside the professor's own classes (D-037, rule 2).
+    beside = moved is not None and moved.priority == Priority.COURSE
+    own = [Activity.professor_id == professor_id]
+    if beside:
+        own.append(Activity.priority != Priority.COURSE)
+    professor_busy = _busy_of(db, day, exclude_activity_id, *own)
     group_busy: list[tuple[str, list[Busy]]] = []
     for group_id, group_name in groups:
         in_group = Activity.id.in_(
@@ -68,14 +86,24 @@ def _day_state(
         )
         group_busy.append((group_name, _busy_of(db, day, exclude_activity_id, in_group)))
 
-    room_busy: dict[uuid.UUID, list[tuple[time, time]]] = defaultdict(list)
+    # Per room: (start, end, priority) of everything in it.
+    room_busy: dict[uuid.UUID, list[tuple[time, time, int]]] = defaultdict(list)
     for o in occurrences(db, day, day):
-        if exclude_activity_id is not None and o.activity.id == exclude_activity_id:
+        activity = o.activity
+        if exclude_activity_id is not None and activity.id == exclude_activity_id:
+            continue
+        own_course = activity.professor_id == professor_id and activity.priority == Priority.COURSE
+        if beside and own_course:
             continue
         assert o.start_time is not None and o.end_time is not None
-        room_busy[o.activity.classroom_id].append((o.start_time, o.end_time))
-    for room_id, start, end in approved_busy(db, day):
-        room_busy[room_id].append((start, end))
+        room_busy[activity.classroom_id].append((o.start_time, o.end_time, activity.priority))
+    bookings = select(Booking).where(
+        Booking.specific_date == day, Booking.status == BookingStatus.APPROVED
+    )
+    for booking in db.scalars(bookings).all():
+        room_busy[booking.classroom_id].append(
+            (booking.start_time, booking.end_time, booking.priority)
+        )
 
     # Each room with the name of the faculty that owns it (None for a campus room).
     rooms = db.execute(
@@ -87,34 +115,50 @@ def _day_state(
     return professor_busy, group_busy, room_busy, rooms
 
 
-def _reason(start: time, end: time, professor_busy, group_busy) -> str | None:
-    """Why the professor or a group cannot use start-end, or None. Names what is on."""
-    reasons: list[str] = []
+def _reason(start: time, end: time, professor_busy, group_busy) -> list[Reason]:
+    """Why the professor or a group cannot use start-end; [] when they can. Names what is on."""
+    reasons: list[Reason] = []
     clash = _first_clash(professor_busy, start, end)
     if clash is not None:
-        reasons.append(f"Professor busy: {clash[0]} {hhmm(clash[1])}-{hhmm(clash[2])}.")
+        reasons.append(
+            Reason("professorBusy", name=clash[0], start=hhmm(clash[1]), end=hhmm(clash[2]))
+        )
     for group_name, busy in group_busy:
         clash = _first_clash(busy, start, end)
         if clash is not None:
-            reasons.append(f"Group {group_name} busy: {clash[0]}.")
-    return " ".join(reasons) if reasons else None
+            reasons.append(Reason("groupBusy", group=group_name, name=clash[0]))
+    return reasons
 
 
-def _free_rooms(rooms, room_busy, start: time, end: time) -> list[dict]:
-    """The bookable rooms with no occurrence or approved booking that overlaps start-end."""
-    return [
-        {
-            "id": str(room.id),
-            "name": room.name,
-            "capacity": room.capacity,
-            "has_projector": room.has_projector,
-            "is_field_verified": room.is_field_verified,
-            "faculty_id": str(room.faculty_id) if room.faculty_id else None,
-            "faculty_name": faculty_name,
-        }
-        for room, faculty_name in rooms
-        if not any(_overlaps(start, end, s, e) for s, e in room_busy.get(room.id, []))
-    ]
+def _why(reasons: list[Reason]) -> dict:
+    return {
+        "available": not reasons,
+        "conflict_reason": " ".join(reasons) or None,
+        "conflict_reasons": [reason.as_dict() for reason in reasons],
+    }
+
+
+def _rooms_at(rooms, room_busy, start: time, end: time, level: int | None) -> dict:
+    """The bookable rooms free in start-end, and those a placement of `level` could take: every
+    occurrence and approved booking that overlaps ranks below it."""
+    free: list[dict] = []
+    bumpable: list[dict] = []
+    for room, faculty_name in rooms:
+        there = [p for s, e, p in room_busy.get(room.id, []) if _overlaps(start, end, s, e)]
+        if there and (level is None or max(there) >= level):
+            continue
+        (bumpable if there else free).append(
+            {
+                "id": str(room.id),
+                "name": room.name,
+                "capacity": room.capacity,
+                "has_projector": room.has_projector,
+                "is_field_verified": room.is_field_verified,
+                "faculty_id": str(room.faculty_id) if room.faculty_id else None,
+                "faculty_name": faculty_name,
+            }
+        )
+    return {"free_classrooms": free, "bumpable_classrooms": bumpable}
 
 
 def day_availability(
@@ -134,8 +178,9 @@ def day_availability(
     )
     outside = moved is not None and exam_outside_session(db, day, moved)
     professor_busy, group_busy, room_busy, rooms = _day_state(
-        db, day, professor_id, groups, exclude_activity_id
+        db, day, professor_id, groups, exclude_activity_id, moved
     )
+    level = moved.priority if moved else None
     closed = {
         faculty_id
         for faculty_id in {room.faculty_id for room, _ in rooms}
@@ -146,16 +191,15 @@ def day_availability(
     for start, end in MODULES:
         reason = _reason(start, end, professor_busy, group_busy)
         if blocked:
-            reason = " ".join(filter(None, [BLOCKED[blocked], reason]))
+            reason.insert(0, Reason(BLOCKED[blocked]))
         elif outside:
-            reason = " ".join(filter(None, [NOT_A_SESSION, reason]))
+            reason.insert(0, Reason("notExamSession"))
         modules.append(
             {
                 "start_time": hhmm(start),
                 "end_time": hhmm(end),
-                "available": reason is None,
-                "conflict_reason": reason,
-                "free_classrooms": _free_rooms(rooms, room_busy, start, end),
+                **_why(reason),
+                **_rooms_at(rooms, room_busy, start, end, level),
             }
         )
     return modules
@@ -174,9 +218,11 @@ def interval_availability(
     a module entry. Overlap decides: a class that starts inside the interval takes it.
     `exam_session` says whether every group's faculty is in an exam session that day; rooms of a
     faculty on holiday are left out (D-030)."""
+    moved = db.get(Activity, exclude_activity_id) if exclude_activity_id else None
     professor_busy, group_busy, room_busy, rooms = _day_state(
-        db, day, professor_id, groups, exclude_activity_id
+        db, day, professor_id, groups, exclude_activity_id, moved
     )
+    level = moved.priority if moved else Priority.EXAM  # the caller is the exam dialog
     on_holiday = {
         faculty_id
         for faculty_id in {room.faculty_id for room, _ in rooms}
@@ -187,9 +233,8 @@ def interval_availability(
     return {
         "start_time": hhmm(start),
         "end_time": hhmm(end),
-        "available": reason is None,
-        "conflict_reason": reason,
-        "free_classrooms": _free_rooms(rooms, room_busy, start, end),
+        **_why(reason),
+        **_rooms_at(rooms, room_busy, start, end, level),
         "exam_session": all_in_exam_session(db, day, [group_id for group_id, _ in groups]),
     }
 

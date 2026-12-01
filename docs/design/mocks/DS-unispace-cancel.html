@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ro">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MOCK · DS-unispace-cancel · confirmed</title>
+    <!-- Mock only. Real places: "Your requests" on bookings.html and the activity details dialog
+         of "Orarul meu" on timetable.html. Existing components only; no new styles. -->
+    <link rel="stylesheet" href="../../../frontend/styles/tokens.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/base.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/buttons.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/cards.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/pills.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/notice.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/tables-and-lists.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/timetable.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/utilities.css" />
+    <style>
+      /* Mock scaffolding only. */
+      .mock-bar { padding: var(--space-3) var(--space-4); background: var(--color-warning-bg); color: var(--color-warning-text); }
+      .mock-frame { max-width: 34rem; margin: var(--space-4) auto; }
+      .mock-note { max-width: 34rem; margin: var(--space-6) auto 0; color: var(--color-muted); font-size: var(--text-sm); }
+      table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+      th, td { text-align: left; vertical-align: top; padding: var(--space-2); border-bottom: 1px solid var(--color-border); }
+      dialog { position: static; display: block; margin: 0 auto; }
+    </style>
+  </head>
+  <body>
+    <div class="mock-bar"><strong>Mock, confirmed 2026-12-01.</strong> Built on bookings.html and timetable.html.</div>
+
+    <p class="mock-note">1 · "Your requests": an approved booking that has not started now has a Cancel button, like a pending one.</p>
+    <section class="card mock-frame">
+      <h2>Cererile tale</h2>
+      <ul class="list booking-list">
+        <li>
+          <span><strong>Seară de jocuri</strong><br /><span class="muted booking-meta">C1 · Inginerie · lun., 18 ian. · 09:40–11:10</span></span>
+          <span class="btn-group"><span class="pill pill--free">Aprobată</span><button class="btn btn-small" type="button">Anulează</button></span>
+        </li>
+      </ul>
+      <p class="muted mt-3">Poți anula cererile în așteptare și rezervările aprobate care nu au început.</p>
+    </section>
+
+    <p class="mock-note">2 · Pressing Cancel on an approved booking asks first, in the same row. A pending request is still cancelled at once, as today.</p>
+    <section class="card mock-frame">
+      <ul class="list booking-list">
+        <li>
+          <span><strong>Seară de proiecte a organizației studențești cu un titlu foarte lung</strong><br /><span class="muted booking-meta">Amfiteatrul A2 · Campus · lun., 18 ian. · 09:40–11:10</span><br />
+            <span role="alert">Anulezi această rezervare? Nu poate fi refăcută.</span>
+          </span>
+          <span class="btn-group"><button class="btn btn-small" type="button">Păstrează</button><button class="btn btn-small btn-primary" type="button">Anulează rezervarea</button></span>
+        </li>
+      </ul>
+    </section>
+
+    <p class="mock-note">3 · "Orarul meu": the details of the professor's exam that has not started get a second button. Classes do not.</p>
+    <dialog class="tt-dialog" open>
+      <h2>Rețele de calculatoare</h2>
+      <p><span class="pill pill--info">Examen</span></p>
+      <dl>
+        <dt>Data</dt><dd>lun., 18 ian.</dd>
+        <dt>Ora</dt><dd>09:00–11:00</dd>
+        <dt>Sală</dt><dd>C1</dd>
+        <dt>Grupe</dt><dd>332CA</dd>
+      </dl>
+      <div class="card__actions">
+        <button class="btn btn-small" type="button">Închide</button>
+        <button class="btn btn-small" type="button">Anulează examenul</button>
+      </div>
+    </dialog>
+
+    <p class="mock-note">4 · It asks first, in the same dialog. While it is sent, both buttons are disabled.</p>
+    <dialog class="tt-dialog" open>
+      <h2>Rețele de calculatoare</h2>
+      <p class="notice" role="alert">Anulezi acest examen? Studenții din grupe primesc un e-mail. Nu poate fi refăcut.</p>
+      <div class="card__actions">
+        <button class="btn btn-small" type="button">Păstrează</button>
+        <button class="btn btn-small btn-primary" type="button">Anulează examenul</button>
+      </div>
+    </dialog>
+
+    <p class="mock-note">5 · If it fails, the reason is shown and nothing changes. On success the dialog closes, a toast says so and the timetable reloads.</p>
+    <dialog class="tt-dialog" open>
+      <h2>Rețele de calculatoare</h2>
+      <p class="notice notice--error" role="alert">Examenul nu a fost anulat. Doar un examen care nu a început poate fi anulat.</p>
+      <div class="card__actions">
+        <button class="btn btn-small" type="button">Închide</button>
+      </div>
+    </dialog>
+
+    <div class="mock-frame">
+      <h2>Texts</h2>
+      <table>
+        <tr><th>Română</th><th>English</th></tr>
+        <tr><td>Poți anula cererile în așteptare și rezervările aprobate care nu au început.</td><td>You can cancel pending requests and approved bookings that have not started.</td></tr>
+        <tr><td>Anulezi această rezervare? Nu poate fi refăcută.</td><td>Cancel this booking? This cannot be undone.</td></tr>
+        <tr><td>Păstrează</td><td>Keep it</td></tr>
+        <tr><td>Anulează rezervarea</td><td>Cancel the booking</td></tr>
+        <tr><td>Rezervarea a fost anulată.</td><td>The booking was cancelled.</td></tr>
+        <tr><td>Rezervarea nu mai poate fi anulată.</td><td>This booking can no longer be cancelled.</td></tr>
+        <tr><td>Anulează examenul</td><td>Cancel the exam</td></tr>
+        <tr><td>Anulezi acest examen? Studenții din grupe primesc un e-mail. Nu poate fi refăcut.</td><td>Cancel this exam? The students of its groups get an email. This cannot be undone.</td></tr>
+        <tr><td>Examenul a fost anulat.</td><td>The exam was cancelled.</td></tr>
+        <tr><td>Examenul nu a fost anulat.</td><td>The exam was not cancelled.</td></tr>
+      </table>
+    </div>
+  </body>
+</html>

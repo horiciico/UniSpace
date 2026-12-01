@@ -11,6 +11,7 @@
 - D-013 · Sign-in is Google only; the app stores no passwords · _superseded-by D-021_
 - D-027 · The academic calendar (`academic_periods`) decides the time grid and whether weekly courses run · _superseded-by D-028_
 - D-031 · An import updates and never deletes; an admin starts it from the panel · _superseded-by D-032_
+- D-007 · Booking priority scale is 1 to 5 · _superseded-by D-035_
 
 ---
 
@@ -45,3 +46,12 @@
 - **Rejected:** deleting vanished rows; leaving them visible (a rescheduled class would show twice); resolving clashes automatically.
 - **Evidence:** etl/schedule/loader.py (cancel_stale), backend/app/data_import.py, backend/tests/test_data_import.py, etl/schedule/tests/test_loader_db.py
 - **Source:** user (2026-11-27) · confidence high
+
+## D-007 · Booking priority scale is 1 to 5
+- **Status:** superseded-by D-035
+- **Date:** 2026-11-12
+- **Rule:** Priority is an integer 1-5; a higher number wins a bump: 5 COURSE, 4 EXAM, 3 OFFICIAL_FACULTY, 2 STUDENT_ORG, 1 STUDENT. Enforced by a CHECK on `activity.priority`; the names live in `Priority` (`backend/app/models/enums.py`).
+- **Why:** The user confirmed the chain course > exam > official faculty activity > student organization > student.
+- **Rejected:** the schema brief's four levels with EXAM above COURSE
+- **Evidence:** backend/app/models/enums.py:Priority, backend/app/models/activity.py
+- **Source:** user · confidence high

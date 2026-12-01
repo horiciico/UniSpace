@@ -3,6 +3,8 @@
  * their role, the request and the room and time. Accept books the room; Reject opens a box for an
  * optional message the requester will see. The backend decides: it refuses a clash (409) and a request
  * already decided (409). Names and times from the backend are shown as they arrive (D-012).
+ * When approving would move or cancel something, the 409 carries the plan: it opens under the
+ * request and is confirmed with the plan's token (D-037).
  */
 (() => {
   var t = window.UniSpaceI18n.t;
@@ -14,7 +16,13 @@
   var emptyCard = document.getElementById("bk-admin-empty");
 
   var MESSAGE_LIMIT = 100;
-  var state = { requests: [], statusKey: "", statusError: false, busy: false };
+  var state = {
+    requests: [],
+    statusKey: "",
+    statusError: false,
+    busy: false,
+    bump: null, // { id, plan, changed }: the open preview
+  };
 
   function locale() {
     return window.UniSpaceI18n.current() === "ro" ? "ro-RO" : "en-GB";
@@ -71,6 +79,7 @@
   function requestRow(request) {
     var row = document.createElement("tr");
     row.className = "request";
+    row.dataset.id = request.id;
 
     var who = cell();
     var name = document.createElement("strong");
@@ -136,6 +145,7 @@
   // The box under a request that is being rejected: an optional message, then the decision.
   function openReject(request, row) {
     closeRejects();
+    closeBump();
     var panel = document.createElement("tr");
     panel.className = "decide";
     var td = document.createElement("td");
@@ -184,10 +194,45 @@
     for (let i = 0; i < panels.length; i++) queue.removeChild(panels[i]);
   }
 
+  function removeBumpRow() {
+    queue.querySelector("tr.bump-row")?.remove();
+  }
+
+  function closeBump() {
+    state.bump = null;
+    removeBumpRow();
+  }
+
+  // The preview in a row under its request, like the reject box.
+  function openBump(row, request) {
+    closeRejects();
+    removeBumpRow();
+    var panel = document.createElement("tr");
+    panel.className = "bump-row";
+    var td = document.createElement("td");
+    td.colSpan = 4;
+    panel.appendChild(td);
+    row.parentNode.insertBefore(panel, row.nextSibling);
+    window.UniSpaceBumpPreview.create(td).show(state.bump.plan, {
+      mode: "approve",
+      changed: state.bump.changed,
+      onConfirm: (token) => {
+        decide(request, {
+          decision: "approve",
+          allow_bump: true,
+          plan_token: token,
+        });
+      },
+      onBack: closeBump,
+    });
+  }
+
   function draw() {
     queue.textContent = "";
     state.requests.forEach((request) => {
-      queue.appendChild(requestRow(request));
+      var row = requestRow(request);
+      queue.appendChild(row);
+      if (state.bump && state.bump.id === request.id) openBump(row, request);
     });
     emptyCard.hidden = state.requests.length > 0;
   }
@@ -222,6 +267,7 @@
       .decideBooking(request.id, body)
       .then(() => {
         state.busy = false;
+        state.bump = null;
         state.requests = state.requests.filter(
           (item) => item.id !== request.id,
         );
@@ -230,6 +276,18 @@
       })
       .catch((error) => {
         state.busy = false;
+        var plan = error.status === 409 && error.body && error.body.plan;
+        if (plan) {
+          state.bump = {
+            id: request.id,
+            plan: plan,
+            changed: Boolean(body.plan_token),
+          };
+          draw();
+          setStatus("");
+          return;
+        }
+        closeBump();
         setStatus(errorKey(error.status), true);
       });
   }

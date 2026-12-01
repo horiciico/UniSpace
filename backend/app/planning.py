@@ -28,6 +28,7 @@ from app.models import (
     PlanningTimeUnit,
     Status,
 )
+from app.refusals import Reason
 
 LOCAL_TZ = ZoneInfo("Europe/Bucharest")
 
@@ -77,11 +78,9 @@ def booking_window(start: time | None, end: time | None) -> tuple[time, time]:
     if start is None:
         raise ValueError("start_time is needed with end_time")
     if end <= start:
-        raise ValueError("end_time must be after start_time")
+        raise ValueError(Reason("endBeforeStart"))
     if start not in MODULE_STARTS or end not in MODULE_ENDS:
-        raise ValueError(
-            "a booking starts at the start of a module and ends at the end of a module"
-        )
+        raise ValueError(Reason("notModules"))
     return start, end
 
 
@@ -93,14 +92,14 @@ def session_window(start: time, end: time) -> tuple[time, time]:
     """A booking or an exam in an exam session: starts and ends on :00 or :30, lasts at least one
     hour, between 08:00 and 22:00 (D-030). Raises ValueError otherwise."""
     if end <= start:
-        raise ValueError("end_time must be after start_time")
+        raise ValueError(Reason("endBeforeStart"))
     for value in (start, end):
         if value.minute % 30 or value.second or value.microsecond:
-            raise ValueError("in an exam session a time is on the hour or the half hour")
+            raise ValueError(Reason("halfHours"))
     if (end.hour * 60 + end.minute) - (start.hour * 60 + start.minute) < 60:
-        raise ValueError("in an exam session the shortest slot is one hour")
+        raise ValueError(Reason("oneHour"))
     if start < EXAM_DAY_START or end > EXAM_DAY_END:
-        raise ValueError("in an exam session a slot is between 08:00 and 22:00")
+        raise ValueError(Reason("sessionHours"))
     return start, end
 
 

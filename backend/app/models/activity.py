@@ -11,6 +11,7 @@ from sqlalchemy import (
     Enum,
     ForeignKey,
     Index,
+    Integer,
     SmallInteger,
     String,
     Time,
@@ -49,6 +50,7 @@ class Activity(Base):
         CheckConstraint("priority BETWEEN 1 AND 5", name="ck_activity_priority"),
         CheckConstraint("day_of_week BETWEEN 1 AND 7", name="ck_activity_day_of_week"),
         CheckConstraint("end_time > start_time", name="ck_activity_time_order"),
+        CheckConstraint("required_seats > 0", name="ck_activity_required_seats"),
         # CUSTOM parity needs a weeks list; left unusable until the customization flow exists.
         CheckConstraint("parity <> 'CUSTOM'", name="ck_activity_parity_custom_unusable"),
         # A one-off row (specific_date set) must fall on the weekday it claims (ISO, D-008).
@@ -124,6 +126,10 @@ class Activity(Base):
     # ULBS professorId, set when every entry merged into the row has the same professor.
     # No FK to professors: the two ETL steps are decoupled (professors without email are absent).
     professor_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, index=True)
+
+    # What a replacement room needs (D-036). NULL = what the current room has.
+    required_seats: Mapped[int | None] = mapped_column(Integer)
+    needs_projector: Mapped[bool | None] = mapped_column(Boolean)
 
     user: Mapped["User | None"] = relationship(back_populates="activities")  # noqa: F821
     group: Mapped["StudentGroup | None"] = relationship(back_populates="activities")  # noqa: F821

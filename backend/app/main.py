@@ -1,9 +1,12 @@
 import logging
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from starlette.middleware.sessions import SessionMiddleware
 
+from app.bump_api import PlanAnswer
 from app.config import COOKIE_SECURE, SESSION_MAX_AGE_SECONDS, SESSION_SECRET_KEY
+from app.refusals import Refused
 from app.routers import (
     academic_periods,
     admin_bookings,
@@ -36,6 +39,20 @@ app.add_middleware(
     same_site="lax",
     https_only=COOKIE_SECURE,
 )
+
+
+@app.exception_handler(PlanAnswer)
+def plan_answer(request: Request, answer: PlanAnswer) -> JSONResponse:
+    """A bump preview (200) or a write that needs confirming (409), see app/bump_api.py."""
+    return JSONResponse(status_code=answer.status, content=answer.body)
+
+
+@app.exception_handler(Refused)
+def refused(request: Request, error: Refused) -> JSONResponse:
+    """A refusal the move and exam dialogs translate, see app/refusals.py."""
+    body = {"detail": error.detail, "reasons": [error.reason.as_dict()]}
+    return JSONResponse(status_code=error.status_code, content=body)
+
 
 app.include_router(health.router)
 app.include_router(auth.router)

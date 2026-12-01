@@ -54,9 +54,11 @@
     return STATUSES[status] || { key: null, pill: "pill" };
   }
 
-  // Only a pending booking can be cancelled by its owner (C-005).
+  // An owner can cancel a pending request, or an approved booking that has not started (C-005).
   function canCancel(booking) {
-    return booking.status === "pending";
+    if (booking.status === "pending") return true;
+    var starts = new Date(booking.specific_date + "T" + booking.start_time);
+    return booking.status === "approved" && starts.getTime() > Date.now();
   }
 
   window.UniSpaceBookings = {

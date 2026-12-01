@@ -3,6 +3,8 @@
  * Subject, its groups (one or more), a date and half-hour times (08:00 to 22:00, at least one hour).
  * Every change asks the server (C-011) whether the date is in those groups' exam session, whether
  * the professor and the groups are free, and which rooms are free; only then can it be sent.
+ * A room taken only by lower priorities is listed apart; choosing it shows the bump preview, which
+ * is confirmed with the plan's token (D-037).
  *
  * UniSpaceExam.open(onDone) opens the dialog. Subjects, groups, rooms and the reasons from the
  * backend are shown as they arrive (D-012). Labels come from the i18n dictionaries.
@@ -23,6 +25,9 @@
   var subjects = [];
   var onDoneCallback = null;
   var checkRequest = 0;
+  var taken = []; // rooms a bump could take
+  var bumpView = null;
+  var previewRequest = 0;
 
   // Typed loosely: the dialog's controls are inputs, selects and buttons, read as they are used.
   /** @param {string} id @returns {any} */
@@ -128,6 +133,8 @@
   function clearRooms() {
     $("ex-room").textContent = "";
     $("ex-submit").disabled = true;
+    taken = [];
+    dropPreview();
   }
 
   function roomLabel(room) {
@@ -140,8 +147,14 @@
   function refusal(answer) {
     if (!answer.exam_session) return t("exam.notInSession");
     if (!answer.available)
-      return t("exam.busy", { reason: answer.conflict_reason });
-    if (!answer.free_classrooms.length) return t("exam.noRoom");
+      return t("exam.busy", {
+        reason: window.UniSpaceI18n.reasons(
+          answer.conflict_reasons,
+          answer.conflict_reason,
+        ),
+      });
+    var rooms = answer.free_classrooms.concat(answer.bumpable_classrooms || []);
+    if (!rooms.length) return t("exam.noRoom");
     return "";
   }
 
@@ -149,10 +162,100 @@
     var reason = refusal(answer);
     setStatus(reason || t("exam.free"));
     if (reason) return;
-    answer.free_classrooms.forEach((room) => {
-      $("ex-room").appendChild(option(room.id, roomLabel(room)));
-    });
+    taken = answer.bumpable_classrooms || [];
+    if (taken.length) {
+      if (answer.free_classrooms.length) {
+        $("ex-room").appendChild(
+          group("bump.freeRooms", answer.free_classrooms),
+        );
+      }
+      $("ex-room").appendChild(group("bump.takenRooms", taken));
+    } else {
+      answer.free_classrooms.forEach((room) => {
+        $("ex-room").appendChild(option(room.id, roomLabel(room)));
+      });
+    }
     $("ex-submit").disabled = false;
+    updateChoice();
+  }
+
+  function group(labelKey, rooms) {
+    var box = document.createElement("optgroup");
+    box.label = t(labelKey);
+    rooms.forEach((room) => {
+      box.appendChild(option(room.id, roomLabel(room)));
+    });
+    return box;
+  }
+
+  function isTaken(roomId) {
+    return taken.some((room) => room.id === roomId);
+  }
+
+  function dropPreview() {
+    previewRequest++;
+    bumpView?.clear();
+    $("ex-submit").hidden = false;
+    $("ex-taken-note").hidden = true;
+  }
+
+  function updateChoice() {
+    dropPreview();
+    if (!isTaken($("ex-room").value)) return;
+    $("ex-taken-note").hidden = false;
+    askPreview(false);
+  }
+
+  function payload() {
+    return {
+      subject_name: $("ex-subject").value,
+      group_ids: chosenGroups(),
+      exam_date: $("ex-date").value,
+      start_time: $("ex-start").value,
+      end_time: $("ex-end").value,
+      classroom_id: $("ex-room").value,
+    };
+  }
+
+  function view() {
+    bumpView ||= window.UniSpaceBumpPreview.create($("ex-bump"));
+    return bumpView;
+  }
+
+  function showPlan(plan, changed) {
+    $("ex-submit").hidden = true;
+    view().show(plan, {
+      mode: "exam",
+      changed: changed,
+      onConfirm: (token) => commit({ allow_bump: true, plan_token: token }),
+      onBack: () => {
+        $("ex-submit").hidden = false;
+      },
+    });
+  }
+
+  // `schedule` true: the user asked to save, so a plan with nothing to bump is simply carried out.
+  function askPreview(schedule) {
+    var request = ++previewRequest;
+    view().loading();
+    api
+      .scheduleExam(payload(), true)
+      .then((plan) => {
+        if (request !== previewRequest) return;
+        if (
+          !plan.resolvable ||
+          plan.moves.length ||
+          plan.cancellations.length
+        ) {
+          showPlan(plan, false);
+          return;
+        }
+        view().clear();
+        if (schedule) commit({});
+      })
+      .catch(() => {
+        if (request === previewRequest) view().failed();
+      });
   }
 
   function check() {
@@ -183,17 +286,15 @@
 
   function submit(event) {
     event.preventDefault();
-    if ($("ex-submit").disabled) return;
+    if ($("ex-submit").disabled || $("ex-submit").hidden) return;
+    if (isTaken($("ex-room").value)) askPreview(true);
+    else commit({});
+  }
+
+  function commit(extra) {
     $("ex-submit").disabled = true;
     api
-      .scheduleExam({
-        subject_name: $("ex-subject").value,
-        group_ids: chosenGroups(),
-        exam_date: $("ex-date").value,
-        start_time: $("ex-start").value,
-        end_time: $("ex-end").value,
-        classroom_id: $("ex-room").value,
-      })
+      .scheduleExam(Object.assign(payload(), extra))
       .then(() => {
         close();
         window.UniSpaceUI.toast(t("exam.done"));
@@ -201,8 +302,14 @@
       })
       .catch((error) => {
         $("ex-submit").disabled = false;
+        var plan = error.status === 409 && error.body && error.body.plan;
+        if (plan) return showPlan(plan, Boolean(extra.plan_token));
+        dropPreview();
         // The backend says why (a busy room, no exam session); it is shown as it arrives.
-        var detail = error.body && error.body.detail;
+        var detail = window.UniSpaceI18n.reasons(
+          error.body?.reasons,
+          error.body?.detail,
+        );
         showError(
           t("exam.failed") + (typeof detail === "string" ? " " + detail : ""),
         );
@@ -244,6 +351,7 @@
     check();
   });
   $("ex-end").addEventListener("change", check);
+  $("ex-room").addEventListener("change", updateChoice);
   $("ex-form").addEventListener("submit", submit);
   $("ex-cancel").addEventListener("click", close);
 

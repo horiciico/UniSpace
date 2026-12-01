@@ -170,7 +170,7 @@ describe("bookings page: the user's requests", () => {
   beforeEach(() => vi.resetModules());
   afterEach(tidy);
 
-  it("lists the requests with their status, and offers cancel only for a pending one", async () => {
+  it("lists the requests with their status, and offers cancel for a pending or a future approved one", async () => {
     await setup();
 
     expect(rows()).toHaveLength(4);
@@ -189,7 +189,8 @@ describe("bookings page: the user's requests", () => {
     expect(approved.querySelector(".booking-meta").textContent).toContain(
       "Aula · Campus",
     );
-    expect(approved.querySelector("button")).toBeNull();
+    expect(approved.querySelector("button").textContent).toBe("Cancel");
+    expect(cancelled.querySelector("button")).toBeNull();
     expect(cancelled.querySelector(".pill").textContent).toBe("Cancelled");
     expect(cancelled.querySelector(".pill").className).toBe("pill");
     expect(unknown.querySelector(".pill").textContent).toBe("mystery");
@@ -215,6 +216,34 @@ describe("bookings page: the user's requests", () => {
       "Note from the administrator: Sala e ocupata.",
     );
     expect(approved.querySelector(".decision-note")).toBeNull();
+  });
+
+  it("explains an automatic change only in the chosen language, and follows a switch", async () => {
+    await setup({
+      routes: {
+        "/api/bookings/my": () =>
+          response([
+            {
+              ...MINE[0],
+              status: "cancelled",
+              system_reason: "no_replacement",
+            },
+            { ...MINE[1], status: "rejected", system_reason: "room_taken" },
+          ]),
+      },
+    });
+    const notes = () =>
+      rows().map((row) => row.querySelector(".decision-note").textContent);
+
+    expect(notes()[0]).toMatch(/^This booking was cancelled automatically\./);
+    expect(notes()[1]).toMatch(/^This request was rejected automatically\./);
+    expect(notes().join(" ")).not.toContain("administrator");
+
+    window.UniSpaceI18n.setLanguage("ro");
+    await flush();
+    expect(notes()[0]).toMatch(/^Această rezervare a fost anulată automat\./);
+    expect(notes()[1]).toMatch(/^Această cerere a fost respinsă automat\./);
+    window.UniSpaceI18n.setLanguage("en");
   });
 
   it("labels the submit button by what happens: a request for a student, a booking for an admin", async () => {

@@ -6,6 +6,9 @@
  * fills the form in (see js/bookings.js for the link). Names and times from the backend are shown
  * as they arrive (D-012); the words around them come from the dictionaries.
  *
+ * When an admin's booking or an organization's request would move or cancel something, the 409
+ * carries the plan: it is shown, and confirmed with the plan's token (D-037).
+ *
  * The academic calendar of the room's faculty (D-028, C-010) shapes the time pickers by the date: modules on a
  * teaching day (also when no period covers it), half-hour steps from 08:00 to 22:00 (at least one
  * hour, D-030) in an exam session, and no booking on a holiday. The backend checks the same rules when the form is sent.
@@ -52,10 +55,13 @@
   var periodNote = document.getElementById("bk-period-note");
   var timeNote = document.getElementById("bk-time-note");
 
+  var bumpView = null;
   var prefill = bookings.readPrefill(window.location.search);
   var state = {
     user: null,
     mineKey: "",
+    mine: [],
+    confirm: null, // { id, sending }: the approved booking being cancelled
     mineError: false,
     formKey: "",
     formError: false,
@@ -279,6 +285,20 @@
       });
   }
 
+  // Why the system changed a booking, in the chosen language.
+  var SYSTEM_NOTES = {
+    no_replacement: "bookings.system.noReplacement",
+    room_taken: "bookings.system.roomTaken",
+  };
+
+  // The note under a request: the system's reason, or the administrator's message (issue #23).
+  function noteFor(booking) {
+    var key = SYSTEM_NOTES[booking.system_reason];
+    if (key) return t(key);
+    if (!booking.decision_message) return "";
+    return t("bookings.decisionNote", { message: booking.decision_message });
+  }
+
   // One request of the signed-in user, as a list row.
   function row(booking) {
     var item = document.createElement("li");
@@ -300,20 +320,23 @@
       "–" +
       booking.end_time;
     text.appendChild(meta);
-    // The administrator's message on a decided request (issue #23): shown only when there is one.
-    if (booking.decision_message) {
+    const explanation = noteFor(booking);
+    if (explanation) {
       text.appendChild(document.createElement("br"));
       const note = document.createElement("span");
       note.className = "muted decision-note";
-      note.textContent = t("bookings.decisionNote", {
-        message: booking.decision_message,
-      });
+      note.textContent = explanation;
       text.appendChild(note);
     }
     item.appendChild(text);
 
     var actions = document.createElement("span");
     actions.className = "btn-group";
+    if (state.confirm && state.confirm.id === booking.id) {
+      askToCancel(booking, text, actions);
+      item.appendChild(actions);
+      return item;
+    }
     var info = bookings.statusInfo(booking.status);
     var pill = document.createElement("span");
     pill.className = info.pill;
@@ -329,7 +352,14 @@
         t("bookings.cancelAria", { title: booking.title }),
       );
       cancel.addEventListener("click", () => {
-        cancelRequest(booking.id);
+        // A pending request is cancelled at once; an approved booking asks first.
+        if (booking.status !== "approved") {
+          cancelRequest(booking.id);
+          return;
+        }
+        state.confirm = { id: booking.id, sending: false };
+        setMineStatus("");
+        drawMine();
       });
       actions.appendChild(cancel);
     }
@@ -337,15 +367,78 @@
     return item;
   }
 
+  function actionButton(className, key, disabled, onClick) {
+    var node = document.createElement("button");
+    node.type = "button";
+    node.className = className;
+    node.textContent = t(key);
+    node.disabled = disabled;
+    node.addEventListener("click", onClick);
+    return node;
+  }
+
+  // The confirm step, in the booking's own row.
+  function askToCancel(booking, text, actions) {
+    var ask = document.createElement("span");
+    ask.setAttribute("role", "alert");
+    ask.textContent = t("bookings.confirmCancel");
+    text.appendChild(document.createElement("br"));
+    text.appendChild(ask);
+    var sending = state.confirm.sending;
+    actions.appendChild(
+      actionButton("btn btn-small", "bookings.keep", sending, () => {
+        state.confirm = null;
+        drawMine();
+      }),
+    );
+    actions.appendChild(
+      actionButton(
+        "btn btn-small btn-primary",
+        "bookings.cancelBooking",
+        sending,
+        () => {
+          cancelApproved(booking.id);
+        },
+      ),
+    );
+  }
+
+  function cancelApproved(id) {
+    state.confirm.sending = true;
+    drawMine();
+    api
+      .cancelBooking(id)
+      .then(() => {
+        state.confirm = null;
+        window.UniSpaceUI.toast(t("bookings.cancelledBooking"));
+        return loadMine();
+      })
+      .catch((error) => {
+        state.confirm = null;
+        drawMine();
+        setMineStatus(
+          error.status === 409
+            ? "bookings.errorCancelBooking"
+            : "bookings.errorGeneric",
+          true,
+        );
+      });
+  }
+
+  function drawMine() {
+    list.textContent = "";
+    state.mine.forEach((booking) => {
+      list.appendChild(row(booking));
+    });
+  }
+
   function loadMine() {
     setMineStatus("bookings.loading");
     return api
       .myBookings()
       .then((rows) => {
-        list.textContent = "";
-        rows.forEach((booking) => {
-          list.appendChild(row(booking));
-        });
+        state.mine = rows;
+        drawMine();
         setMineStatus(rows.length ? "" : "bookings.emptyMine");
       })
       .catch(() => {
@@ -392,6 +485,7 @@
 
   function send(event) {
     event.preventDefault();
+    if (sendButton.hidden) return; // a preview is open: it has its own buttons
     var from = chosenIndex(fromSelect);
     var to = chosenIndex(toSelect);
     if (!roomSelect.value) return setFormStatus("bookings.errorNoRoom", true);
@@ -406,16 +500,21 @@
     if (state.dayType === "EXAM_SESSION" && to === from)
       return setFormStatus("bookings.errorMinHour", true);
 
+    post({
+      classroom_id: roomSelect.value,
+      specific_date: dateInput.value,
+      start_time: slots()[from].start,
+      end_time: slots()[to].end,
+      title: titleInput.value.trim(),
+    });
+  }
+
+  function post(body) {
     sendButton.disabled = true;
     api
-      .createBooking({
-        classroom_id: roomSelect.value,
-        specific_date: dateInput.value,
-        start_time: slots()[from].start,
-        end_time: slots()[to].end,
-        title: titleInput.value.trim(),
-      })
+      .createBooking(body)
       .then(() => {
+        dropPreview();
         refreshDay();
         titleInput.value = "";
         setFormStatus(
@@ -427,8 +526,34 @@
       })
       .catch((error) => {
         refreshDay();
+        var plan = error.status === 409 && error.body && error.body.plan;
+        if (plan) return showPlan(body, plan);
+        dropPreview();
         setFormStatus(errorKey(error.status), true);
       });
+  }
+
+  function dropPreview() {
+    bumpView?.clear();
+    sendButton.hidden = false;
+  }
+
+  function showPlan(body, plan) {
+    bumpView ||= window.UniSpaceBumpPreview.create(
+      document.getElementById("bk-bump"),
+    );
+    setFormStatus("");
+    sendButton.hidden = true;
+    bumpView.show(plan, {
+      mode: state.user && state.user.role === "ADMIN" ? "book" : "request",
+      changed: Boolean(body.plan_token),
+      onConfirm: (token) => {
+        post(Object.assign({}, body, { allow_bump: true, plan_token: token }));
+      },
+      onBack: () => {
+        sendButton.hidden = false;
+      },
+    });
   }
 
   // The link may have filled the form in: say so, and set the date and the modules it gave.
@@ -461,6 +586,9 @@
     fromSelect.addEventListener("change", showTimeNote);
     toSelect.addEventListener("change", showTimeNote);
     form.addEventListener("submit", send);
+    // A preview belongs to what was sent: any change to the form drops it.
+    form.addEventListener("input", dropPreview);
+    form.addEventListener("change", dropPreview);
     // The periods can arrive after the form is filled in; the pickers follow the date.
     api
       .academicPeriods()
@@ -488,6 +616,7 @@
     fillModules(chosenIndex(fromSelect), chosenIndex(toSelect));
     refreshDay();
     setFormStatus(state.formKey, state.formError);
+    bumpView?.redraw();
     setMineStatus(state.mineKey, state.mineError);
     loadFaculties().then(loadRooms).then(loadMine);
   });
