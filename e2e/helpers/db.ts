@@ -8,6 +8,10 @@ export type Scenario =
   | "cascade_full"
   | "unresolvable"
   | "student_booking"
+  | "pending_booking"
+  | "new_student"
+  | "own_exam"
+  | "exam_over_booking"
   | "etl";
 
 export interface Seed {

@@ -210,7 +210,7 @@ def _activity(db, key, name, kind, room, day, start, end, **more):
     return str(uid(key))
 
 
-def _booking(db, key, title, room, day, start, end):
+def _booking(db, key, title, room, day, start, end, approved=True):
     from app import models as m
 
     db.add(
@@ -222,7 +222,7 @@ def _booking(db, key, title, room, day, start, end):
             start_time=start,
             end_time=end,
             title=title,
-            status=m.BookingStatus.APPROVED,
+            status=m.BookingStatus.APPROVED if approved else m.BookingStatus.PENDING,
             priority=m.Priority.STUDENT,
         )
     )
@@ -315,6 +315,59 @@ def student_booking(db, weeks) -> dict:
     }
 
 
+def pending_booking(db, weeks) -> dict:
+    """A student's request on D, 08:00 to 09:30, in A103, waiting for the admin."""
+    day = _day(weeks)
+    booking = _booking(
+        db, "a103", "Seara de film", "A103", day, time(8), time(9, 30), approved=False
+    )
+    return {"date": day.isoformat(), "booking": booking}
+
+
+def new_student(db, weeks) -> dict:
+    """The student has just signed in for the first time: no faculty and no group (D-022)."""
+    from app import models as m
+
+    student = db.get(m.User, uid("user-student"))
+    student.faculty_id = None
+    student.study_formation_id = None
+    return {}
+
+
+def _exam_week_day(weeks: dict[str, date]) -> date:
+    return weeks["exam"] + timedelta(days=2)
+
+
+def own_exam(db, weeks) -> dict:
+    """The professor's exam for A1, on the Wednesday of the exam session."""
+    from app import models as m
+
+    day = _exam_week_day(weeks)
+    exam = _activity(
+        db,
+        "own-exam",
+        "Algoritmi",
+        "EXAM",
+        "A103",
+        day,
+        time(10),
+        time(13),
+        professor_id=uid("prof"),
+        professor_name="Prof E2E",
+    )
+    db.add(m.ActivityGroup(activity_id=uid("own-exam"), group_id=uid("group-E2E-A1")))
+    return {"date": day.isoformat(), "exam": exam}
+
+
+def exam_over_booking(db, weeks) -> dict:
+    """A student booking in A103 during the exam session, where an exam can bump it."""
+    day = _exam_week_day(weeks)
+    return {
+        "date": day.isoformat(),
+        "booking": _booking(db, "a103", "Seara de film", "A103", day, time(10), time(11)),
+    }
+
+
 def etl(db, weeks) -> dict:
     """What an import leaves behind, without running one (it would call the university): two pairs
     of imported classes in the same room on Saturday, the real conflict check, and a report."""
@@ -375,6 +428,10 @@ SCENARIOS = {
     "cascade_full": cascade_full,
     "unresolvable": unresolvable,
     "student_booking": student_booking,
+    "pending_booking": pending_booking,
+    "new_student": new_student,
+    "own_exam": own_exam,
+    "exam_over_booking": exam_over_booking,
     "etl": etl,
 }
 

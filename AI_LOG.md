@@ -8,6 +8,13 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-01 · More end-to-end journeys
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: cover the other sensible functionality with end-to-end tests, both lists that were proposed.
+What I got: 22 more tests (five more spec files and a wider smoke test), four more seed scenarios and a booking form helper. No app code changed.
+Tests changed: none of the existing assertions.
+Result: `npm run test:e2e` passed 41 of 41, three runs in a row with no retries; `node scripts/test-all.mjs` passes (1522 tests, 4 checks). The CI job has not been run.
+
 ## 2026-12-01 · Slow down headed end-to-end runs
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: a headed run opens a window per test and goes too fast to follow.

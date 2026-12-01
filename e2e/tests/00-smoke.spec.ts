@@ -29,6 +29,39 @@ for (const role of ["admin", "professor", "student_org", "student"] as Role[]) {
   });
 }
 
+for (const role of ["admin", "professor", "student_org", "student"] as Role[]) {
+  test(`${role}: bookings and free rooms open without console errors`, async ({
+    as,
+    seed,
+    consoleErrors,
+  }) => {
+    const page = await as(role);
+
+    await page.goto("/bookings/");
+    await page.getByLabel("Faculty").selectOption(seed.faculties.fa);
+    await page.waitForLoadState("networkidle");
+    await page.goto("/rooms/free");
+    await page.getByLabel("Faculty").selectOption(seed.faculties.fa);
+    await page.waitForLoadState("networkidle");
+
+    expect(consoleErrors).toEqual([]);
+  });
+}
+
+test("every admin tab opens without console errors", async ({ as, consoleErrors }) => {
+  const page = await as("admin");
+  await page.goto("/admin/");
+  const tabs = page.getByRole("tab");
+  await expect(tabs).toHaveCount(6);
+  for (const tab of await tabs.all()) {
+    await tab.click();
+    await expect(tab).toHaveAttribute("aria-selected", "true");
+    await page.waitForLoadState("networkidle");
+  }
+
+  expect(consoleErrors).toEqual([]);
+});
+
 test("the admin signs in with the form on the login page", async ({ page }) => {
   await page.goto("/login");
   await page.getByRole("button", { name: /administrator access|acces administrator/i }).click();
