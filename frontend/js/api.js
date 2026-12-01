@@ -66,6 +66,11 @@
     return call(path, options);
   }
 
+  // The writes that can bump: with `preview` they answer the plan and save nothing (D-037).
+  function dryRun(preview) {
+    return preview ? "?dry_run=true" : "";
+  }
+
   window.UniSpaceApi = {
     faculties: () => get("/faculties"),
     groups: (facultyId) => get("/groups", { faculty_id: facultyId }),
@@ -99,12 +104,16 @@
         { headers: { Accept: "application/json" } },
       ),
     // body: { subject_name, group_ids, exam_date, start_time, end_time, classroom_id }.
-    scheduleExam: (body) => send("POST", "/professors/me/exams", body),
+    scheduleExam: (body, preview) =>
+      send("POST", "/professors/me/exams" + dryRun(preview), body),
     // Moves one occurrence (C-009): { original_date, new_date, start_time, end_time, new_classroom_id }.
-    moveActivity: (id, body) =>
+    moveActivity: (id, body, preview) =>
       send(
         "POST",
-        "/professors/me/activities/" + encodeURIComponent(id) + "/move",
+        "/professors/me/activities/" +
+          encodeURIComponent(id) +
+          "/move" +
+          dryRun(preview),
         body,
       ),
     // The student's faculty and study formation (D-022). Resolves with the user.

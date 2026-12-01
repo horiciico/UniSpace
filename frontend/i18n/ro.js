@@ -328,6 +328,48 @@ window.UniSpaceI18n.register("ro", {
   "admin.queueTitle": "În așteptarea aprobării",
 
   "bookings.decisionNote": "Mesaj de la administrator: {message}",
+  "bump.freeRooms": "Săli libere",
+  "bump.takenRooms": "Ocupate de o prioritate mai mică",
+  "bump.takenRoom":
+    "Sala este ocupată de activități cu prioritate mai mică. Verifică mai jos ce se mută.",
+  "bump.region": "Previzualizarea mutărilor",
+  "bump.checking": "Se verifică ce trebuie mutat…",
+  "bump.heading": "Ce se schimbă dacă confirmi",
+  "bump.note":
+    "Nimic nu este salvat încă. Cei afectați primesc un e-mail după confirmare.",
+  "bump.moving": "Se mută ({count})",
+  "bump.cancelled": "Se anulează ({count})",
+  "bump.now": "Acum: {slot}",
+  "bump.movesTo": "Se mută în: {slot}",
+  "bump.willCancel": "Se anulează",
+  "bump.noAlternative": "Nu există altă sală sau alt interval potrivit.",
+  "bump.level.course": "Curs",
+  "bump.level.exam": "Examen",
+  "bump.level.faculty": "Eveniment al facultății",
+  "bump.level.organization": "Organizație studențească",
+  "bump.level.student": "Student",
+  "bump.back": "Renunță",
+  "bump.choose": "Alege altceva",
+  "bump.confirmMove": "Confirmă și mută",
+  "bump.confirmExam": "Confirmă și planifică",
+  "bump.confirmBook": "Confirmă și rezervă",
+  "bump.confirmApprove": "Aprobă și mută",
+  "bump.requestHeading": "Ce s-ar schimba dacă cererea este aprobată",
+  "bump.requestNote":
+    "Cererea rămâne în așteptare. Nimic nu se mută până când un administrator o aprobă.",
+  "bump.send": "Trimite cererea",
+  "bump.blockedHeading": "Intervalul nu poate fi folosit",
+  "bump.reasonOutranked":
+    "Sala este ocupată de o activitate cu prioritate egală sau mai mare.",
+  "bump.reasonCutoff":
+    "O activitate din această sală începe în mai puțin de 2 ore și nu mai poate fi mutată.",
+  "bump.reasonBusy":
+    "Profesorul sau una dintre grupe are deja altă activitate în acest interval.",
+  "bump.reasonUnresolvable":
+    "O activitate care ar trebui mutată (examen, eveniment sau organizație) nu are altă sală ori alt interval.",
+  "bump.changed":
+    "Planul s-a schimbat între timp. Nimic nu a fost salvat. Verifică noul plan și confirmă din nou.",
+  "bump.failed": "Nu am putut calcula ce trebuie mutat. Încearcă din nou.",
   "bookings.system.noReplacement":
     "Această rezervare a fost anulată automat. În această sală a fost programată, în același interval, o activitate cu prioritate mai mare și nu s-a găsit o altă sală sau un alt interval potrivit în aceeași zi sau în ziua următoare. Poți face o rezervare nouă.",
   "bookings.system.roomTaken":

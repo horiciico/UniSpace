@@ -249,3 +249,20 @@ designs:
     screenshots: []
     design_ref: docs/design/mocks/DS-unispace-admin-import.html
     status: implemented  # mocks 2 (import safety) and 3 (conflict list) confirmed and built 2026-11-29; checked in headless Chrome with sample data (light, dark, 500px); tests in frontend/tests/unit/admin-import.test.js
+
+  - id: DS-unispace-bump-preview
+    kind: component
+    source: frontend/js/bump-preview.js  # with styles/components/bump-preview.css; used by move.js, exam.js, pages/bookings.js, pages/admin-bookings.js (D-037)
+    screenshots:
+      - docs/design/screens/DS-unispace-bump-preview.light.png
+      - docs/design/screens/DS-unispace-bump-preview.dark.png
+      - docs/design/screens/DS-unispace-bump-preview.small.png
+      - docs/design/screens/DS-unispace-bump-preview.blocked.png
+      - docs/design/screens/DS-unispace-bump-preview.exam.light.png
+      - docs/design/screens/DS-unispace-bump-preview.exam.dark.png
+      - docs/design/screens/DS-unispace-bump-preview.bookings.light.png
+      - docs/design/screens/DS-unispace-bump-preview.bookings.dark.png
+      - docs/design/screens/DS-unispace-bump-preview.admin.light.png
+      - docs/design/screens/DS-unispace-bump-preview.admin.dark.png
+    design_ref: docs/design/mocks/DS-unispace-bump-preview.html
+    status: implemented  # mock confirmed 2026-12-01; built 2026-12-01; looked at in headless Chrome with sample data; tests in frontend/tests/unit/bump-preview.test.js

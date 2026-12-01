@@ -6,6 +6,9 @@
  * fills the form in (see js/bookings.js for the link). Names and times from the backend are shown
  * as they arrive (D-012); the words around them come from the dictionaries.
  *
+ * When an admin's booking or an organization's request would move or cancel something, the 409
+ * carries the plan: it is shown, and confirmed with the plan's token (D-037).
+ *
  * The academic calendar of the room's faculty (D-028, C-010) shapes the time pickers by the date: modules on a
  * teaching day (also when no period covers it), half-hour steps from 08:00 to 22:00 (at least one
  * hour, D-030) in an exam session, and no booking on a holiday. The backend checks the same rules when the form is sent.
@@ -52,6 +55,7 @@
   var periodNote = document.getElementById("bk-period-note");
   var timeNote = document.getElementById("bk-time-note");
 
+  var bumpView = null;
   var prefill = bookings.readPrefill(window.location.search);
   var state = {
     user: null,
@@ -404,6 +408,7 @@
 
   function send(event) {
     event.preventDefault();
+    if (sendButton.hidden) return; // a preview is open: it has its own buttons
     var from = chosenIndex(fromSelect);
     var to = chosenIndex(toSelect);
     if (!roomSelect.value) return setFormStatus("bookings.errorNoRoom", true);
@@ -418,16 +423,21 @@
     if (state.dayType === "EXAM_SESSION" && to === from)
       return setFormStatus("bookings.errorMinHour", true);
 
+    post({
+      classroom_id: roomSelect.value,
+      specific_date: dateInput.value,
+      start_time: slots()[from].start,
+      end_time: slots()[to].end,
+      title: titleInput.value.trim(),
+    });
+  }
+
+  function post(body) {
     sendButton.disabled = true;
     api
-      .createBooking({
-        classroom_id: roomSelect.value,
-        specific_date: dateInput.value,
-        start_time: slots()[from].start,
-        end_time: slots()[to].end,
-        title: titleInput.value.trim(),
-      })
+      .createBooking(body)
       .then(() => {
+        dropPreview();
         refreshDay();
         titleInput.value = "";
         setFormStatus(
@@ -439,8 +449,34 @@
       })
       .catch((error) => {
         refreshDay();
+        var plan = error.status === 409 && error.body && error.body.plan;
+        if (plan) return showPlan(body, plan);
+        dropPreview();
         setFormStatus(errorKey(error.status), true);
       });
+  }
+
+  function dropPreview() {
+    bumpView?.clear();
+    sendButton.hidden = false;
+  }
+
+  function showPlan(body, plan) {
+    bumpView ||= window.UniSpaceBumpPreview.create(
+      document.getElementById("bk-bump"),
+    );
+    setFormStatus("");
+    sendButton.hidden = true;
+    bumpView.show(plan, {
+      mode: state.user && state.user.role === "ADMIN" ? "book" : "request",
+      changed: Boolean(body.plan_token),
+      onConfirm: (token) => {
+        post(Object.assign({}, body, { allow_bump: true, plan_token: token }));
+      },
+      onBack: () => {
+        sendButton.hidden = false;
+      },
+    });
   }
 
   // The link may have filled the form in: say so, and set the date and the modules it gave.
@@ -473,6 +509,9 @@
     fromSelect.addEventListener("change", showTimeNote);
     toSelect.addEventListener("change", showTimeNote);
     form.addEventListener("submit", send);
+    // A preview belongs to what was sent: any change to the form drops it.
+    form.addEventListener("input", dropPreview);
+    form.addEventListener("change", dropPreview);
     // The periods can arrive after the form is filled in; the pickers follow the date.
     api
       .academicPeriods()
@@ -500,6 +539,7 @@
     fillModules(chosenIndex(fromSelect), chosenIndex(toSelect));
     refreshDay();
     setFormStatus(state.formKey, state.formError);
+    bumpView?.redraw();
     setMineStatus(state.mineKey, state.mineError);
     loadFaculties().then(loadRooms).then(loadMine);
   });

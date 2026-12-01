@@ -8,6 +8,13 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-01 · Priority bump, task 6: preview and confirmation screens
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: show a bump preview in the move, exam and booking screens, with confirmation disabled and a reason when the slot cannot be used, in Romanian and English; approved listing bumpable rooms, enabling the professor's own class times, and the preview on the admin's approval.
+What I got: `bumpable_classrooms` in both availability answers (C-009, C-011); `js/bump-preview.js` and its stylesheet, used by the two dialogs, the booking form and the pending requests; the dictionary texts; screenshots under `docs/design/screens/`.
+Tests changed: `test_i18n.py` also reads keys of the `bump` namespace; no assertion changed.
+Result: `node scripts/test-all.mjs`: all suites pass (1458 tests, 4 checks); `docker compose config` and `docker compose build backend` pass; screens looked at in headless Chrome with stubbed data, not against the real backend.
+
 ## 2026-12-01 · Priority bump, task 5: preview and confirm endpoints
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: a dry-run preview and an `allow_bump` flag on the move, exam and high-priority booking endpoints, with API tests; approved a `plan_token`, bumping on exam moves, organization requests over student bookings, and rejecting overlapping pending requests.

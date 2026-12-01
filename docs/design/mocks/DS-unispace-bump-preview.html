@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ro">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MOCK · DS-unispace-bump-preview · confirmed</title>
+    <!-- Mock only. Real places: the Move Activity and Schedule Exam dialogs (timetable.html),
+         the booking form (bookings.html) and the admin's pending requests (admin/index.html). -->
+    <link rel="stylesheet" href="../../../frontend/styles/tokens.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/base.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/buttons.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/forms.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/pills.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/notice.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/tables-and-lists.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/timetable.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/utilities.css" />
+    <style>
+      /* Mock scaffolding only. */
+      .mock-bar { padding: var(--space-3) var(--space-4); background: var(--color-warning-bg); color: var(--color-warning-text); }
+      .mock-frame { border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); padding: var(--space-5); max-width: 34rem; margin: var(--space-5) auto; }
+      .mock-note { max-width: 34rem; margin: var(--space-6) auto 0; color: var(--color-muted); font-size: var(--text-sm); }
+      table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+      th, td { text-align: left; vertical-align: top; padding: var(--space-2); border-bottom: 1px solid var(--color-border); }
+
+      /* Proposed component: styles/components/bump-preview.css (tokens only). */
+      .bump-preview { margin-top: var(--space-4); }
+      .bump-preview h4 { margin: var(--space-4) 0 var(--space-2); font-size: var(--text-base); }
+      .bump-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); max-height: 18rem; overflow-y: auto; }
+      .bump-item { border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-3); overflow-wrap: anywhere; }
+      .bump-item__head { display: flex; justify-content: space-between; align-items: start; gap: var(--space-2); }
+      .bump-item p { margin: var(--space-1) 0 0; font-size: var(--text-sm); }
+      .bump-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-4); }
+      .bump-actions .btn[disabled] { opacity: 0.6; cursor: not-allowed; } /* as onboarding.css */
+    </style>
+  </head>
+  <body>
+    <div class="mock-bar"><strong>Mock, confirmed 2026-12-01.</strong> Built in frontend/js/bump-preview.js.</div>
+
+    <p class="mock-note">1 · Move dialog, room step: rooms taken only by a lower priority are listed apart. The exam dialog uses the same list.</p>
+    <div class="mock-frame">
+      <h3>Alege sala</h3>
+      <label class="field">
+        <span class="field__label">Sală</span>
+        <select size="6">
+          <optgroup label="Săli libere"><option>C2 · 30 locuri</option><option>C3 · 40 locuri</option></optgroup>
+          <optgroup label="Ocupate de o prioritate mai mică"><option selected>C1 · 120 locuri</option></optgroup>
+        </select>
+      </label>
+      <p class="notice">Sala este ocupată de activități cu prioritate mai mică. Verifică mai jos ce se mută.</p>
+    </div>
+
+    <p class="mock-note">2 · Preview that can be confirmed (professor and admin). It appears under the form; the usual submit button is hidden while it is open.</p>
+    <div class="mock-frame">
+      <section class="bump-preview" role="region" aria-label="Previzualizarea mutărilor">
+        <h3>Ce se schimbă dacă confirmi</h3>
+        <p class="notice">Nimic nu este salvat încă. Cei afectați primesc un e-mail după confirmare.</p>
+        <h4>Se mută (2)</h4>
+        <ul class="bump-list">
+          <li class="bump-item">
+            <div class="bump-item__head"><strong>Colocviu de algebră</strong><span class="pill pill--info">Examen</span></div>
+            <p class="muted">Acum: C1 · lun., 3 mar. · 10:00–12:00</p>
+            <p>Se mută în: <strong>C4 · lun., 3 mar. · 10:00–12:00</strong></p>
+          </li>
+          <li class="bump-item">
+            <div class="bump-item__head"><strong>Seara jocurilor de societate organizată de clubul studenților din anul al doilea</strong><span class="pill">Student</span></div>
+            <p class="muted">Acum: C4 · lun., 3 mar. · 09:40–11:10</p>
+            <p>Se mută în: <strong>C2 · lun., 3 mar. · 13:00–14:30</strong></p>
+          </li>
+        </ul>
+        <h4>Se anulează (1)</h4>
+        <ul class="bump-list">
+          <li class="bump-item">
+            <div class="bump-item__head"><strong>Repetiție cor</strong><span class="pill pill--bumped">Se anulează</span></div>
+            <p class="muted">Acum: C1 · lun., 3 mar. · 09:40–11:10</p>
+            <p>Nu există altă sală sau alt interval potrivit.</p>
+          </li>
+        </ul>
+        <div class="bump-actions">
+          <button class="btn" type="button">Renunță</button>
+          <button class="btn btn-primary" type="button">Confirmă și mută</button>
+        </div>
+      </section>
+    </div>
+
+    <p class="mock-note">3 · The plan changed while it was open: the new plan replaces the old one.</p>
+    <div class="mock-frame">
+      <p class="notice notice--error" role="alert">Planul s-a schimbat între timp. Nimic nu a fost salvat. Verifică noul plan și confirmă din nou.</p>
+    </div>
+
+    <p class="mock-note">4 · Cannot be resolved: the reason, and the confirm button disabled.</p>
+    <div class="mock-frame">
+      <section class="bump-preview">
+        <h3>Intervalul nu poate fi folosit</h3>
+        <p class="notice notice--error">Sala este ocupată de o activitate cu prioritate egală sau mai mare.</p>
+        <div class="bump-actions">
+          <button class="btn" type="button">Alege altceva</button>
+          <button class="btn btn-primary" type="button" disabled>Confirmă și mută</button>
+        </div>
+      </section>
+    </div>
+
+    <p class="mock-note">5 · Student organization: same preview, other heading, note and button.</p>
+    <div class="mock-frame">
+      <h3>Ce s-ar schimba dacă cererea este aprobată</h3>
+      <p class="notice">Cererea rămâne în așteptare. Nimic nu se mută până când un administrator o aprobă.</p>
+      <div class="bump-actions">
+        <button class="btn" type="button">Renunță</button>
+        <button class="btn btn-primary" type="button">Trimite cererea</button>
+      </div>
+    </div>
+
+    <p class="mock-note">6 · Admin approval: the preview opens in a row under the request, like the reject box. Button: „Aprobă și mută”. Loading: „Se verifică ce trebuie mutat…”. Failed preview: „Nu am putut calcula ce trebuie mutat. Încearcă din nou.”</p>
+
+    <p class="mock-note">All new texts. Dates, times, room names and titles are shown as stored.</p>
+    <div class="mock-frame">
+      <table>
+        <tr><th>Română</th><th>English</th></tr>
+        <tr><td>Săli libere</td><td>Free rooms</td></tr>
+        <tr><td>Ocupate de o prioritate mai mică</td><td>Taken by a lower priority</td></tr>
+        <tr><td>Sala este ocupată de activități cu prioritate mai mică. Verifică mai jos ce se mută.</td><td>The room is taken by lower-priority activities. Check below what would move.</td></tr>
+        <tr><td>Previzualizarea mutărilor</td><td>Preview of the changes</td></tr>
+        <tr><td>Se verifică ce trebuie mutat…</td><td>Checking what has to move…</td></tr>
+        <tr><td>Ce se schimbă dacă confirmi</td><td>What changes if you confirm</td></tr>
+        <tr><td>Nimic nu este salvat încă. Cei afectați primesc un e-mail după confirmare.</td><td>Nothing is saved yet. Those affected get an email after you confirm.</td></tr>
+        <tr><td>Se mută ({count})</td><td>Moving ({count})</td></tr>
+        <tr><td>Se anulează ({count})</td><td>Cancelled ({count})</td></tr>
+        <tr><td>Acum: {slot}</td><td>Now: {slot}</td></tr>
+        <tr><td>Se mută în: {slot}</td><td>Moves to: {slot}</td></tr>
+        <tr><td>Se anulează</td><td>Will be cancelled</td></tr>
+        <tr><td>Nu există altă sală sau alt interval potrivit.</td><td>No other suitable room or time is available.</td></tr>
+        <tr><td>Curs · Examen · Eveniment al facultății · Organizație studențească · Student</td><td>Course · Exam · Faculty event · Student organization · Student</td></tr>
+        <tr><td>Renunță · Alege altceva</td><td>Back · Choose something else</td></tr>
+        <tr><td>Confirmă și mută · Confirmă și planifică · Confirmă și rezervă · Aprobă și mută</td><td>Confirm and move · Confirm and schedule · Confirm and book · Approve and move</td></tr>
+        <tr><td>Ce s-ar schimba dacă cererea este aprobată</td><td>What would change if the request is approved</td></tr>
+        <tr><td>Cererea rămâne în așteptare. Nimic nu se mută până când un administrator o aprobă.</td><td>The request stays pending. Nothing moves until an administrator approves it.</td></tr>
+        <tr><td>Trimite cererea</td><td>Send request</td></tr>
+        <tr><td>Intervalul nu poate fi folosit</td><td>This slot cannot be used</td></tr>
+        <tr><td>Sala este ocupată de o activitate cu prioritate egală sau mai mare.</td><td>The room is taken by an activity of equal or higher priority.</td></tr>
+        <tr><td>O activitate din această sală începe în mai puțin de 2 ore și nu mai poate fi mutată.</td><td>An activity in this room starts in less than 2 hours and can no longer be moved.</td></tr>
+        <tr><td>Profesorul sau una dintre grupe are deja altă activitate în acest interval.</td><td>The professor or one of the groups already has another activity at this time.</td></tr>
+        <tr><td>O activitate care ar trebui mutată (examen, eveniment sau organizație) nu are altă sală ori alt interval.</td><td>An activity that would have to move (exam, event or organization) has no other room or time.</td></tr>
+        <tr><td>Planul s-a schimbat între timp. Nimic nu a fost salvat. Verifică noul plan și confirmă din nou.</td><td>The plan changed in the meantime. Nothing was saved. Check the new plan and confirm again.</td></tr>
+        <tr><td>Nu am putut calcula ce trebuie mutat. Încearcă din nou.</td><td>Could not work out what has to move. Try again.</td></tr>
+        <tr><td>Nicio sală nu poate fi folosită în acest interval.</td><td>No room can be used at this time.</td></tr>
+      </table>
+    </div>
+  </body>
+</html>

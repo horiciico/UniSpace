@@ -146,7 +146,7 @@
 ### C-009 · Professor's own timetable, movable activities and availability (/api/professors/me/*)
 - **Status:** approved
 - **Interface:** HTTP JSON on the backend, same origin, through nginx at `/api/`. Signed in as PROFESSOR only (401 signed out, 403 for any other role). A PROFESSOR with no `professors` row is unlinked (D-026): the first two return `linked: false` with empty lists, the availability endpoint is 403.
-- **Consumers:** `frontend/js/api.js` (the wrappers); `frontend/js/pages/timetable.js` ("Orarul meu" view: the timetable and the movable list's button); `frontend/js/move.js` (the Move Activity dialog: the movable list, the availability, the move). Schedule Exam (PR 2) will reuse the availability endpoint.
+- **Consumers:** `frontend/js/api.js` (the wrappers); `frontend/js/pages/timetable.js` ("Orarul meu" view: the timetable and the movable list's button); `frontend/js/move.js` (the Move Activity dialog: the movable list, the availability, the bump preview, the move). Schedule Exam (PR 2) will reuse the availability endpoint.
 - **Shape:**
   - `GET /api/professors/me/timetable?week_start=YYYY-MM-DD` (optional, default today; any date snaps to its Monday) → `{linked, professor_id, week_start, week_end, activities, faculties}`. `faculties` is `[{id, name}]`, by name: the faculties of the professor's weekly courses, also when the calendar hides them that week (D-028); empty when unlinked. `activities` are the timetable items of `GET /api/schedule` (C-003): `{id, title, activity_type, priority, day_of_week, date, start_time, end_time, parity, room_id, room_name, professor, groups, is_recurring}`. Parity, exceptions, cancellations and moves apply. No week number (a professor's week can span faculties).
   - `GET /api/professors/me/movable-activities` → `{linked, activities}`; activities are `{id, title, activity_type, day_of_week, start_time, end_time, room_name, is_recurring, specific_date, group_ids, groups}`. `group_ids` (UUIDs) feed the availability call; `groups` are the names, sorted. Weekly activities whose planning unit has not ended, and one-offs not yet past, not cancelled.
@@ -158,6 +158,7 @@
 - **Evidence:** backend/app/routers/professors.py, backend/app/professors.py, backend/app/availability.py, backend/app/moves.py, backend/tests/test_professor_timetable.py, backend/tests/test_professor_availability.py, backend/tests/test_professor_move.py
 - **Source:** user (PR 1 steps 1 and 2 spec, 2026-11-26; answers on the time grid and exclude_activity_id, 2026-11-26) · code · confidence high
 - **Change 2026-12-01 (D-037, 2), approved by the user:** the move takes `?dry_run=true`, `allow_bump` and `plan_token`, as in C-005. A room taken only by lower levels answers 409 `{detail, plan}` until confirmed; `detail` keeps the clash text. A professor's own classes no longer block their class move. The pending requests the new slot overlaps are rejected.
+- **Change 2026-12-01 (D-037, screens), approved by the user:** both availability answers (this one and the interval in C-011) add `bumpable_classrooms`, same room shape: bookable rooms with at least one occurrence or approved booking in the time, all of a strictly lower level than what is being placed (the `exclude_activity_id` activity; in the interval without it, an exam). Empty in the day answer without `exclude_activity_id`. `free_classrooms` is unchanged, except that when the moved activity is a class, the professor's own classes neither make a module unavailable nor take their room.
 - **Confirmed:** 2026-12-01
 
 ### C-011 · Professor's subjects and exam scheduling (/api/professors/me/subjects, /me/exams)
@@ -175,6 +176,7 @@
 - **Change 2026-11-30 (D-029, D-034):** imported subject names are real; an exam moves only within a session. Approved by the user.
 - **Source:** user (Step 1 and Step 2 spec, Schedule Exam, 2026-11-26; exam times, 2026-11-26) · code · confidence high
 - **Change 2026-12-01 (D-037), approved by the user:** `POST /api/professors/me/exams` takes `?dry_run=true` (200, nothing written), `allow_bump` and `plan_token`, as in C-005 and C-009.
+- **Change 2026-12-01 (D-037, screens), approved by the user:** the interval availability adds `bumpable_classrooms`, as in C-009.
 - **Confirmed:** 2026-12-01
 
 ### C-012 · Admin data import API (/api/admin/data-import)

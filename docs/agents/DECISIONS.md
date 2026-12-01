@@ -139,7 +139,7 @@
 - **Rejected:** a translation library (a dependency with no need yet); JSON fetched at run time; a reload on switch
 - **Evidence:** frontend/i18n/i18n.js, frontend/i18n/ro.js, frontend/i18n/en.js, frontend/components/app.js, frontend/components/header.js, backend/tests/test_i18n.py
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-26
+- **Confirmed:** 2026-12-01
 
 ## D-012 · Records from the backend are shown as they arrive, not translated in the frontend
 - **Status:** approved
@@ -393,6 +393,6 @@
   8. **Emails:** the owner of a bumped, cancelled or rejected booking; the professor of a bumped exam; and, for every move or cancellation of a class or exam, each student whose study formation is one of its groups.
 - **Why:** The user's business rules and answers of 2026-12-01.
 - **Rejected:** a deadline to accept a replacement (the course brief mentions one); committing part of a chain; preferring a later free slot over a same-time room that cancels a student.
-- **Evidence:** backend/app/bump_engine.py, backend/app/bump_snapshot.py, backend/tests/test_bump_engine.py, backend/tests/test_bump_snapshot.py. Rules 2 to 6 are in the dry run; `backend/app/bump_commit.py` commits a plan and `backend/app/bump_api.py` connects it to the four endpoints (backend/tests/test_bump_api.py). Rule 8 is in `backend/app/bump_emails.py` (emails for a cancelled class or exam wait for that action). Owner cancellation, a professor cancelling an exam, and the screens are not built.
+- **Evidence:** backend/app/bump_engine.py, backend/app/bump_snapshot.py, backend/tests/test_bump_engine.py, backend/tests/test_bump_snapshot.py. Rules 2 to 6 are in the dry run; `backend/app/bump_commit.py` commits a plan and `backend/app/bump_api.py` connects it to the four endpoints (backend/tests/test_bump_api.py). Rule 8 is in `backend/app/bump_emails.py` (emails for a cancelled class or exam wait for that action). The preview and confirmation screens are `frontend/js/bump-preview.js` with the move and exam dialogs, the booking form and the admin's pending requests (frontend/tests/unit/bump-preview.test.js). Owner cancellation and a professor cancelling an exam are not built.
 - **Source:** user (2026-12-01) · confidence high
 - **Confirmed:** 2026-12-01

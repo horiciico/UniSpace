@@ -318,6 +318,48 @@ window.UniSpaceI18n.register("en", {
   "admin.queueTitle": "Waiting for approval",
 
   "bookings.decisionNote": "Note from the administrator: {message}",
+  "bump.freeRooms": "Free rooms",
+  "bump.takenRooms": "Taken by a lower priority",
+  "bump.takenRoom":
+    "The room is taken by lower-priority activities. Check below what would move.",
+  "bump.region": "Preview of the changes",
+  "bump.checking": "Checking what has to move…",
+  "bump.heading": "What changes if you confirm",
+  "bump.note":
+    "Nothing is saved yet. Those affected get an email after you confirm.",
+  "bump.moving": "Moving ({count})",
+  "bump.cancelled": "Cancelled ({count})",
+  "bump.now": "Now: {slot}",
+  "bump.movesTo": "Moves to: {slot}",
+  "bump.willCancel": "Will be cancelled",
+  "bump.noAlternative": "No other suitable room or time is available.",
+  "bump.level.course": "Course",
+  "bump.level.exam": "Exam",
+  "bump.level.faculty": "Faculty event",
+  "bump.level.organization": "Student organization",
+  "bump.level.student": "Student",
+  "bump.back": "Back",
+  "bump.choose": "Choose something else",
+  "bump.confirmMove": "Confirm and move",
+  "bump.confirmExam": "Confirm and schedule",
+  "bump.confirmBook": "Confirm and book",
+  "bump.confirmApprove": "Approve and move",
+  "bump.requestHeading": "What would change if the request is approved",
+  "bump.requestNote":
+    "The request stays pending. Nothing moves until an administrator approves it.",
+  "bump.send": "Send request",
+  "bump.blockedHeading": "This slot cannot be used",
+  "bump.reasonOutranked":
+    "The room is taken by an activity of equal or higher priority.",
+  "bump.reasonCutoff":
+    "An activity in this room starts in less than 2 hours and can no longer be moved.",
+  "bump.reasonBusy":
+    "The professor or one of the groups already has another activity at this time.",
+  "bump.reasonUnresolvable":
+    "An activity that would have to move (exam, event or organization) has no other room or time.",
+  "bump.changed":
+    "The plan changed in the meantime. Nothing was saved. Check the new plan and confirm again.",
+  "bump.failed": "Could not work out what has to move. Try again.",
   "bookings.system.noReplacement":
     "This booking was cancelled automatically. A higher-priority activity was scheduled in this room at this time, and no other suitable room or time was found on the same day or the next. You can make a new booking.",
   "bookings.system.roomTaken":

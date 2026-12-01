@@ -55,7 +55,11 @@ interface Window {
       groupIds?: string[],
       excludeActivityId?: string | null,
     ): Promise<any>;
-    moveActivity(id: string, body: Record<string, any>): Promise<any>;
+    moveActivity(
+      id: string,
+      body: Record<string, any>,
+      preview?: boolean,
+    ): Promise<any>;
     professorSubjects(): Promise<any>;
     professorInterval(
       day: string,
@@ -63,7 +67,7 @@ interface Window {
       end: string,
       groupIds: string[],
     ): Promise<any>;
-    scheduleExam(body: Record<string, any>): Promise<any>;
+    scheduleExam(body: Record<string, any>, preview?: boolean): Promise<any>;
   };
   UniSpaceAuth: {
     ready: Promise<any>;
@@ -133,5 +137,15 @@ interface Window {
   };
   UniSpaceExam: {
     open(onDone?: () => void): void;
+  };
+  UniSpaceBumpPreview: {
+    create(container: HTMLElement): {
+      show(plan: any, options: Record<string, any>): void;
+      loading(): void;
+      failed(): void;
+      clear(): void;
+      redraw(): void;
+      isOpen(): boolean;
+    };
   };
 }

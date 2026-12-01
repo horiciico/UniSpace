@@ -690,6 +690,8 @@ describe("pages/bookings.js: bumping", () => {
     expect(action("bk-bump", "confirm").textContent).toBe(label);
     expect($("bk-send").hidden).toBe(true);
     expect($("bk-form-status").hidden).toBe(true);
+    await sendBooking(); // the form does nothing more while the preview is open
+    expect(posts(fetch, "/api/bookings")).toHaveLength(1);
     window.UniSpaceI18n.setLanguage("ro");
     await flush();
     expect(panel("bk-bump").textContent).toContain("Se mută (1)");

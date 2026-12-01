@@ -168,6 +168,9 @@ transaction, under the schedule lock, together with the initiator's own write (`
 the move, exam, booking and decision endpoints call: preview, 409 until confirmed, commit.
 After the commit, `app/bump_emails.py` queues the emails; the professor's move endpoint uses it
 too, for the students of the moved activity.
+On the screens, `frontend/js/bump-preview.js` draws the plan for the move and exam dialogs, the
+booking form and the admin's approval; `app/availability.py` lists the rooms a bump could take
+apart from the free ones (`bumpable_classrooms`).
 
 ## State and storage
 | What | Where | Owner | Notes |
