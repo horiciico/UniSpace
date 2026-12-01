@@ -73,7 +73,6 @@ describe("header.js: the site header", () => {
       const labels = navLinks().map((a) => a.textContent);
       expect(labels).toEqual([
         "Timetable",
-        "Rooms",
         "Free now",
         "Bookings",
         "Announcements",
@@ -95,12 +94,14 @@ describe("header.js: the site header", () => {
     });
 
     it("marks the page the visitor is on", async () => {
-      const UI = await loadHeader({ path: "/rooms/" });
+      const UI = await loadHeader({ path: "/rooms/free" });
       UI.buildHeader(STUDENT);
       const current = navLinks().filter(
         (a) => a.getAttribute("aria-current") === "page",
       );
-      expect(current.map((a) => a.getAttribute("href"))).toEqual(["/rooms/"]);
+      expect(current.map((a) => a.getAttribute("href"))).toEqual([
+        "/rooms/free",
+      ]);
     });
 
     it("marks nothing when the page is not in the navigation", async () => {

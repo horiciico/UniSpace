@@ -149,9 +149,8 @@
 - **Rule:** Courses, rooms, teachers, times of real classes and other records that come from the backend are displayed as received. They are not put in the dictionaries. Labels the frontend defines (headings, buttons, fields, notices, status words such as Free or Cancelled, weekday names, role names) are translated. Sample rows in the placeholder pages are data and stay as they are.
 - **Why:** The user decided this: the data changes with the backend, so a copy in the frontend would go stale.
 - **Rejected:** translating course and room names in the frontend
-- **Evidence:** frontend/pages/student/timetable.html, frontend/js/pages/timetable.js, frontend/pages/student/rooms/index.html
+- **Evidence:** frontend/pages/student/timetable.html, frontend/js/pages/timetable.js, frontend/pages/shared/index.html (sample cards)
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-01
 
 ## D-014 · Parity is by week number: 0 ALL, 1 ODD, 2 EVEN
 - **Status:** approved

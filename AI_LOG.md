@@ -15,6 +15,13 @@ What I got: the fix (a subgroup attends the classes ULBS's own timetable for it 
 Tests changed: none of the existing ones; the base-URL test now sets the variable in a fresh interpreter and checks all six addresses.
 Result: `node scripts/test-all.mjs` passes (1539 tests, 4 checks). Not pushed; the import has not been run with it on the VM.
 
+## 2026-12-01 · Remove the placeholder rooms pages
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: remove the rooms page, a placeholder (approved plan: the rooms list and the room detail page; Free now and the admin Rooms tab stay; the home page's sample cards link to Free now).
+What I got: the two pages, their nginx routes, the Rooms nav link, 35 dictionary keys only they used, and their registry entries are gone; `/rooms/` and `/rooms/detail` give the 404 page. D-012's evidence path was fixed and lost its Confirmed line.
+Tests changed: header.test.js: the navigation list no longer has "Rooms", and "marks the page the visitor is on" uses /rooms/free; one new end-to-end test in 00-smoke.
+Result: see the commit.
+
 ## 2026-12-01 · A setting for the timetable site's address
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: make the address of the timetable site (schedule.ulbsibiu.ro) a setting, because the Azure server cannot reach it and the user routes it through a relay, with `host.docker.internal` reachable from the backend.
