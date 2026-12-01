@@ -147,7 +147,12 @@
   function refusal(answer) {
     if (!answer.exam_session) return t("exam.notInSession");
     if (!answer.available)
-      return t("exam.busy", { reason: answer.conflict_reason });
+      return t("exam.busy", {
+        reason: window.UniSpaceI18n.reasons(
+          answer.conflict_reasons,
+          answer.conflict_reason,
+        ),
+      });
     var rooms = answer.free_classrooms.concat(answer.bumpable_classrooms || []);
     if (!rooms.length) return t("exam.noRoom");
     return "";
@@ -301,7 +306,10 @@
         if (plan) return showPlan(plan, Boolean(extra.plan_token));
         dropPreview();
         // The backend says why (a busy room, no exam session); it is shown as it arrives.
-        var detail = error.body && error.body.detail;
+        var detail = window.UniSpaceI18n.reasons(
+          error.body?.reasons,
+          error.body?.detail,
+        );
         showError(
           t("exam.failed") + (typeof detail === "string" ? " " + detail : ""),
         );

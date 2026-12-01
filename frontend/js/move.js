@@ -147,7 +147,12 @@
     var state = document.createElement("small");
     state.textContent = module.available
       ? t("timetable.moveFree")
-      : t("timetable.moveBusy") + ": " + module.conflict_reason;
+      : t("timetable.moveBusy") +
+        ": " +
+        window.UniSpaceI18n.reasons(
+          module.conflict_reasons,
+          module.conflict_reason,
+        );
     button.appendChild(range);
     button.appendChild(state);
     button.addEventListener("click", () => {
@@ -389,7 +394,10 @@
         if (plan) return showPlan(plan, Boolean(extra.plan_token));
         dropPreview();
         // The backend says why (a busy room, a bad date); it is shown as it arrives.
-        var detail = error.body && error.body.detail;
+        var detail = window.UniSpaceI18n.reasons(
+          error.body?.reasons,
+          error.body?.detail,
+        );
         showError(
           t("timetable.moveFailed") +
             (typeof detail === "string" ? " " + detail : ""),

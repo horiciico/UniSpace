@@ -8,6 +8,13 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-01 · Open items: cancellations (API), translated refusals, small wording fixes
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: repair the nine open items; only the professor's own future exams can be cancelled, the owner gets a cancellation email, and no merge before my own test.
+What I got: owners can cancel approved bookings and professors their exams through the API, with emails; refusals and busy reasons are shown in the selected language; the exam room label, the preview's English back button and the no-room message are fixed. The two cancel screens wait for a confirmed mock.
+Tests changed: the student's approved booking can now be cancelled (renamed, expects 200); the exam dialog's no-room text; `test_i18n.py` reads the `refusal` keys.
+Result: `node scripts/test-all.mjs`: all suites pass (1493 tests, 4 checks).
+
 ## 2026-12-01 · Priority bump, task 6: preview and confirmation screens
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: show a bump preview in the move, exam and booking screens, with confirmation disabled and a reason when the slot cannot be used, in Romanian and English; approved listing bumpable rooms, enabling the professor's own class times, and the preview on the admin's approval.

@@ -338,7 +338,7 @@ window.UniSpaceI18n.register("en", {
   "bump.level.faculty": "Faculty event",
   "bump.level.organization": "Student organization",
   "bump.level.student": "Student",
-  "bump.back": "Back",
+  "bump.back": "Not now",
   "bump.choose": "Choose something else",
   "bump.confirmMove": "Confirm and move",
   "bump.confirmExam": "Confirm and schedule",
@@ -360,6 +360,50 @@ window.UniSpaceI18n.register("en", {
   "bump.changed":
     "The plan changed in the meantime. Nothing was saved. Check the new plan and confirm again.",
   "bump.failed": "Could not work out what has to move. Try again.",
+  "refusal.activityNotFound": "Activity not found.",
+  "refusal.notYourActivity": "You can only move your own activities.",
+  "refusal.newDatePast": "The new date is in the past.",
+  "refusal.endBeforeStart": "The end time must be after the start time.",
+  "refusal.notModules":
+    "The time starts at the start of a module and ends at the end of a module.",
+  "refusal.roomNotFound": "Room not found.",
+  "refusal.roomNotBookable": "This room cannot be booked.",
+  "refusal.moveOntoHoliday":
+    "The new date is a holiday. A class cannot be moved to it.",
+  "refusal.moveIntoSession":
+    "The new date is in an exam session. A class cannot be moved to it.",
+  "refusal.examOutsideSession":
+    "The new date is not in an exam session. An exam can only be moved within one.",
+  "refusal.oneOffDate": "A one-off activity moves on its own date.",
+  "refusal.alreadyMoved": "This occurrence has already been moved.",
+  "refusal.noOccurrence":
+    "There is no occurrence of this activity on that date.",
+  "refusal.justMoved": "This occurrence was just moved.",
+  "refusal.notYourSubject": "You do not teach this subject.",
+  "refusal.noGroup": "Choose at least one group.",
+  "refusal.groupNotInSubject": "A group is not taught in this subject.",
+  "refusal.examDatePast": "The exam date is in the past.",
+  "refusal.halfHours":
+    "In an exam session, times are on the hour or the half hour.",
+  "refusal.oneHour": "In an exam session, the shortest slot is one hour.",
+  "refusal.sessionHours":
+    "In an exam session, a slot is between 08:00 and 22:00.",
+  "refusal.notExamSessionDate":
+    "The date is not in an exam session for these groups.",
+  "refusal.roomOnHoliday": "The room is closed for a holiday on that date.",
+  "refusal.justScheduled": "This exam was just scheduled.",
+  "refusal.notLinked": "Your account is not linked to a professor record.",
+  "refusal.examNotFound": "Exam not found.",
+  "refusal.notYourExam": "You can only cancel your own exams.",
+  "refusal.notAnExam": "Only an exam can be cancelled.",
+  "refusal.examStarted":
+    "Only an exam that has not started yet can be cancelled.",
+  "refusal.examCancelled": "This exam is already cancelled.",
+  "refusal.professorBusy": "Professor busy: {name} {start}-{end}.",
+  "refusal.groupBusy": "Group {group} busy: {name}.",
+  "refusal.holiday": "Holiday.",
+  "refusal.examSession": "Exam session.",
+  "refusal.notExamSession": "Not an exam session.",
   "bookings.system.noReplacement":
     "This booking was cancelled automatically. A higher-priority activity was scheduled in this room at this time, and no other suitable room or time was found on the same day or the next. You can make a new booking.",
   "bookings.system.roomTaken":
@@ -436,12 +480,12 @@ window.UniSpaceI18n.register("en", {
   "exam.date": "Exam date",
   "exam.start": "From",
   "exam.end": "To",
-  "exam.room": "Free room",
+  "exam.room": "Room",
   "exam.submit": "Schedule the exam",
   "exam.chooseFirst": "Choose at least one group and a date.",
   "exam.notInSession": "That date is not in an exam session for these groups.",
   "exam.busy": "Not free: {reason}",
-  "exam.noRoom": "No room is free for these times.",
+  "exam.noRoom": "No room can be used at this time.",
   "exam.free": "The professor and the groups are free.",
   "exam.past": "The exam date cannot be in the past.",
   "exam.checkError": "Could not check what is free. Try again.",
@@ -594,8 +638,7 @@ window.UniSpaceI18n.register("en", {
   "timetable.moveChooseRoom": "Choose a room",
   "timetable.moveFree": "Free",
   "timetable.moveBusy": "Busy",
-  "timetable.moveNoRoom":
-    "No room is free in this module. Choose another module.",
+  "timetable.moveNoRoom": "No room can be used at this time.",
   "timetable.moveFaculty": "Faculty",
   "timetable.moveAllFaculties": "All faculties",
   "timetable.moveSeats": "{n} seats",

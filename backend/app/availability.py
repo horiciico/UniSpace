@@ -35,11 +35,11 @@ from app.models import (
     Priority,
 )
 from app.planning import MODULES, hhmm, occurrences
+from app.refusals import Reason
 from app.routers.bookings import approved_busy
 
 Busy = tuple[str, time, time]  # (what is on, start, end)
-BLOCKED = {AcademicPeriodType.HOLIDAY: "Holiday.", AcademicPeriodType.EXAM_SESSION: "Exam session."}
-NOT_A_SESSION = "Not an exam session."
+BLOCKED = {AcademicPeriodType.HOLIDAY: "holiday", AcademicPeriodType.EXAM_SESSION: "examSession"}
 
 
 def _overlaps(start: time, end: time, other_start: time, other_end: time) -> bool:
@@ -115,17 +115,27 @@ def _day_state(
     return professor_busy, group_busy, room_busy, rooms
 
 
-def _reason(start: time, end: time, professor_busy, group_busy) -> str | None:
-    """Why the professor or a group cannot use start-end, or None. Names what is on."""
-    reasons: list[str] = []
+def _reason(start: time, end: time, professor_busy, group_busy) -> list[Reason]:
+    """Why the professor or a group cannot use start-end; [] when they can. Names what is on."""
+    reasons: list[Reason] = []
     clash = _first_clash(professor_busy, start, end)
     if clash is not None:
-        reasons.append(f"Professor busy: {clash[0]} {hhmm(clash[1])}-{hhmm(clash[2])}.")
+        reasons.append(
+            Reason("professorBusy", name=clash[0], start=hhmm(clash[1]), end=hhmm(clash[2]))
+        )
     for group_name, busy in group_busy:
         clash = _first_clash(busy, start, end)
         if clash is not None:
-            reasons.append(f"Group {group_name} busy: {clash[0]}.")
-    return " ".join(reasons) if reasons else None
+            reasons.append(Reason("groupBusy", group=group_name, name=clash[0]))
+    return reasons
+
+
+def _why(reasons: list[Reason]) -> dict:
+    return {
+        "available": not reasons,
+        "conflict_reason": " ".join(reasons) or None,
+        "conflict_reasons": [reason.as_dict() for reason in reasons],
+    }
 
 
 def _rooms_at(rooms, room_busy, start: time, end: time, level: int | None) -> dict:
@@ -181,15 +191,14 @@ def day_availability(
     for start, end in MODULES:
         reason = _reason(start, end, professor_busy, group_busy)
         if blocked:
-            reason = " ".join(filter(None, [BLOCKED[blocked], reason]))
+            reason.insert(0, Reason(BLOCKED[blocked]))
         elif outside:
-            reason = " ".join(filter(None, [NOT_A_SESSION, reason]))
+            reason.insert(0, Reason("notExamSession"))
         modules.append(
             {
                 "start_time": hhmm(start),
                 "end_time": hhmm(end),
-                "available": reason is None,
-                "conflict_reason": reason,
+                **_why(reason),
                 **_rooms_at(rooms, room_busy, start, end, level),
             }
         )
@@ -224,8 +233,7 @@ def interval_availability(
     return {
         "start_time": hhmm(start),
         "end_time": hhmm(end),
-        "available": reason is None,
-        "conflict_reason": reason,
+        **_why(reason),
         **_rooms_at(rooms, room_busy, start, end, level),
         "exam_session": all_in_exam_session(db, day, [group_id for group_id, _ in groups]),
     }

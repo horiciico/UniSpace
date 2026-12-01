@@ -16,7 +16,6 @@
 import uuid
 from datetime import date, time
 
-from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -42,15 +41,11 @@ from app.models import (
     User,
 )
 from app.planning import booking_window, lock_schedule, occurrences
+from app.refusals import Reason, Refused
 
-EXAM_OUTSIDE_SESSION = (
-    "The new date is not in an exam session. An exam can only be moved within one."
-)
 REFUSALS = {
-    AcademicPeriodType.HOLIDAY: "The new date is a holiday. A class cannot be moved to it.",
-    AcademicPeriodType.EXAM_SESSION: (
-        "The new date is in an exam session. A class cannot be moved to it."
-    ),
+    AcademicPeriodType.HOLIDAY: "moveOntoHoliday",
+    AcademicPeriodType.EXAM_SESSION: "moveIntoSession",
 }
 
 
@@ -120,31 +115,31 @@ def move_occurrence(
     lock_schedule(db)
     activity = db.get(Activity, activity_id)
     if activity is None:
-        raise HTTPException(404, "Activity not found.")
+        raise Refused(404, Reason("activityNotFound"))
     if activity.professor_id != professor.id:
-        raise HTTPException(403, "You can only move your own activities.")
+        raise Refused(403, Reason("notYourActivity"))
     if new_date < today:
-        raise HTTPException(400, "The new date is in the past.")
+        raise Refused(400, Reason("newDatePast"))
     try:
         start, end = booking_window(start_time, end_time)
     except ValueError as exc:
-        raise HTTPException(400, str(exc)) from exc
+        raise Refused(400, exc.args[0]) from exc
     room = db.get(Classroom, new_classroom_id)
     if room is None:
-        raise HTTPException(404, "Room not found.")
+        raise Refused(404, Reason("roomNotFound"))
     if not room.is_bookable:
-        raise HTTPException(400, "This room cannot be booked.")
+        raise Refused(400, Reason("roomNotBookable"))
     faculties = teaching_faculty_ids(db, activity) | {room.faculty_id}
     closed = day_without_classes(db, new_date, faculties, activity)
     if closed is not None:
-        raise HTTPException(400, REFUSALS[closed])
+        raise Refused(400, Reason(REFUSALS[closed]))
     if exam_outside_session(db, new_date, activity):
-        raise HTTPException(400, EXAM_OUTSIDE_SESSION)
+        raise Refused(400, Reason("examOutsideSession"))
 
     is_one_off = activity.specific_date is not None
     if is_one_off:
         if original_date != activity.specific_date:
-            raise HTTPException(400, "A one-off activity moves on its own date.")
+            raise Refused(400, Reason("oneOffDate"))
     elif (
         db.scalar(
             select(ActivityException.id).where(
@@ -154,9 +149,9 @@ def move_occurrence(
         )
         is not None
     ):
-        raise HTTPException(400, "This occurrence has already been moved.")
+        raise Refused(400, Reason("alreadyMoved"))
     if not occurrences(db, original_date, original_date, Activity.id == activity.id):
-        raise HTTPException(400, "There is no occurrence of this activity on that date.")
+        raise Refused(400, Reason("noOccurrence"))
 
     groups = [
         (group.id, group.name)
@@ -198,6 +193,6 @@ def move_occurrence(
         new = settle(db, placement, reasons, apply, options)
     except IntegrityError:
         db.rollback()
-        raise HTTPException(409, "This occurrence was just moved.") from None
+        raise Refused(409, Reason("justMoved")) from None
     db.refresh(new)
     return new, room

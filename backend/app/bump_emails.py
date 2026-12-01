@@ -17,8 +17,10 @@ from sqlalchemy.orm import Session
 from app.bump_engine import BumpPlan, Item, PlannedMove, Slot
 from app.email_service import (
     Where,
+    send_booking_cancelled_email,
     send_bump_cancelled_email,
     send_bump_rejected_email,
+    send_exam_cancelled_email,
     send_relocated_email,
     send_timetable_change_email,
 )
@@ -56,6 +58,24 @@ def queue_move_emails(
 ) -> None:
     """The students of a class or exam a professor moved. `activity_id` is the one moved from."""
     _safely(db, _professor_move, db, activity_id, original_date, moved, background_tasks)
+
+
+def queue_owner_cancel_email(
+    db: Session,
+    booking: Booking,
+    email: str,
+    was_approved: bool,
+    background_tasks: BackgroundTasks,
+) -> None:
+    """To the owner who cancelled their booking or request."""
+    _safely(db, _owner_cancelled, db, booking, email, was_approved, background_tasks)
+
+
+def queue_exam_cancel_emails(
+    db: Session, exam: Activity, background_tasks: BackgroundTasks
+) -> None:
+    """The students of an exam its professor cancelled."""
+    _safely(db, _exam_cancelled, db, exam, background_tasks)
 
 
 def _safely(db: Session, step: Callable, *args) -> None:
@@ -154,3 +174,27 @@ def _professor_move(
     ).all()
     for email in _students(db, groups):
         background_tasks.add_task(send_timetable_change_email, email, moved.name, old, new)
+
+
+def _owner_cancelled(
+    db: Session,
+    booking: Booking,
+    email: str,
+    was_approved: bool,
+    background_tasks: BackgroundTasks,
+) -> None:
+    slot = Slot(booking.classroom_id, booking.specific_date, booking.start_time, booking.end_time)
+    background_tasks.add_task(
+        send_booking_cancelled_email, email, booking.title, _where(db, slot), was_approved
+    )
+
+
+def _exam_cancelled(db: Session, exam: Activity, background_tasks: BackgroundTasks) -> None:
+    assert exam.specific_date is not None
+    slot = Slot(exam.classroom_id, exam.specific_date, exam.start_time, exam.end_time)
+    where = _where(db, slot)
+    groups = db.scalars(
+        select(ActivityGroup.group_id).where(ActivityGroup.activity_id == exam.id)
+    ).all()
+    for email in _students(db, groups):
+        background_tasks.add_task(send_exam_cancelled_email, email, exam.name, where)

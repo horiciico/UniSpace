@@ -117,12 +117,23 @@
     );
   }
 
+  // The server's refusals and busy reasons ([{code, params}], app/refusals.py) in the current
+  // language. Without codes, or with one the dictionaries do not know, the server's text is kept.
+  function reasons(list, fallback) {
+    var known = (reason) => lookup(current, "refusal." + reason.code);
+    if (!list || !list.length || !list.every(known)) return fallback;
+    return list
+      .map((reason) => t("refusal." + reason.code, reason.params))
+      .join(" ");
+  }
+
   window.UniSpaceI18n = {
     languages: LANGUAGES.slice(),
     register: (language, dictionary) => {
       dictionaries[language] = dictionary;
     },
     t: t,
+    reasons: reasons,
     current: () => current,
     setLanguage: setLanguage,
     apply: applyTo,

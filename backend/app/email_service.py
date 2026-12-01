@@ -403,3 +403,39 @@ def send_timetable_change_email(to_email: str, subject_name: str, old: Where, ne
             rows=[("Activity", subject_name), ("Before", str(old)), ("Now", str(new))],
         ),
     )
+
+
+def send_booking_cancelled_email(
+    to_email: str, title: str, where: Where, was_approved: bool
+) -> None:
+    """To the owner, confirming what they cancelled."""
+    ro_what = "rezervarea" if was_approved else "cererea de rezervare"
+    en_what = "booking" if was_approved else "booking request"
+    _send_change(
+        to_email,
+        "Anulare confirmată · Cancellation confirmed",
+        _Section(
+            intro=f"Ai anulat {ro_what}.",
+            rows=[("Titlu", title), ("Anulat", str(where))],
+        ),
+        _Section(
+            intro=f"You cancelled your {en_what}.",
+            rows=[("Title", title), ("Cancelled", str(where))],
+        ),
+    )
+
+
+def send_exam_cancelled_email(to_email: str, subject_name: str, where: Where) -> None:
+    """To a student of a group whose exam was cancelled."""
+    _send_change(
+        to_email,
+        "Examen anulat · Exam cancelled",
+        _Section(
+            intro="Un examen din orarul tău a fost anulat.",
+            rows=[("Examen", subject_name), ("Era programat", str(where))],
+        ),
+        _Section(
+            intro="An exam in your timetable has been cancelled.",
+            rows=[("Exam", subject_name), ("Was scheduled", str(where))],
+        ),
+    )

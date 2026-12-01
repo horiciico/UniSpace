@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.academic_calendar import get_period_type_for_date
 from app.auth import get_current_user
 from app.bump_api import BumpFields, BumpOptions, check_plan, settle
+from app.bump_emails import queue_owner_cancel_email
 from app.bump_engine import Placement
 from app.db import get_db
 from app.models import (
@@ -221,18 +222,28 @@ def my_bookings(
 
 @router.delete("/{booking_id}")
 def cancel_booking(
-    booking_id: uuid.UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+    booking_id: uuid.UUID,
+    background_tasks: BackgroundTasks,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ) -> dict:
-    """Cancel your own pending booking. The row is kept with status cancelled."""
+    """Cancel your own pending request, or your approved booking that has not started yet (D-037).
+    The row is kept with status cancelled, and you are emailed."""
+    lock_schedule(db)  # a bump may be moving this booking right now
     booking = db.get(Booking, booking_id)
     if booking is None:
         raise HTTPException(404, "Booking not found.")
     if booking.user_id != user.id:
         raise HTTPException(403, "You can only cancel your own bookings.")
-    if booking.status != BookingStatus.PENDING:
-        raise HTTPException(409, "Only a pending booking can be cancelled.")
+    if booking.status not in (BookingStatus.PENDING, BookingStatus.APPROVED):
+        raise HTTPException(409, "Only a pending or approved booking can be cancelled.")
+    was_approved = booking.status == BookingStatus.APPROVED
+    starts = datetime.combine(booking.specific_date, booking.start_time, tzinfo=LOCAL_TZ)
+    if was_approved and starts <= local_now():
+        raise HTTPException(409, "Only a booking that has not started yet can be cancelled.")
     booking.status = BookingStatus.CANCELLED
     db.commit()
+    queue_owner_cancel_email(db, booking, user.email, was_approved, background_tasks)
     room = db.get(Classroom, booking.classroom_id)
     assert room is not None
     return booking_out(booking, room.name, _faculty_name(db, room))

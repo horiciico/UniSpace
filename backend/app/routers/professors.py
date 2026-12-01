@@ -20,9 +20,9 @@ from sqlalchemy.orm import Session
 from app.auth import get_current_user
 from app.availability import day_availability, interval_availability
 from app.bump_api import BumpFields, BumpOptions
-from app.bump_emails import queue_move_emails
+from app.bump_emails import queue_exam_cancel_emails, queue_move_emails
 from app.db import get_db
-from app.exams import professor_subjects, schedule_exam
+from app.exams import cancel_exam, professor_subjects, schedule_exam
 from app.models import (
     Activity,
     ActivityGroup,
@@ -37,6 +37,7 @@ from app.models import (
 from app.moves import move_occurrence
 from app.planning import hhmm, local_now, local_today, occurrences, week_monday
 from app.professors import get_professor_for_user
+from app.refusals import Reason, Refused
 from app.routers.schedule import activity_items
 
 router = APIRouter(prefix="/api/professors", tags=["professors"])
@@ -192,7 +193,7 @@ def my_availability(
     _require_professor(user)
     professor = get_professor_for_user(db, user)
     if professor is None:
-        raise HTTPException(403, "Your account is not linked to a professor record.")
+        raise Refused(403, Reason("notLinked"))
     groups = _groups_of(db, group_ids)
     return {
         "date": day.isoformat(),
@@ -216,7 +217,7 @@ def my_interval_availability(
     _require_professor(user)
     professor = get_professor_for_user(db, user)
     if professor is None:
-        raise HTTPException(403, "Your account is not linked to a professor record.")
+        raise Refused(403, Reason("notLinked"))
     if end_time <= start_time:
         raise HTTPException(400, "end_time must be after start_time")
     groups = _groups_of(db, group_ids)
@@ -242,7 +243,7 @@ def move_activity(
     _require_professor(user)
     professor = get_professor_for_user(db, user)
     if professor is None:
-        raise HTTPException(403, "Your account is not linked to a professor record.")
+        raise Refused(403, Reason("notLinked"))
     new, room = move_occurrence(
         db,
         professor,
@@ -291,7 +292,7 @@ def schedule_exam_route(
     _require_professor(user)
     professor = get_professor_for_user(db, user)
     if professor is None:
-        raise HTTPException(403, "Your account is not linked to a professor record.")
+        raise Refused(403, Reason("notLinked"))
     exam, room, group_names = schedule_exam(
         db,
         professor,
@@ -316,3 +317,20 @@ def schedule_exam_route(
         "room_name": room.name,
         "groups": group_names,
     }
+
+
+@router.post("/me/exams/{activity_id}/cancel")
+def cancel_exam_route(
+    activity_id: uuid.UUID,
+    background_tasks: BackgroundTasks,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Cancel a future exam the signed-in professor owns, and email its students (D-037)."""
+    _require_professor(user)
+    professor = get_professor_for_user(db, user)
+    if professor is None:
+        raise Refused(403, Reason("notLinked"))
+    exam = cancel_exam(db, professor, activity_id, local_now())
+    queue_exam_cancel_emails(db, exam, background_tasks)
+    return {"id": str(exam.id), "status": exam.status.value}

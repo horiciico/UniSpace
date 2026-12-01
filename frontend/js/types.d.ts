@@ -5,6 +5,7 @@ interface Window {
     current(): string;
     setLanguage(lang: string): void;
     t(key: string, vars?: Record<string, string | number>): string;
+    reasons(list: any[] | undefined, fallback: any): any;
     apply(root?: ParentNode): void;
   };
   UniSpaceApi: {
