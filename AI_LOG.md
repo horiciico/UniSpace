@@ -8,6 +8,13 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-01 · A subgroup's timetable shows only its labs again
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: after a fresh import the timetable filtered by subgroup shows only the labs; find the cause and a solution.
+What I got: the fix (a subgroup attends the classes ULBS's own timetable for it lists) was only on the unmerged branch feat/subgroup-timetable, so an import run from main did not make the links. Its two commits are brought onto main's line; its decision takes the next free ID, D-039 (D-035 is now the priority levels), and loses its Confirmed line. The new group-timetable address also follows `ULBS_SCHEDULE_URL`.
+Tests changed: none of the existing ones; the base-URL test now sets the variable in a fresh interpreter and checks all six addresses.
+Result: `node scripts/test-all.mjs` passes (1539 tests, 4 checks). Not pushed; the import has not been run with it on the VM.
+
 ## 2026-12-01 · A setting for the timetable site's address
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: make the address of the timetable site (schedule.ulbsibiu.ro) a setting, because the Azure server cannot reach it and the user routes it through a relay, with `host.docker.internal` reachable from the backend.

@@ -28,7 +28,7 @@ SCHEDULE_URL = SCHEDULE_BASE_URL + "/api/faculties/{code}/schedule/weekly"
 # The weekly schedule can be several MB and slow to build on the ULBS side.
 SCHEDULE_TIMEOUT = httpx.Timeout(connect=15.0, read=300.0, write=15.0, pool=15.0)
 MAX_CONCURRENT_SCHEDULES = 2
-FORMATION_URL = "https://schedule.ulbsibiu.ro/api/faculties/{code}/study-formations/{formation}/schedule"
+FORMATION_URL = SCHEDULE_BASE_URL + "/api/faculties/{code}/study-formations/{formation}/schedule"
 MAX_CONCURRENT_FORMATIONS = 4  # per faculty
 GROUP_LEVELS = (0, 1)  # the studyFormation levels of subgroups and groups; years are not asked
 SCHEDULES_DIR = Path("data/schedules")  # relative to the working directory (/app in the image)
