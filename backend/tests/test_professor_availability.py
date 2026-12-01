@@ -719,3 +719,121 @@ def test_the_interval_is_for_professors_only(db, world, monkeypatch) -> None:
         .status_code
         == 401
     )
+
+
+# --- rooms a bump could take (D-037) --------------------------------------------------------
+
+
+def bumpable_ids(entry: dict) -> set[str]:
+    return {room["id"] for room in entry["bumpable_classrooms"]}
+
+
+def book(db: Session, room: Classroom, span) -> None:
+    user = User(email=f"s.{uuid.uuid4().hex[:8]}@ulbsibiu.ro", name="S", role=Role.STUDENT)
+    db.add(user)
+    db.flush()
+    db.add(
+        Booking(
+            user_id=user.id,
+            classroom_id=room.id,
+            specific_date=date(2026, 11, 16),
+            start_time=span[0],
+            end_time=span[1],
+            title="t",
+            status=BookingStatus.APPROVED,
+        )
+    )
+    db.flush()
+
+
+def test_a_class_move_lists_the_rooms_taken_only_by_lower_levels(db, world, monkeypatch) -> None:
+    client = make_client(db)
+    moved = world["weekly"]("Algebra", M0, professor=world["ulbs_id"])
+    world["one_off"]("Exam", date(2026, 11, 16), M2, room=world["room_b"])  # level 4
+    book(db, world["room_a"], M2)  # level 1
+    world["weekly"]("Other course", M1, room=world["room_b"])  # level 5, equal
+    book(db, world["room_a"], M1)
+    signed_in_professor(db, client, monkeypatch, world)
+
+    body = get_day(client, MON, exclude_activity_id=str(moved.id))
+
+    a, b = str(world["room_a"].id), str(world["room_b"].id)
+    taken = module_at(body, M2[0])
+    assert {a, b} <= bumpable_ids(taken)
+    assert not {a, b} & room_ids(taken)
+    module = module_at(body, M1[0])
+    assert a in bumpable_ids(module) and b not in bumpable_ids(module) | room_ids(module)
+
+
+def test_a_room_with_one_equal_occupant_is_not_bumpable(db, world, monkeypatch) -> None:
+    client = make_client(db)
+    moved = world["one_off"]("My exam", date(2026, 11, 17), M0, professor=world["ulbs_id"])
+    world["one_off"]("Other exam", date(2026, 11, 16), M1, room=world["room_b"])
+    book(db, world["room_b"], M1)
+    signed_in_professor(db, client, monkeypatch, world)
+
+    module = module_at(get_day(client, MON, exclude_activity_id=str(moved.id)), M1[0])
+
+    assert str(world["room_b"].id) not in bumpable_ids(module)
+
+
+def test_without_a_moved_activity_nothing_is_bumpable(db, world, monkeypatch) -> None:
+    client = make_client(db)
+    book(db, world["room_b"], M2)
+    signed_in_professor(db, client, monkeypatch, world)
+
+    assert module_at(get_day(client, MON), M2[0])["bumpable_classrooms"] == []
+
+
+def own_class_beside(world: dict, group: str) -> Activity:
+    """The moved course, with another course of the same professor on M1 in room b."""
+    moved = world["weekly"]("Algebra", M0, professor=world["ulbs_id"])
+    world["weekly"](
+        "Own class",
+        M1,
+        professor=world["ulbs_id"],
+        room=world["room_b"],
+        groups=(world[group],),
+    )
+    return moved
+
+
+@pytest.mark.parametrize("busy_group, available", [("group_b", True), ("group_a", False)])
+def test_a_class_move_is_blocked_by_busy_groups_not_by_the_professors_own_classes(
+    db, world, monkeypatch, busy_group, available
+) -> None:
+    client = make_client(db)
+    moved = own_class_beside(world, busy_group)
+    signed_in_professor(db, client, monkeypatch, world)
+
+    body = get_day(
+        client, MON, exclude_activity_id=str(moved.id), group_ids=[str(world["group_a"].id)]
+    )
+
+    module = module_at(body, M1[0])
+    assert module["available"] is available
+    # Their own class's room can be picked too (they sit side by side).
+    assert str(world["room_b"].id) in room_ids(module)
+
+
+def test_an_exam_move_is_still_blocked_by_the_professors_class(db, world, monkeypatch) -> None:
+    client = make_client(db)
+    moved = world["one_off"]("My exam", date(2026, 11, 17), M0, professor=world["ulbs_id"])
+    world["weekly"]("Own class", M1, professor=world["ulbs_id"])
+    signed_in_professor(db, client, monkeypatch, world)
+
+    module = module_at(get_day(client, MON, exclude_activity_id=str(moved.id)), M1[0])
+
+    assert module["available"] is False
+
+
+def test_the_interval_lists_the_rooms_an_exam_could_bump(db, world, monkeypatch) -> None:
+    client = make_client(db)
+    book(db, world["room_b"], M2)
+    world["one_off"]("Other exam", date(2026, 11, 16), M2, room=world["room_a"])
+    signed_in_professor(db, client, monkeypatch, world)
+
+    body = get_interval(client, MON, "11:00", "13:00")
+
+    ours = {str(world["room_a"].id), str(world["room_b"].id)}
+    assert bumpable_ids(body) & ours == {str(world["room_b"].id)}
