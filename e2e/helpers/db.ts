@@ -30,3 +30,9 @@ export function addDays(iso: string, days: number): string {
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 }
+
+/** Reads the E2E database, for what the interface does not show. One value per line. */
+export function query(sql: string): string[] {
+  const output = compose("exec", "-T", "db", "psql", "-U", "e2e", "-d", "unispace_e2e", "-tAc", sql);
+  return output.trim().split("\n").filter(Boolean);
+}
