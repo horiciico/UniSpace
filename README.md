@@ -139,9 +139,11 @@ cd e2e
 npm ci
 npx playwright install chromium   # first time only
 npm run test:e2e                  # headless
-npm run test:e2e:headed           # with a visible browser
+npm run test:e2e:headed           # with a visible browser, slowed down to be watched
 npm run test:e2e:ui               # step by step, in Playwright's interface
 ```
+
+A headed run waits 800 ms before each action; set `E2E_SLOWMO` (milliseconds, `0` for full speed) to change that. Each test opens its own window, so that it starts clean.
 
 Each test starts from the dataset of `backend/scripts/seed_e2e.py`, dated from the current week.
 

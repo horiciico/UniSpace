@@ -5,7 +5,7 @@
  */
 import { test as base, type BrowserContext, type Page } from "@playwright/test";
 import { resetDb, type Role, type Scenario, type Seed } from "./db";
-import { BASE_URL } from "./stack";
+import { BASE_URL, SLOWMO } from "./stack";
 
 /** What a browser context starts with: the session cookie, and the interface in English. */
 export function storageStateFor(role: Role, seed: Seed) {
@@ -64,6 +64,9 @@ export const test = base.extend<Fixtures>({
       page.on("pageerror", (error) => consoleErrors.push(`${role} ${error.message}`));
       return page;
     });
+    // Watched runs: leave the last screen up for a moment before the windows close.
+    const last = contexts.at(-1)?.pages()[0];
+    if (SLOWMO && last) await last.waitForTimeout(3000);
     for (const context of contexts) await context.close();
   },
 });

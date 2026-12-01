@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { BASE_URL, COMPOSE, REPO } from "./helpers/stack";
+import { BASE_URL, COMPOSE, REPO, SLOWMO } from "./helpers/stack";
 
 export default defineConfig({
   testDir: "./tests",
@@ -9,12 +9,14 @@ export default defineConfig({
   // One retry records a trace; a test that passes only then still fails the run.
   retries: 1,
   failOnFlakyTests: true,
-  timeout: 60_000,
+  // A slowed run takes longer.
+  timeout: SLOWMO ? 300_000 : 60_000,
   expect: { timeout: 10_000 },
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     ...devices["Desktop Chrome"],
     baseURL: BASE_URL,
+    launchOptions: { slowMo: SLOWMO },
     locale: "en-GB",
     timezoneId: "Europe/Bucharest",
     trace: "on-first-retry",

@@ -8,6 +8,13 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-01 · Slow down headed end-to-end runs
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: a headed run opens a window per test and goes too fast to follow.
+What I got: headed runs wait 800 ms before each action and hold the last screen for 3 s; `E2E_SLOWMO` changes the delay. One window per test is kept, for isolation.
+Tests changed: none.
+Result: `npm run test:e2e` 19 of 19; the bookings spec headed took 25 s instead of 7 s; `node scripts/test-all.mjs` passes (1522 tests, 4 checks).
+
 ## 2026-12-01 · Playwright end-to-end tests (issue #48)
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: a deterministic Playwright suite for the critical journeys, on its own test database, in seven tasks; then approved the plan.
