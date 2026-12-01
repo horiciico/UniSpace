@@ -8,6 +8,13 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-01 · A setting for the timetable site's address
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: make the address of the timetable site (schedule.ulbsibiu.ro) a setting, because the Azure server cannot reach it and the user routes it through a relay, with `host.docker.internal` reachable from the backend.
+What I got: `ULBS_SCHEDULE_URL` (empty means the university's own site; spaces and a trailing slash are removed) read once in `etl/common.py` and used by the five URLs of the import; documented in `.env.example`. `extra_hosts` was already in docker-compose.prod.yml, so it was not added again.
+Tests changed: none of the existing ones; seven new in etl/tests/test_schedule_base_url.py.
+Result: `node scripts/test-all.mjs` passes (1530 tests, 4 checks). Nothing was pushed or deployed; whether the relay works was not tested.
+
 ## 2026-12-01 · Drop the schema of replaced designs
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: find the tables and columns left over from features that changed, remove them, check nothing broke, and push to main.

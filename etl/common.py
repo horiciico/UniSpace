@@ -4,6 +4,18 @@ import json
 import os
 from pathlib import Path
 
+DEFAULT_SCHEDULE_URL = "https://schedule.ulbsibiu.ro"
+
+
+def schedule_base_url(value: str | None) -> str:
+    """The timetable site's address: `value` (ULBS_SCHEDULE_URL) without spaces or a trailing slash,
+    else the university's own site. Set it only to reach the site through a relay."""
+    cleaned = (value or "").strip().rstrip("/")
+    return cleaned or DEFAULT_SCHEDULE_URL
+
+
+SCHEDULE_BASE_URL = schedule_base_url(os.environ.get("ULBS_SCHEDULE_URL"))
+
 
 def describe_db_error(exc: Exception) -> str:
     """The error's class and SQLSTATE only: its message and parameters can hold names and emails."""

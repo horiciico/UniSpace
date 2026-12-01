@@ -58,13 +58,13 @@ from app.models import (
     Status,
     StudentGroup,
 )
-from etl.common import describe_db_error
+from etl.common import SCHEDULE_BASE_URL, describe_db_error
 from etl.schedule.common import TIMEOUT_SECONDS
 from etl.schedule.download import DownloadResult, download_schedules, format_download_summary
 
 # The path's faculty is ignored by the API; `?faculty=` selects the owning faculty's rooms.
 # Owner-less rooms only appear in the list without the parameter, so both are read.
-ROOMS_URL = "https://schedule.ulbsibiu.ro/api/faculties/ing/rooms"
+ROOMS_URL = SCHEDULE_BASE_URL + "/api/faculties/ing/rooms"
 
 DAY_NUMBERS = {
     "Monday": 1, "Tuesday": 2, "Wednesday": 3, "Thursday": 4,
