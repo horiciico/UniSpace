@@ -16,6 +16,7 @@
 - PATTERN-009 · Frontend unit tests load the real page markup, dictionaries and scripts in jsdom · candidate
 - PATTERN-008 · Keep the translation dictionaries complete with a test that reads the pages · candidate
 - PATTERN-010 · Take the schedule lock before a clash check · candidate
+- PATTERN-011 · A shared panel is a script that draws into a container its caller gives it · candidate
 
 ---
 
@@ -99,3 +100,12 @@
 - **Example:** backend/app/exams.py (schedule_exam), backend/tests/test_schedule_lock.py
 - **Why:** Without it, two requests at once both pass the check and double-book.
 - **Source:** code · confidence medium
+
+## PATTERN-011 · A shared panel is a script that draws into a container its caller gives it
+- **Status:** candidate
+- **Use when:** several screens show the same block built from data.
+- **How:** One script exposes `create(container)` on a `window.UniSpace*` name and returns `show`, `clear` and `redraw`. The page script owns the requests, ignores stale answers and calls `redraw` on a language change. Styles go in `styles/components/<name>.css`.
+- **Example:** frontend/js/bump-preview.js, frontend/js/move.js
+- **Why:** The dialogs, the booking form and the admin table share one look and one set of texts.
+- **Source:** code · confidence medium
+
