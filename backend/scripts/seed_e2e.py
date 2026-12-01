@@ -180,8 +180,148 @@ def seed(db, weeks: dict[str, date]) -> dict:
     }
 
 
-# Extra rows a spec asks for, on top of the base dataset.
-SCENARIOS = {"base": lambda db, weeks, ids: None}
+# --- scenarios: extra rows a spec asks for, on top of the base dataset ---------------------------
+# All happen on the Wednesday of week 2 ("D"). Rows are written directly: they set the scene.
+
+
+def _day(weeks: dict[str, date]) -> date:
+    return weeks["next"] + timedelta(days=2)
+
+
+def _activity(db, key, name, kind, room, day, start, end, **more):
+    from app import models as m
+
+    priority = m.Priority.EXAM if kind == "EXAM" else m.Priority.COURSE
+    db.add(
+        m.Activity(
+            id=uid(key),
+            name=name,
+            type=m.ActivityType(kind),
+            priority=priority,
+            classroom_id=uid("room-" + room),
+            day_of_week=day.isoweekday(),
+            specific_date=day,
+            start_time=start,
+            end_time=end,
+            **more,
+        )
+    )
+    db.flush()
+    return str(uid(key))
+
+
+def _booking(db, key, title, room, day, start, end):
+    from app import models as m
+
+    db.add(
+        m.Booking(
+            id=uid(key),
+            user_id=uid("user-student"),
+            classroom_id=uid("room-" + room),
+            specific_date=day,
+            start_time=start,
+            end_time=end,
+            title=title,
+            status=m.BookingStatus.APPROVED,
+            priority=m.Priority.STUDENT,
+        )
+    )
+    db.flush()
+    return str(uid(key))
+
+
+def _faculty_b_exam(db, weeks) -> str:
+    """Faculty B is in its exam session in week 2 while A teaches (D-028), and its exam is held in
+    a room of A: the only way a class move can meet an exam."""
+    from app import models as m
+
+    db.add(
+        m.AcademicPeriod(
+            name="Sesiune B E2E",
+            faculty_id=uid("fb"),
+            type=m.AcademicPeriodType.EXAM_SESSION,
+            start_date=weeks["next"],
+            end_date=weeks["next"] + timedelta(6),
+        )
+    )
+    exam = _activity(
+        db,
+        "exam-b",
+        "Examen B",
+        "EXAM",
+        "A102",
+        _day(weeks),
+        time(10),
+        time(11),
+        professor_id=uid("prof-b"),
+        professor_name="Prof B E2E",
+    )
+    db.add(m.ActivityGroup(activity_id=uid("exam-b"), group_id=uid("group-E2E-B1")))
+    return exam
+
+
+def _fill(db, room, day, *spans) -> None:
+    """Classes that cannot be bumped, with no professor or group to be busy."""
+    for start, end in spans:
+        _activity(db, f"fill-{room}-{day}-{start}", "Ocupat", "COURSE", room, day, start, end)
+
+
+WHOLE_DAY = (time(8), time(22))
+
+
+def cascade(db, weeks) -> dict:
+    """The exam can only go to B201, where a student booking sits and can move to another time."""
+    day = _day(weeks)
+    _fill(db, "A103", day, (time(10), time(11)))
+    return {
+        "date": day.isoformat(),
+        "exam": _faculty_b_exam(db, weeks),
+        "booking": _booking(db, "b201", "Club de dezbateri", "B201", day, time(10), time(11)),
+    }
+
+
+def cascade_full(db, weeks) -> dict:
+    """As cascade, but the student booking has no other room or time, so it is cancelled."""
+    day, after = _day(weeks), _day(weeks) + timedelta(1)
+    data = {"date": day.isoformat(), "exam": _faculty_b_exam(db, weeks)}
+    _fill(db, "A103", day, WHOLE_DAY)
+    # Around the class that moves into A102, 09:40 to 11:10.
+    _fill(db, "A102", day, (time(8), time(9, 30)), (time(11, 20), time(22)))
+    _fill(db, "B201", day, (time(8), time(10)), (time(11), time(22)))
+    for room in ("A102", "A103", "B201"):
+        _fill(db, room, after, WHOLE_DAY)
+    data["booking"] = _booking(db, "b201", "Club de dezbateri", "B201", day, time(10), time(11))
+    return data
+
+
+def unresolvable(db, weeks) -> dict:
+    """Every room the exam could use is taken, that day and the next."""
+    day, after = _day(weeks), _day(weeks) + timedelta(1)
+    exam = _faculty_b_exam(db, weeks)
+    _fill(db, "A103", day, WHOLE_DAY)
+    _fill(db, "B201", day, WHOLE_DAY)
+    _fill(db, "A102", day, (time(8), time(9, 30)), (time(11, 20), time(22)))
+    for room in ("A102", "A103", "B201"):
+        _fill(db, room, after, WHOLE_DAY)
+    return {"date": day.isoformat(), "exam": exam}
+
+
+def student_booking(db, weeks) -> dict:
+    """An approved student booking on D, 08:00 to 09:30, in A103."""
+    day = _day(weeks)
+    return {
+        "date": day.isoformat(),
+        "booking": _booking(db, "a103", "Seara de film", "A103", day, time(8), time(9, 30)),
+    }
+
+
+SCENARIOS = {
+    "base": lambda db, weeks: {},
+    "cascade": cascade,
+    "cascade_full": cascade_full,
+    "unresolvable": unresolvable,
+    "student_booking": student_booking,
+}
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -212,7 +352,7 @@ def main(argv: list[str] | None = None) -> None:
         tables = ", ".join(f'"{table.name}"' for table in Base.metadata.sorted_tables)
         db.execute(text(f"TRUNCATE TABLE {tables} RESTART IDENTITY CASCADE"))
         data = seed(db, weeks)
-        SCENARIOS[args.scenario](db, weeks, data)
+        data["scenario"] = SCENARIOS[args.scenario](db, weeks)
         db.commit()
     data["today"] = local_today().isoformat()
     data["weeks"] = {name: day.isoformat() for name, day in weeks.items()}

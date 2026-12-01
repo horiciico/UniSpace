@@ -2,7 +2,13 @@
 import { compose } from "./stack";
 
 export type Role = "admin" | "professor" | "student_org" | "student";
-export type Scenario = "base" | "cascade" | "unresolvable" | "etl";
+export type Scenario =
+  | "base"
+  | "cascade"
+  | "cascade_full"
+  | "unresolvable"
+  | "student_booking"
+  | "etl";
 
 export interface Seed {
   today: string;
@@ -14,6 +20,8 @@ export interface Seed {
   users: Record<Role, string>;
   classes: Record<string, string>;
   cookies: Record<Role, string>;
+  /** What the scenario added: its date and the ids of its rows. */
+  scenario: Record<string, string>;
 }
 
 export function resetDb(scenario: Scenario = "base"): Seed {
