@@ -11,9 +11,9 @@ from pathlib import Path
 
 import httpx
 
-from etl.common import write_json_atomic
+from etl.common import SCHEDULE_BASE_URL, write_json_atomic
 
-PROFESSORS_URL = "https://schedule.ulbsibiu.ro/api/faculties/{code}/professors"
+PROFESSORS_URL = SCHEDULE_BASE_URL + "/api/faculties/{code}/professors"
 PER_PAGE = 500
 TIMEOUT_SECONDS = 30.0
 PROFESSORS_DIR = Path("data/professors")  # relative to the working directory (/app in the image)

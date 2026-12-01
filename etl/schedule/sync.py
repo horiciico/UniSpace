@@ -15,10 +15,11 @@ from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
 from app.models import Faculty, PlanningTimeUnit, PlanningUnitType
+from etl.common import SCHEDULE_BASE_URL
 from etl.schedule.common import TIMEOUT_SECONDS, format_table
 
-FACULTIES_URL = "https://schedule.ulbsibiu.ro/api/faculties"
-PLANNING_UNITS_URL = "https://schedule.ulbsibiu.ro/api/faculties/{code}/planning-time-units"
+FACULTIES_URL = SCHEDULE_BASE_URL + "/api/faculties"
+PLANNING_UNITS_URL = SCHEDULE_BASE_URL + "/api/faculties/{code}/planning-time-units"
 MAX_CONCURRENT_FACULTIES = 3
 # Resolution order: semester first, then module (see fetch_active_planning_unit).
 UNIT_TYPES = ("semester", "module")

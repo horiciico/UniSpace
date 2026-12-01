@@ -17,10 +17,10 @@ from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
 from app.models import Faculty, PlanningTimeUnit
-from etl.common import write_json_atomic
+from etl.common import SCHEDULE_BASE_URL, write_json_atomic
 from etl.schedule.common import format_table
 
-SCHEDULE_URL = "https://schedule.ulbsibiu.ro/api/faculties/{code}/schedule/weekly"
+SCHEDULE_URL = SCHEDULE_BASE_URL + "/api/faculties/{code}/schedule/weekly"
 # The weekly schedule can be several MB and slow to build on the ULBS side.
 SCHEDULE_TIMEOUT = httpx.Timeout(connect=15.0, read=300.0, write=15.0, pool=15.0)
 MAX_CONCURRENT_SCHEDULES = 2
