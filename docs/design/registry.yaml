@@ -266,3 +266,16 @@ designs:
       - docs/design/screens/DS-unispace-bump-preview.admin.dark.png
     design_ref: docs/design/mocks/DS-unispace-bump-preview.html
     status: implemented  # mock confirmed 2026-12-01; built 2026-12-01; looked at in headless Chrome with sample data; tests in frontend/tests/unit/bump-preview.test.js
+
+  - id: DS-unispace-cancel
+    kind: screen
+    source: frontend/js/pages/bookings.js  # and frontend/js/pages/timetable.js (the exam in the details dialog); D-037
+    screenshots:
+      - docs/design/screens/DS-unispace-cancel.booking.light.png
+      - docs/design/screens/DS-unispace-cancel.booking.dark.png
+      - docs/design/screens/DS-unispace-cancel.booking.small.png
+      - docs/design/screens/DS-unispace-cancel.details.light.png
+      - docs/design/screens/DS-unispace-cancel.exam.light.png
+      - docs/design/screens/DS-unispace-cancel.exam.dark.png
+    design_ref: docs/design/mocks/DS-unispace-cancel.html
+    status: implemented  # mock confirmed and built 2026-12-01; looked at in headless Chrome with sample data; tests in frontend/tests/unit/cancel-screens.test.js

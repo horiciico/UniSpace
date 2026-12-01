@@ -107,6 +107,12 @@
     scheduleExam: (body, preview) =>
       send("POST", "/professors/me/exams" + dryRun(preview), body),
     // Moves one occurrence (C-009): { original_date, new_date, start_time, end_time, new_classroom_id }.
+    // Cancels your own future exam (C-011). Resolves with { id, status }.
+    cancelExam: (id) =>
+      send(
+        "POST",
+        "/professors/me/exams/" + encodeURIComponent(id) + "/cancel",
+      ),
     moveActivity: (id, body, preview) =>
       send(
         "POST",

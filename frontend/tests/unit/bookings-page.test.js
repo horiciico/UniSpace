@@ -170,7 +170,7 @@ describe("bookings page: the user's requests", () => {
   beforeEach(() => vi.resetModules());
   afterEach(tidy);
 
-  it("lists the requests with their status, and offers cancel only for a pending one", async () => {
+  it("lists the requests with their status, and offers cancel for a pending or a future approved one", async () => {
     await setup();
 
     expect(rows()).toHaveLength(4);
@@ -189,7 +189,8 @@ describe("bookings page: the user's requests", () => {
     expect(approved.querySelector(".booking-meta").textContent).toContain(
       "Aula · Campus",
     );
-    expect(approved.querySelector("button")).toBeNull();
+    expect(approved.querySelector("button").textContent).toBe("Cancel");
+    expect(cancelled.querySelector("button")).toBeNull();
     expect(cancelled.querySelector(".pill").textContent).toBe("Cancelled");
     expect(cancelled.querySelector(".pill").className).toBe("pill");
     expect(unknown.querySelector(".pill").textContent).toBe("mystery");

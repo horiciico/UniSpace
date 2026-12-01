@@ -69,6 +69,7 @@ interface Window {
       groupIds: string[],
     ): Promise<any>;
     scheduleExam(body: Record<string, any>, preview?: boolean): Promise<any>;
+    cancelExam(id: string): Promise<any>;
   };
   UniSpaceAuth: {
     ready: Promise<any>;

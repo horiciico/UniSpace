@@ -60,6 +60,8 @@
   var state = {
     user: null,
     mineKey: "",
+    mine: [],
+    confirm: null, // { id, sending }: the approved booking being cancelled
     mineError: false,
     formKey: "",
     formError: false,
@@ -330,6 +332,11 @@
 
     var actions = document.createElement("span");
     actions.className = "btn-group";
+    if (state.confirm && state.confirm.id === booking.id) {
+      askToCancel(booking, text, actions);
+      item.appendChild(actions);
+      return item;
+    }
     var info = bookings.statusInfo(booking.status);
     var pill = document.createElement("span");
     pill.className = info.pill;
@@ -345,7 +352,14 @@
         t("bookings.cancelAria", { title: booking.title }),
       );
       cancel.addEventListener("click", () => {
-        cancelRequest(booking.id);
+        // A pending request is cancelled at once; an approved booking asks first.
+        if (booking.status !== "approved") {
+          cancelRequest(booking.id);
+          return;
+        }
+        state.confirm = { id: booking.id, sending: false };
+        setMineStatus("");
+        drawMine();
       });
       actions.appendChild(cancel);
     }
@@ -353,15 +367,78 @@
     return item;
   }
 
+  function actionButton(className, key, disabled, onClick) {
+    var node = document.createElement("button");
+    node.type = "button";
+    node.className = className;
+    node.textContent = t(key);
+    node.disabled = disabled;
+    node.addEventListener("click", onClick);
+    return node;
+  }
+
+  // The confirm step, in the booking's own row.
+  function askToCancel(booking, text, actions) {
+    var ask = document.createElement("span");
+    ask.setAttribute("role", "alert");
+    ask.textContent = t("bookings.confirmCancel");
+    text.appendChild(document.createElement("br"));
+    text.appendChild(ask);
+    var sending = state.confirm.sending;
+    actions.appendChild(
+      actionButton("btn btn-small", "bookings.keep", sending, () => {
+        state.confirm = null;
+        drawMine();
+      }),
+    );
+    actions.appendChild(
+      actionButton(
+        "btn btn-small btn-primary",
+        "bookings.cancelBooking",
+        sending,
+        () => {
+          cancelApproved(booking.id);
+        },
+      ),
+    );
+  }
+
+  function cancelApproved(id) {
+    state.confirm.sending = true;
+    drawMine();
+    api
+      .cancelBooking(id)
+      .then(() => {
+        state.confirm = null;
+        window.UniSpaceUI.toast(t("bookings.cancelledBooking"));
+        return loadMine();
+      })
+      .catch((error) => {
+        state.confirm = null;
+        drawMine();
+        setMineStatus(
+          error.status === 409
+            ? "bookings.errorCancelBooking"
+            : "bookings.errorGeneric",
+          true,
+        );
+      });
+  }
+
+  function drawMine() {
+    list.textContent = "";
+    state.mine.forEach((booking) => {
+      list.appendChild(row(booking));
+    });
+  }
+
   function loadMine() {
     setMineStatus("bookings.loading");
     return api
       .myBookings()
       .then((rows) => {
-        list.textContent = "";
-        rows.forEach((booking) => {
-          list.appendChild(row(booking));
-        });
+        state.mine = rows;
+        drawMine();
         setMineStatus(rows.length ? "" : "bookings.emptyMine");
       })
       .catch(() => {

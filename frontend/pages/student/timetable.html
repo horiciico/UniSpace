@@ -84,19 +84,29 @@
 
     <dialog class="tt-dialog" id="tt-dialog" aria-labelledby="tt-d-title">
       <h2 id="tt-d-title"></h2>
-      <p><span class="pill pill--info" id="tt-d-kind"></span></p>
-      <dl>
-        <dt data-i18n="timetable.date">Data</dt><dd id="tt-d-date"></dd>
-        <dt data-i18n="timetable.time">Ora</dt><dd id="tt-d-time"></dd>
-        <dt data-i18n="timetable.room">Sală</dt><dd id="tt-d-room"></dd>
-        <dt data-i18n="timetable.professor">Profesor</dt><dd id="tt-d-professor"></dd>
-        <dt data-i18n="timetable.groups">Grupe</dt><dd id="tt-d-groups"></dd>
-        <dt data-i18n="timetable.priority">Prioritate</dt><dd id="tt-d-priority"></dd>
-        <dt data-i18n="timetable.parity">Paritate</dt><dd id="tt-d-parity"></dd>
-        <dt data-i18n="timetable.occurrence">Tip</dt><dd id="tt-d-recurring"></dd>
-      </dl>
-      <div class="card__actions">
-        <button class="btn btn-small" id="tt-d-close" type="button" data-i18n="timetable.close">Închide</button>
+      <div id="tt-d-info">
+        <p><span class="pill pill--info" id="tt-d-kind"></span></p>
+        <dl>
+          <dt data-i18n="timetable.date">Data</dt><dd id="tt-d-date"></dd>
+          <dt data-i18n="timetable.time">Ora</dt><dd id="tt-d-time"></dd>
+          <dt data-i18n="timetable.room">Sală</dt><dd id="tt-d-room"></dd>
+          <dt data-i18n="timetable.professor">Profesor</dt><dd id="tt-d-professor"></dd>
+          <dt data-i18n="timetable.groups">Grupe</dt><dd id="tt-d-groups"></dd>
+          <dt data-i18n="timetable.priority">Prioritate</dt><dd id="tt-d-priority"></dd>
+          <dt data-i18n="timetable.parity">Paritate</dt><dd id="tt-d-parity"></dd>
+          <dt data-i18n="timetable.occurrence">Tip</dt><dd id="tt-d-recurring"></dd>
+        </dl>
+        <div class="card__actions">
+          <button class="btn btn-small" id="tt-d-close" type="button" data-i18n="timetable.close">Închide</button>
+          <button class="btn btn-small" id="tt-d-cancel-exam" type="button" hidden data-i18n="timetable.cancelExam">Anulează examenul</button>
+        </div>
+      </div>
+      <div id="tt-d-cancel" hidden>
+        <p class="notice" id="tt-d-ask" role="alert" data-i18n="timetable.cancelExamAsk">Anulezi acest examen? Studenții din grupe primesc un e-mail. Nu poate fi refăcut.</p>
+        <div class="card__actions">
+          <button class="btn btn-small" id="tt-d-keep" type="button" data-i18n="timetable.keep">Păstrează</button>
+          <button class="btn btn-small btn-primary" id="tt-d-confirm" type="button" data-i18n="timetable.cancelExam">Anulează examenul</button>
+        </div>
       </div>
     </dialog>
 

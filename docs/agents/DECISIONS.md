@@ -292,7 +292,6 @@
 - **Evidence:** backend/app/professors.py (get_professor_for_user), backend/app/routers/professors.py, backend/app/availability.py, backend/app/planning.py (occurrences), backend/tests/test_professor_timetable.py, backend/tests/test_professor_availability.py. Rules 1 to 6 are enforced by the move endpoint (C-009, backend/app/moves.py, backend/tests/test_professor_move.py). The frontend Move Activity modal is not built yet.
 - **Source:** user (business rules 1 to 6, pasted spec "Business Rules (Approved)", 2026-11-26) · confidence high
 - **Amended 2026-12-01, approved by the user:** rule 4 no longer holds as written. D-037 applies: lower levels can be moved out of the room, and a professor's own classes do not block their class move.
-- **Confirmed:** 2026-12-01
 
 ## D-028 · Each faculty has its own academic calendar, with all-faculties periods as the default
 - **Status:** approved
@@ -393,6 +392,5 @@
   8. **Emails:** the owner of a bumped, cancelled or rejected booking; the professor of a bumped exam; the owner who cancels their own booking or request; and, for every move or cancellation of a class or exam, each student whose study formation is one of its groups.
 - **Why:** The user's business rules and answers of 2026-12-01.
 - **Rejected:** a deadline to accept a replacement (the course brief mentions one); committing part of a chain; preferring a later free slot over a same-time room that cancels a student.
-- **Evidence:** backend/app/bump_engine.py, backend/app/bump_snapshot.py, backend/tests/test_bump_engine.py, backend/tests/test_bump_snapshot.py. Rules 2 to 6 are in the dry run; `backend/app/bump_commit.py` commits a plan and `backend/app/bump_api.py` connects it to the four endpoints (backend/tests/test_bump_api.py). Rule 8 is in `backend/app/bump_emails.py` (emails for a cancelled class or exam wait for that action). The preview and confirmation screens are `frontend/js/bump-preview.js` with the move and exam dialogs, the booking form and the admin's pending requests (frontend/tests/unit/bump-preview.test.js). Owner cancellation and exam cancellation are in the API (backend/tests/test_cancellations.py); their screens are not built.
+- **Evidence:** backend/app/bump_engine.py, backend/app/bump_snapshot.py, backend/tests/test_bump_engine.py, backend/tests/test_bump_snapshot.py. Rules 2 to 6 are in the dry run; `backend/app/bump_commit.py` commits a plan and `backend/app/bump_api.py` connects it to the four endpoints (backend/tests/test_bump_api.py). Rule 8 is in `backend/app/bump_emails.py` (emails for a cancelled class or exam wait for that action). The preview and confirmation screens are `frontend/js/bump-preview.js` with the move and exam dialogs, the booking form and the admin's pending requests (frontend/tests/unit/bump-preview.test.js). Owner cancellation and exam cancellation are in the API and on the Bookings and timetable screens (backend/tests/test_cancellations.py, frontend/tests/unit/cancel-screens.test.js).
 - **Source:** user (2026-12-01) · confidence high
-- **Confirmed:** 2026-12-01

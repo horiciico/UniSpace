@@ -404,6 +404,17 @@ window.UniSpaceI18n.register("en", {
   "refusal.holiday": "Holiday.",
   "refusal.examSession": "Exam session.",
   "refusal.notExamSession": "Not an exam session.",
+  "bookings.confirmCancel": "Cancel this booking? This cannot be undone.",
+  "bookings.keep": "Keep it",
+  "bookings.cancelBooking": "Cancel the booking",
+  "bookings.cancelledBooking": "The booking was cancelled.",
+  "bookings.errorCancelBooking": "This booking can no longer be cancelled.",
+  "timetable.cancelExam": "Cancel the exam",
+  "timetable.cancelExamAsk":
+    "Cancel this exam? The students of its groups get an email. This cannot be undone.",
+  "timetable.keep": "Keep it",
+  "timetable.examCancelled": "The exam was cancelled.",
+  "timetable.examCancelFailed": "The exam was not cancelled.",
   "bookings.system.noReplacement":
     "This booking was cancelled automatically. A higher-priority activity was scheduled in this room at this time, and no other suitable room or time was found on the same day or the next. You can make a new booking.",
   "bookings.system.roomTaken":
@@ -441,7 +452,7 @@ window.UniSpaceI18n.register("en", {
     "The date, room and window were filled in from your choice.",
   "bookings.mineTitle": "Your requests",
   "bookings.mineHint":
-    "Pending requests can be cancelled. Approved ones cannot be cancelled in the app.",
+    "You can cancel pending requests and approved bookings that have not started.",
   "bookings.newTitle": "New request",
   "bookings.adminNote": "Your booking is approved as soon as you book it.",
   "bookings.faculty": "Faculty",

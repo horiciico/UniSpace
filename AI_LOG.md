@@ -8,6 +8,13 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-01 · Cancel buttons for bookings and exams
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: approved the mock for cancelling an approved booking and an exam.
+What I got: a confirm step in the booking's row and in the exam's details dialog; the corrected hint; screenshots, with the bump ones retaken for the new wording.
+Tests changed: the Bookings list test now expects a Cancel button on a future approved booking.
+Result: `node scripts/test-all.mjs`: all suites pass (1505 tests, 4 checks); `docker compose config` and `docker compose build backend` pass; screens looked at with stubbed data, not against the real backend.
+
 ## 2026-12-01 · Open items: cancellations (API), translated refusals, small wording fixes
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: repair the nine open items; only the professor's own future exams can be cancelled, the owner gets a cancellation email, and no merge before my own test.

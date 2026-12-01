@@ -98,8 +98,7 @@
 - **Change 2026-11-24 (2):** `faculty_name` is `null` for a room with no faculty (user request, D-012), not the text "Campus".
 - **Change 2026-12-01 (D-037), approved by the user:** every booking response also carries `system_reason`: `null`, `no_replacement` (bumped with nothing else free: `cancelled`) or `room_taken` (a pending request whose room was taken: `rejected`). Such a booking has no `decision_message`; the Bookings page shows the reason's text in the selected language. Consumer: `frontend/js/pages/bookings.js` (keys `bookings.system.*`).
 - **Change 2026-12-01 (D-037), approved by the user:** `POST /api/bookings` takes `?dry_run=true` (200 with the plan, nothing written) and the body fields `allow_bump` (default false) and `plan_token`. The plan is `{resolvable, blocking_reason, moves, cancellations, plan_token}`; a move is `{kind, id, title, level, from, to}`, a cancellation the same without `to`; `from` and `to` are `{room_id, room_name, date, start_time, end_time}`. No owner names or emails, and no pending requests. An admin's booking and an organization's request outrank students': when something would move or be cancelled the answer is 409 `{detail, plan}` unless `allow_bump` is true and `plan_token` matches the current plan; an unresolvable or changed plan is always 409. An organization's request stays `pending` and moves nothing. An admin's booking rejects the pending requests it overlaps. Student and professor requests behave as before. No frontend consumer sends the new fields yet.
-- **Change 2026-12-01 (D-037), approved by the user:** an owner can cancel an approved booking that has not started; every own cancellation sends the owner an email. The Bookings page does not offer it for approved bookings yet.
-- **Confirmed:** 2026-12-01
+- **Change 2026-12-01 (D-037), approved by the user:** an owner can cancel an approved booking that has not started; every own cancellation sends the owner an email. The Bookings page offers it, with a confirm step for an approved booking (`frontend/js/pages/bookings.js`).
 
 ### C-006 · Admin booking review API (/api/admin/bookings)
 - **Status:** approved
@@ -161,7 +160,6 @@
 - **Change 2026-12-01 (D-037, 2), approved by the user:** the move takes `?dry_run=true`, `allow_bump` and `plan_token`, as in C-005. A room taken only by lower levels answers 409 `{detail, plan}` until confirmed; `detail` keeps the clash text. A professor's own classes no longer block their class move. The pending requests the new slot overlaps are rejected.
 - **Change 2026-12-01 (D-037, screens), approved by the user:** both availability answers (this one and the interval in C-011) add `bumpable_classrooms`, same room shape: bookable rooms with at least one occurrence or approved booking in the time, all of a strictly lower level than what is being placed (the `exclude_activity_id` activity; in the interval without it, an exam). Empty in the day answer without `exclude_activity_id`. `free_classrooms` is unchanged, except that when the moved activity is a class, the professor's own classes neither make a module unavailable nor take their room.
 - **Change 2026-12-01, approved by the user:** a refused move also carries `reasons: [{code, params}]` beside `detail`, and each availability module carries `conflict_reasons: [{code, params}]` (`[]` when available) beside `conflict_reason`. The codes are in `backend/app/refusals.py`; the dialogs show `refusal.<code>` from the dictionaries. A clash that answers 409 with a `plan` carries no codes.
-- **Confirmed:** 2026-12-01
 
 ### C-011 · Professor's subjects and exam scheduling (/api/professors/me/subjects, /me/exams)
 - **Status:** approved
@@ -179,9 +177,8 @@
 - **Source:** user (Step 1 and Step 2 spec, Schedule Exam, 2026-11-26; exam times, 2026-11-26) · code · confidence high
 - **Change 2026-12-01 (D-037), approved by the user:** `POST /api/professors/me/exams` takes `?dry_run=true` (200, nothing written), `allow_bump` and `plan_token`, as in C-005 and C-009.
 - **Change 2026-12-01 (D-037, screens), approved by the user:** the interval availability adds `bumpable_classrooms`, as in C-009.
-- **Change 2026-12-01 (D-037), approved by the user:** `POST /api/professors/me/exams/{id}/cancel` → 200 `{id, status: "CANCELLED"}`. Only the exam's own professor (403), only an exam (400), only before it starts and once (409), unknown 404. The row is kept and marked manually modified; the students of its groups are emailed. No screen calls it yet.
+- **Change 2026-12-01 (D-037), approved by the user:** `POST /api/professors/me/exams/{id}/cancel` → 200 `{id, status: "CANCELLED"}`. Only the exam's own professor (403), only an exam (400), only before it starts and once (409), unknown 404. The row is kept and marked manually modified; the students of its groups are emailed. Consumers: `frontend/js/api.js` (`cancelExam`), `frontend/js/pages/timetable.js` (the details dialog in "Orarul meu").
 - **Change 2026-12-01, approved by the user:** refusals carry `reasons` and the interval availability carries `conflict_reasons`, as in C-009.
-- **Confirmed:** 2026-12-01
 
 ### C-012 · Admin data import API (/api/admin/data-import)
 - **Status:** approved

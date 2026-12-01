@@ -623,8 +623,82 @@
       "tt-d-recurring",
       item.is_recurring ? t("timetable.recurring") : t("timetable.oneOff"),
     );
+    showExamStep("info");
+    openedExam = item;
+    document.getElementById("tt-d-cancel-exam").hidden = !canCancelExam(item);
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
+  }
+
+  // --- cancelling an exam (mock DS-unispace-cancel) ------------------------------------------
+  var openedExam = null; // the item in the details dialog
+  var cancelRequestNumber = 0;
+
+  // The professor's own one-off exam that has not started, in "Orarul meu" only.
+  function canCancelExam(item) {
+    var starts = new Date(item.date + "T" + item.start_time);
+    return (
+      state.mode === "mine" &&
+      item.activity_type === "EXAM" &&
+      !item.is_recurring &&
+      starts.getTime() > Date.now()
+    );
+  }
+
+  // A label that also follows a language switch.
+  function label(element, key) {
+    element.setAttribute("data-i18n", key);
+    element.textContent = t(key);
+  }
+
+  // "info": the details. "ask": the confirm step. "failed": why it was not cancelled.
+  function showExamStep(step, failure) {
+    var ask = document.getElementById("tt-d-ask");
+    var keep = /** @type {HTMLButtonElement} */ (
+      document.getElementById("tt-d-keep")
+    );
+    var confirm = /** @type {HTMLButtonElement} */ (
+      document.getElementById("tt-d-confirm")
+    );
+    cancelRequestNumber++;
+    document.getElementById("tt-d-info").hidden = step !== "info";
+    document.getElementById("tt-d-cancel").hidden = step === "info";
+    keep.disabled = false;
+    confirm.disabled = false;
+    confirm.hidden = step === "failed";
+    label(keep, step === "failed" ? "timetable.close" : "timetable.keep");
+    ask.className = step === "failed" ? "notice notice--error" : "notice";
+    if (step === "failed") {
+      ask.removeAttribute("data-i18n");
+      ask.textContent = failure;
+    } else {
+      label(ask, "timetable.cancelExamAsk");
+    }
+  }
+
+  function cancelExam() {
+    document.getElementById("tt-d-keep").setAttribute("disabled", "");
+    document.getElementById("tt-d-confirm").setAttribute("disabled", "");
+    var request = ++cancelRequestNumber;
+    api
+      .cancelExam(openedExam.id)
+      .then(() => {
+        dialog.close();
+        window.UniSpaceUI.toast(t("timetable.examCancelled"));
+        loadMine();
+      })
+      .catch((error) => {
+        if (request !== cancelRequestNumber) return;
+        var why = window.UniSpaceI18n.reasons(
+          error.body?.reasons,
+          error.body?.detail,
+        );
+        showExamStep(
+          "failed",
+          t("timetable.examCancelFailed") +
+            (typeof why === "string" ? " " + why : ""),
+        );
+      });
   }
 
   function chooseEntity(entity) {
@@ -755,6 +829,19 @@
     document.getElementById("tt-d-close").addEventListener("click", () => {
       dialog.close();
     });
+    document
+      .getElementById("tt-d-cancel-exam")
+      .addEventListener("click", () => {
+        showExamStep("ask");
+      });
+    document.getElementById("tt-d-keep").addEventListener("click", () => {
+      // After a failure the same button closes the dialog.
+      if (document.getElementById("tt-d-confirm").hidden) dialog.close();
+      else showExamStep("info");
+    });
+    document
+      .getElementById("tt-d-confirm")
+      .addEventListener("click", cancelExam);
     moveButton.addEventListener("click", () => {
       window.UniSpaceMove.open(() => {
         loadMine();

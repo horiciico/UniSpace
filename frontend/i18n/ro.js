@@ -410,6 +410,17 @@ window.UniSpaceI18n.register("ro", {
   "refusal.holiday": "Vacanță.",
   "refusal.examSession": "Sesiune.",
   "refusal.notExamSession": "Nu este sesiune.",
+  "bookings.confirmCancel": "Anulezi această rezervare? Nu poate fi refăcută.",
+  "bookings.keep": "Păstrează",
+  "bookings.cancelBooking": "Anulează rezervarea",
+  "bookings.cancelledBooking": "Rezervarea a fost anulată.",
+  "bookings.errorCancelBooking": "Rezervarea nu mai poate fi anulată.",
+  "timetable.cancelExam": "Anulează examenul",
+  "timetable.cancelExamAsk":
+    "Anulezi acest examen? Studenții din grupe primesc un e-mail. Nu poate fi refăcut.",
+  "timetable.keep": "Păstrează",
+  "timetable.examCancelled": "Examenul a fost anulat.",
+  "timetable.examCancelFailed": "Examenul nu a fost anulat.",
   "bookings.system.noReplacement":
     "Această rezervare a fost anulată automat. În această sală a fost programată, în același interval, o activitate cu prioritate mai mare și nu s-a găsit o altă sală sau un alt interval potrivit în aceeași zi sau în ziua următoare. Poți face o rezervare nouă.",
   "bookings.system.roomTaken":
@@ -447,7 +458,7 @@ window.UniSpaceI18n.register("ro", {
     "Data, sala și intervalul au fost completate din alegerea ta.",
   "bookings.mineTitle": "Cererile tale",
   "bookings.mineHint":
-    "Cererile în așteptare pot fi anulate. Cele aprobate nu pot fi anulate din aplicație.",
+    "Poți anula cererile în așteptare și rezervările aprobate care nu au început.",
   "bookings.newTitle": "Cerere nouă",
   "bookings.adminNote": "Rezervarea ta este aprobată imediat ce o faci.",
   "bookings.faculty": "Facultate",
