@@ -180,9 +180,14 @@ def seed(db, weeks: dict[str, date]) -> dict:
     }
 
 
+# Extra rows a spec asks for, on top of the base dataset.
+SCENARIOS = {"base": lambda db, weeks, ids: None}
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args(argv)
+    parser.add_argument("--scenario", choices=sorted(SCENARIOS), default="base")
+    args = parser.parse_args(argv)
     url = os.environ.get("E2E_DATABASE_URL", "")
     if os.environ.get("E2E_MODE") != "1":
         raise SystemExit("Set E2E_MODE=1: this script empties a database.")
@@ -207,6 +212,7 @@ def main(argv: list[str] | None = None) -> None:
         tables = ", ".join(f'"{table.name}"' for table in Base.metadata.sorted_tables)
         db.execute(text(f"TRUNCATE TABLE {tables} RESTART IDENTITY CASCADE"))
         data = seed(db, weeks)
+        SCENARIOS[args.scenario](db, weeks, data)
         db.commit()
     data["today"] = local_today().isoformat()
     data["weeks"] = {name: day.isoformat() for name, day in weeks.items()}
