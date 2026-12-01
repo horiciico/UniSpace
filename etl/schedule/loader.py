@@ -4,6 +4,9 @@ Reads files that were just downloaded (step 3 into a temporary folder), never fi
 earlier run, and loads them only into the faculty's current planning unit. Writes:
 - classrooms: one row per ULBS room id. Capacity is NULL when the ULBS rooms list has none.
 - student_groups: one row per ULBS studyFormation id.
+- activity_groups: the formations of the row's entries, plus every group or subgroup whose
+  ULBS timetable lists one of those entries (D-039), except entries of its own subgroups. A
+  group whose timetable could not be read keeps the links it had.
 - activities: one row per (room, day, parity, start, end). Every entry that falls in the same
   row becomes that one row. A row is named by its subject; a slot with several subjects is
   named "A / B" (D-034), and one with none "Didactic Activity". Every row has priority 5.
@@ -14,8 +17,9 @@ Rules:
 - nothing is deleted (D-032): a row of the planning unit that no longer appears in the feed
   is set CANCELLED, and set APPROVED again if it comes back. A file with no class to store
   cancels nothing. Bookings, moves and exams are never written
-- a row is the same class only with the same professor (id or name) and study groups; otherwise
-  the old row is set CANCELLED and keeps its moves, and a new row is added
+- a row is the same class only with the same professor (id or name) and study groups (those of
+  its entries; groups added from their own timetables do not count); otherwise the old row is
+  set CANCELLED and keeps its moves, and a new row is added
 - a faculty that would lose (cancel or replace) more than 10% of its imported classes is left
   unchanged unless it was allowed
 - a file that cannot be read or loaded is reported and does not stop the other files
@@ -60,7 +64,12 @@ from app.models import (
 )
 from etl.common import SCHEDULE_BASE_URL, describe_db_error
 from etl.schedule.common import TIMEOUT_SECONDS
-from etl.schedule.download import DownloadResult, download_schedules, format_download_summary
+from etl.schedule.download import (
+    DownloadResult,
+    download_schedules,
+    format_download_summary,
+    study_formations,
+)
 
 # The path's faculty is ignored by the API; `?faculty=` selects the owning faculty's rooms.
 # Owner-less rooms only appear in the list without the parameter, so both are read.
@@ -411,8 +420,13 @@ def groups_by_activity(db: Session, unit_id: uuid.UUID) -> dict[uuid.UUID, set[i
 
 
 def same_class(row: Activity, row_groups: set[int], values: dict) -> bool:
-    """Same professor (by id or by name, so a new id alone changes nothing) and same groups."""
-    if row_groups != set(values["groups"]):
+    """Same professor (by id or by name, so a new id alone changes nothing) and same groups.
+
+    The row may also be linked to groups that only attend the class (D-039): they are not part
+    of what the class is.
+    """
+    own = set(values["groups"])
+    if not (own <= row_groups and row_groups - own <= values["may_attend"]):
         return False
     new_id = values["professor_id"]
     if new_id is not None and row.professor_id is not None and str(row.professor_id) == new_id:
@@ -483,9 +497,12 @@ def upsert_activity(db: Session, unit_id: uuid.UUID, external_id: str, values: d
         retire(db, existing, groups_of.get(existing.id, set()), faculty_code, report)
         existing = None
     if existing is None:  # the class may be one that was replaced earlier and is back
-        back = find_row(
-            db, unit_id, retired_id_for(external_id, values["professor_name"], set(values["groups"]))
-        )
+        # A retired id holds the links the row had: with the attending groups, or without them.
+        own = set(values["groups"])
+        back = None
+        for linked in (own | set(values["attending"]), own):
+            retired = retired_id_for(external_id, values["professor_name"], linked)
+            back = back or find_row(db, unit_id, retired)
         if back is not None and not back.is_manually_modified:
             back.external_id = external_id
             db.flush()
@@ -562,6 +579,54 @@ def cancel_stale(db: Session, unit_id: uuid.UUID, seen: set[str], report: LoadRe
     db.flush()
 
 
+class Attendance:
+    """What ULBS's timetables of the file's groups and subgroups say (D-039).
+
+    A file without them (a faculty with no groups) adds nothing: links come from the entries.
+    """
+
+    def __init__(self, envelope: dict, blocks: list[Block]) -> None:
+        self.names = {b.group_id: b.group_name for b in blocks if b.group_id is not None}
+        self.known = "formation_classes" in envelope
+        self.lists = {
+            int(group): set(entries)
+            for group, entries in envelope.get("formation_classes", {}).items()
+            if int(group) in self.names
+        }
+        self.failed = {g for g in envelope.get("formation_failed", []) if g in self.names}
+        self.parents: dict[int, int] = {
+            formation["id"]: formation["parentId"]
+            for formation in study_formations(envelope["schedule"])
+            if isinstance(formation.get("parentId"), int)
+        }
+
+    def _is_below(self, formation: int | None, group: int) -> bool:
+        """Whether `formation` is a subgroup of `group`, however deep."""
+        seen: set[int] = set()
+        while formation in self.parents and formation not in seen:
+            seen.add(formation)
+            formation = self.parents[formation]
+            if formation == group:
+                return True
+        return False
+
+    def add_to(self, values: dict, members: list[Block], linked: set[int]) -> None:
+        """Add to `values` the groups that attend the row without owning one of its entries."""
+        own = set(values["groups"])
+        # ULBS's list of a group also holds its subgroups' classes: those are not for all of it.
+        attending = {
+            g
+            for g, listed in self.lists.items()
+            if any(b.item_id in listed and not self._is_below(b.group_id, g) for b in members)
+        }
+        attending |= self.failed & linked  # not read this time: keep what it had
+        values["attending"] = {g: self.names[g] for g in attending - own}
+        # A stored link that is not the row's own is accepted if that group could only be
+        # attending: one that was asked about, or one that is gone from the feed.
+        gone = {g for g in linked if g not in self.names}
+        values["may_attend"] = set(self.lists) | self.failed | gone if self.known else set()
+
+
 def load_envelope(db: Session, envelope: dict, ctx: LoadContext, report: LoadReport, source: str) -> None:
     """Load one schedule file. Raises if the file does not match the database; the caller rolls back."""
     faculty_code = envelope["faculty_code"]
@@ -599,6 +664,20 @@ def load_envelope(db: Session, envelope: dict, ctx: LoadContext, report: LoadRep
     stored = {external_id_for(key): activity_values(members) for key, members in groups.items()}
     groups_of = groups_by_activity(db, unit.id)
     live = live_rows(db, unit.id)
+    attendance = Attendance(envelope, blocks)
+    id_of: dict[str, uuid.UUID] = {
+        external_id: activity_id
+        for activity_id, external_id in db.execute(
+            select(Activity.id, Activity.external_id).where(Activity.planning_time_unit_id == unit.id)
+        ).all()
+    }
+    for key, members in groups.items():
+        external_id = external_id_for(key)
+        linked_now = groups_of.get(id_of.get(external_id), set())
+        attendance.add_to(stored[external_id], members, linked_now)
+    for group_id in sorted(attendance.failed):
+        report.warnings.append((source, group_id, attendance.names[group_id],
+                                "group timetable not read: its earlier classes are kept"))
     lost = sum(
         1 for row in live
         if row.external_id not in stored
@@ -619,13 +698,20 @@ def load_envelope(db: Session, envelope: dict, ctx: LoadContext, report: LoadRep
                 classroom_id = upsert_classroom(db, ctx, values["room_id"], members[0], report)
                 activity = upsert_activity(db, unit.id, external_id, values, classroom_id,
                                            report, groups_of, faculty_code)
+                links = {**values["groups"], **values["attending"]}
                 if activity is not None:
                     group_ids = [
                         upsert_group(db, ctx, api_id, name, report)
-                        for api_id, name in sorted(values["groups"].items())
+                        for api_id, name in sorted(links.items())
                     ]
-                    if groups_of.get(activity.id, set()) != set(values["groups"]):
+                    if groups_of.get(activity.id, set()) != set(links):
                         sync_activity_groups(db, activity.id, group_ids)
+                else:  # admin-edited, so not written: say who does not see it
+                    missing = set(values["attending"]) - groups_of.get(id_of[external_id], set())
+                    if missing:
+                        names = ", ".join(sorted(values["attending"][g] for g in missing))
+                        report.warnings.append((source, members[0].item_id, values["name"],
+                                                f"admin-edited class: not added for {names}"))
         except Exception as exc:  # one bad row must not stop the file
             report.unparsed.append((source, members[0].item_id, members[0].subject,
                                     f"database error: {describe_db_error(exc)}"))

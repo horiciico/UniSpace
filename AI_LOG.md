@@ -8,6 +8,13 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-01 · A subgroup's timetable shows only its labs again
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: after a fresh import the timetable filtered by subgroup shows only the labs; find the cause and a solution.
+What I got: the fix (a subgroup attends the classes ULBS's own timetable for it lists) was only on the unmerged branch feat/subgroup-timetable, so an import run from main did not make the links. Its two commits are brought onto main's line; its decision takes the next free ID, D-039 (D-035 is now the priority levels), and loses its Confirmed line. The new group-timetable address also follows `ULBS_SCHEDULE_URL`.
+Tests changed: none of the existing ones; the base-URL test now sets the variable in a fresh interpreter and checks all six addresses.
+Result: `node scripts/test-all.mjs` passes (1539 tests, 4 checks). Not pushed; the import has not been run with it on the VM.
+
 ## 2026-12-01 · A setting for the timetable site's address
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: make the address of the timetable site (schedule.ulbsibiu.ro) a setting, because the Azure server cannot reach it and the user routes it through a relay, with `host.docker.internal` reachable from the backend.
@@ -102,6 +109,12 @@ Tool: Claude Code, claude-sonnet-5-5
 What I asked: give every activity from the schedule, moved ones too, the same colour, named "didactic activity" in the legend; bookings and exams get their own colours. Then approved the mock.
 What I got: courses, seminars and labs share one block colour; the legend is Didactic activity, Exam, Booking (ro and en); the block text still names the kind. No existing test changed.
 Result: `node scripts/test-all.mjs` on a throwaway database: all suites pass (1305 tests, 4 checks).
+
+## 2026-11-30 · A subgroup's timetable missed the courses shared with its year
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: make a student who filters by their subgroup see a complete and exact timetable, in the simplest way.
+What I got: the import reads ULBS's timetable for each group and subgroup and links it to those classes (D-039); no database change. The year-inheritance item left `REJECTED.md`. Rehearsed on a copy of the database: all 751 groups match, nothing replaced, `ISM_31/1` complete without the wrong Limbaje formale entries; conflicts waiting rose from 256 to 661.
+Result: `node scripts/test-all.mjs` on a throwaway database: all suites pass.
 
 ## 2026-11-30 · Room timetable hid other faculties' classes
 Tool: Claude Code, claude-sonnet-5-5

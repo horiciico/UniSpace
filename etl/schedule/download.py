@@ -2,11 +2,15 @@
 
 Writes one JSON file per unit to `data/schedules/` (the step 4 loader reads them). Run through
 `etl.schedule.cli`.
+
+The file also holds, for each group and subgroup in the schedule, the entries ULBS's timetable
+for it lists (D-039): that includes classes registered to a formation above it.
 """
 
 import asyncio
 import re
 import time
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -24,6 +28,9 @@ SCHEDULE_URL = SCHEDULE_BASE_URL + "/api/faculties/{code}/schedule/weekly"
 # The weekly schedule can be several MB and slow to build on the ULBS side.
 SCHEDULE_TIMEOUT = httpx.Timeout(connect=15.0, read=300.0, write=15.0, pool=15.0)
 MAX_CONCURRENT_SCHEDULES = 2
+FORMATION_URL = SCHEDULE_BASE_URL + "/api/faculties/{code}/study-formations/{formation}/schedule"
+MAX_CONCURRENT_FORMATIONS = 4  # per faculty
+GROUP_LEVELS = (0, 1)  # the studyFormation levels of subgroups and groups; years are not asked
 SCHEDULES_DIR = Path("data/schedules")  # relative to the working directory (/app in the image)
 JSON_INDENT = 2  # pretty-printed; checked against the file sizes of the first full run
 
@@ -100,6 +107,57 @@ async def fetch_weekly_schedule(client: httpx.AsyncClient, faculty_code: str, ex
     return response.json()  # json.JSONDecodeError is a ValueError
 
 
+def study_formations(schedule: object) -> Iterator[dict]:
+    """The studyFormation of each entry of a weekly schedule. Unreadable entries are passed over."""
+    days = schedule.get("data") if isinstance(schedule, dict) else None
+    for items in days.values() if isinstance(days, dict) else []:
+        for item in items if isinstance(items, list) else []:
+            formation = item.get("studyFormation") if isinstance(item, dict) else None
+            if isinstance(formation, dict) and isinstance(formation.get("id"), int):
+                yield formation
+
+
+def group_formations(schedule: object) -> list[int]:
+    """The ids of the groups and subgroups that have an entry in a weekly schedule."""
+    return sorted({f["id"] for f in study_formations(schedule) if f.get("level") in GROUP_LEVELS})
+
+
+async def fetch_formation_entries(
+    client: httpx.AsyncClient, faculty_code: str, formation: int, external_id: int
+) -> list[int]:
+    """The entry ids ULBS's timetable for one formation lists. Raises on a bad answer."""
+    response = await client.get(
+        FORMATION_URL.format(code=faculty_code, formation=formation),
+        params={"planning_time_unit_id": external_id},
+    )
+    response.raise_for_status()
+    try:
+        return sorted({entry["id"] for block in response.json()["data"] for entry in block["schedules"]})
+    except (KeyError, TypeError) as exc:
+        raise ValueError("unexpected formation timetable") from exc
+
+
+async def fetch_formation_classes(
+    client: httpx.AsyncClient, unit: CurrentUnit, formations: list[int]
+) -> tuple[dict[str, list[int]], list[int]]:
+    """Each formation's entry ids, and the formations whose timetable could not be read."""
+    semaphore = asyncio.Semaphore(MAX_CONCURRENT_FORMATIONS)
+    classes: dict[str, list[int]] = {}
+    failed: list[int] = []
+
+    async def one(formation: int) -> None:
+        async with semaphore:
+            try:
+                classes[str(formation)] = await fetch_formation_entries(
+                    client, unit.faculty_code, formation, unit.external_id
+                )
+            except (httpx.HTTPError, ValueError):
+                failed.append(formation)
+
+    await asyncio.gather(*(one(formation) for formation in formations))
+    return classes, sorted(failed)
+
+
 @dataclass
 class DownloadResult:
     code: str
@@ -124,9 +182,17 @@ async def _download_one(
             schedule = await fetch_weekly_schedule(client, unit.faculty_code, unit.external_id)
             fetched_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
             path = output_dir / schedule_filename(unit.name, unit.faculty_code)
-            size = write_json_atomic(path, build_envelope(unit, schedule, fetched_at), indent)
+            envelope = build_envelope(unit, schedule, fetched_at)
+            note = ""
+            formations = group_formations(schedule)
+            if formations:
+                classes, failed = await fetch_formation_classes(client, unit, formations)
+                envelope["formation_classes"], envelope["formation_failed"] = classes, failed
+                if failed:
+                    note = f"{len(failed)} of {len(formations)} group timetables not read"
+            size = write_json_atomic(path, envelope, indent)
             elapsed = time.monotonic() - started
-            result = DownloadResult(unit.faculty_code, "ok", elapsed, str(path), size / 1024)
+            result = DownloadResult(unit.faculty_code, "ok", elapsed, str(path), size / 1024, note)
         except httpx.TimeoutException as exc:
             result = DownloadResult(unit.faculty_code, "error", time.monotonic() - started,
                                     note=f"timeout: {exc}")
