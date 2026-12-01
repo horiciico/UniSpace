@@ -164,7 +164,8 @@ Rules the loader applies (decisions D-014 to D-017 and the ETL answers in OPEN-Q
 pending bookings, calendar); `app/bump_engine.py` searches it without touching the database and
 returns a `BumpPlan` (D-037). `app/bump_commit.py` carries a previewed plan out in one
 transaction, under the schedule lock, together with the initiator's own write (`write_move`,
-`write_exam`, `new_booking`, `decide_booking`: none of them commits). No endpoint calls it yet.
+`write_exam`, `new_booking`, `decide_booking`: none of them commits). `app/bump_api.py` is what
+the move, exam, booking and decision endpoints call: preview, 409 until confirmed, commit.
 After the commit, `app/bump_emails.py` queues the emails; the professor's move endpoint uses it
 too, for the students of the moved activity.
 

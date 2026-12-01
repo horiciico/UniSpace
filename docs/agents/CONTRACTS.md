@@ -97,6 +97,8 @@
 - **Link:** the Bookings page reads `/bookings/?faculty_id=UUID|campus&room=UUID&date=YYYY-MM-DD&start=HH:MM&end=HH:MM` (values optional, malformed ones dropped; `frontend/js/bookings.js`).
 - **Change 2026-11-24 (2):** `faculty_name` is `null` for a room with no faculty (user request, D-012), not the text "Campus".
 - **Change 2026-12-01 (D-037), approved by the user:** every booking response also carries `system_reason`: `null`, `no_replacement` (bumped with nothing else free: `cancelled`) or `room_taken` (a pending request whose room was taken: `rejected`). Such a booking has no `decision_message`; the Bookings page shows the reason's text in the selected language. Consumer: `frontend/js/pages/bookings.js` (keys `bookings.system.*`).
+- **Change 2026-12-01 (D-037), approved by the user:** `POST /api/bookings` takes `?dry_run=true` (200 with the plan, nothing written) and the body fields `allow_bump` (default false) and `plan_token`. The plan is `{resolvable, blocking_reason, moves, cancellations, plan_token}`; a move is `{kind, id, title, level, from, to}`, a cancellation the same without `to`; `from` and `to` are `{room_id, room_name, date, start_time, end_time}`. No owner names or emails, and no pending requests. An admin's booking and an organization's request outrank students': when something would move or be cancelled the answer is 409 `{detail, plan}` unless `allow_bump` is true and `plan_token` matches the current plan; an unresolvable or changed plan is always 409. An organization's request stays `pending` and moves nothing. An admin's booking rejects the pending requests it overlaps. Student and professor requests behave as before. No frontend consumer sends the new fields yet.
+- **Confirmed:** 2026-12-01
 
 ### C-006 · Admin booking review API (/api/admin/bookings)
 - **Status:** approved
@@ -111,6 +113,8 @@
 - **Rules:** the requester sees the final status and `decision_message` on `GET /api/bookings/my` (C-005).
 - **Evidence:** backend/app/routers/admin_bookings.py, backend/app/models/booking.py, backend/alembic/versions/20261124_3b4860b5bd9c_booking_decisions.py, backend/tests/test_admin_bookings.py
 - **Source:** issue #23 (Add an admin page to review booking requests), user request · code · confidence high
+- **Change 2026-12-01 (D-037), approved by the user:** the decision takes `?dry_run=true` (200 with the plan of C-005; never writes, also for a rejection) and `allow_bump`, `plan_token`. Approving an organization's request follows the bump rules of C-005 (409 `{detail, plan}`); approving a student's request behaves as before.
+- **Confirmed:** 2026-12-01
 
 ### C-007 · Admin room attributes API (/api/admin/classrooms)
 - **Status:** approved
@@ -153,6 +157,7 @@
 - **Rules:** the professor is found by `LOWER(users.email) = LOWER(professors.email)`. The week and the availability use `planning.occurrences` (Q-017), so they match the timetable and the room search. Times are `HH:MM`.
 - **Evidence:** backend/app/routers/professors.py, backend/app/professors.py, backend/app/availability.py, backend/app/moves.py, backend/tests/test_professor_timetable.py, backend/tests/test_professor_availability.py, backend/tests/test_professor_move.py
 - **Source:** user (PR 1 steps 1 and 2 spec, 2026-11-26; answers on the time grid and exclude_activity_id, 2026-11-26) · code · confidence high
+- **Change 2026-12-01 (D-037, 2), approved by the user:** the move takes `?dry_run=true`, `allow_bump` and `plan_token`, as in C-005. A room taken only by lower levels answers 409 `{detail, plan}` until confirmed; `detail` keeps the clash text. A professor's own classes no longer block their class move. The pending requests the new slot overlaps are rejected.
 - **Confirmed:** 2026-12-01
 
 ### C-011 · Professor's subjects and exam scheduling (/api/professors/me/subjects, /me/exams)
@@ -169,7 +174,8 @@
 - **Change 2026-11-27 (D-030):** exams end by 22:00; the date must be in the groups' exam session; `exam_session` is added to the interval answer. Room bookings (C-005) in a session use the same half-hour rule.
 - **Change 2026-11-30 (D-029, D-034):** imported subject names are real; an exam moves only within a session. Approved by the user.
 - **Source:** user (Step 1 and Step 2 spec, Schedule Exam, 2026-11-26; exam times, 2026-11-26) · code · confidence high
-- **Confirmed:** 2026-11-30
+- **Change 2026-12-01 (D-037), approved by the user:** `POST /api/professors/me/exams` takes `?dry_run=true` (200, nothing written), `allow_bump` and `plan_token`, as in C-005 and C-009.
+- **Confirmed:** 2026-12-01
 
 ### C-012 · Admin data import API (/api/admin/data-import)
 - **Status:** approved

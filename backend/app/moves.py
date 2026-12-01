@@ -8,7 +8,9 @@
 - An exam moves only within the exam session of its groups' faculties (D-029).
 - A new date that is a holiday or an exam session for the teaching faculty or the room's faculty
   is refused (D-029). An exam may move within a session, not onto a holiday.
-- The new slot must be free for the room, the professor and every group of the activity.
+- The new slot must be free for the activity's groups. The room and the professor follow the
+  priority bump (D-037): lower levels may be moved, and a professor's own classes do not block
+  their class move.
 """
 
 import uuid
@@ -25,6 +27,8 @@ from app.academic_calendar import (
     teaching_faculty_ids,
 )
 from app.availability import slot_clashes
+from app.bump_api import BumpOptions, settle
+from app.bump_engine import Placement
 from app.models import (
     AcademicPeriodType,
     Activity,
@@ -110,6 +114,7 @@ def move_occurrence(
     end_time: time,
     new_classroom_id: uuid.UUID,
     today: date,
+    options: BumpOptions,
 ) -> tuple[Activity, Classroom]:
     """Move one occurrence: returns the new one-off and its room, or raises HTTPException."""
     lock_schedule(db)
@@ -172,22 +177,25 @@ def move_occurrence(
         room.id,
         exclude_activity_id=activity.id if same_day else None,
     )
-    if reasons:
-        raise HTTPException(409, " ".join(reasons))
-
-    new = write_move(
-        db,
-        activity,
-        user,
-        original_date,
-        new_date,
-        start,
-        end,
-        room,
-        [group_id for group_id, _ in groups],
+    group_ids = [group_id for group_id, _ in groups]
+    placement = Placement(
+        priority=activity.priority,
+        day=new_date,
+        start=start,
+        end=end,
+        room_id=room.id,
+        professor_id=professor.id,
+        group_ids=frozenset(group_ids),
+        vacates=(activity.id, original_date),
     )
+
+    def apply(session: Session) -> Activity:
+        return write_move(
+            session, activity, user, original_date, new_date, start, end, room, group_ids
+        )
+
     try:
-        db.commit()
+        new = settle(db, placement, reasons, apply, options)
     except IntegrityError:
         db.rollback()
         raise HTTPException(409, "This occurrence was just moved.") from None

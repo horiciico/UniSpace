@@ -8,6 +8,13 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-01 · Priority bump, task 5: preview and confirm endpoints
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: a dry-run preview and an `allow_bump` flag on the move, exam and high-priority booking endpoints, with API tests; approved a `plan_token`, bumping on exam moves, organization requests over student bookings, and rejecting overlapping pending requests.
+What I got: `app/bump_api.py`; `dry_run`, `allow_bump` and `plan_token` on the four endpoints; contract changes C-005, C-006, C-009, C-011; D-026 rule 4 amended and D-037 updated. No screen sends the new fields yet.
+Tests changed: `test_a_busy_professor_is_409` (move) became `test_a_class_may_move_beside_the_professors_own_class`, which expects 200 (D-037 rule 2).
+Result: `node scripts/test-all.mjs`: all suites pass (1416 tests, 4 checks); `docker compose config` and `docker compose build backend` pass.
+
 ## 2026-12-01 · Priority bump, task 4: email notifications
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: email the owners of moved, cancelled and rejected bookings and the students of moved activities after a commit, log failures without undoing it, and test every recipient group; approved turning student emails on for professor moves now, in both languages.

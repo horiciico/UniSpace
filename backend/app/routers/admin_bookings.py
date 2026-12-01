@@ -9,6 +9,8 @@ from sqlalchemy.orm import Session
 
 from app.academic_calendar import get_period_type_for_date
 from app.auth import get_current_user
+from app.bump_api import BumpFields, BumpOptions, PlanAnswer, check_plan, plan_out, settle
+from app.bump_engine import BumpPlan, Placement
 from app.db import get_db
 from app.email_service import send_booking_approved_email, send_booking_rejected_email
 from app.models import (
@@ -17,6 +19,7 @@ from app.models import (
     BookingStatus,
     Classroom,
     Faculty,
+    Priority,
     Role,
     User,
 )
@@ -33,7 +36,7 @@ def require_admin(user: User = Depends(get_current_user)) -> User:
     return user
 
 
-class Decision(BaseModel):
+class Decision(BumpFields):
     decision: Literal["approve", "reject"]
     message: str | None = Field(default=None, max_length=100)
 
@@ -92,11 +95,49 @@ def decide_booking(
     booking.decision_message = message
 
 
+def _approve(
+    db: Session,
+    booking: Booking,
+    admin: User,
+    body: Decision,
+    dry_run: bool,
+    background_tasks: BackgroundTasks,
+) -> None:
+    _check_calendar(db, booking)
+    reason = clash(
+        db, booking.classroom_id, booking.specific_date, booking.start_time, booking.end_time
+    )
+    reasons = [reason] if reason is not None else []
+    placement = Placement(
+        booking.priority,
+        booking.specific_date,
+        booking.start_time,
+        booking.end_time,
+        booking.classroom_id,
+        booking_id=booking.id,
+    )
+    options = BumpOptions.of(body, dry_run, local_now(), background_tasks)
+
+    def apply(session: Session) -> None:
+        decide_booking(booking, admin.id, BookingStatus.APPROVED, body.message)
+
+    if booking.priority >= Priority.STUDENT_ORG:
+        settle(db, placement, reasons, apply, options)
+        return
+    if dry_run:
+        check_plan(db, placement, reasons, options)
+    if reason is not None:
+        raise HTTPException(409, reason)
+    apply(db)
+    db.commit()
+
+
 @router.post("/{booking_id}/decision")
 def decide(
     booking_id: uuid.UUID,
     body: Decision,
     background_tasks: BackgroundTasks,
+    dry_run: bool = False,
     admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict:
@@ -106,6 +147,9 @@ def decide(
     and against the room's calendar: a date that became a holiday or an exam session may no
     longer allow these times (400, D-029).
     The requester is emailed once the decision is saved.
+
+    Approving an organization's request can bump students' bookings (D-037): `dry_run` previews
+    the plan, and `allow_bump` with its `plan_token` confirms it. A dry run never writes.
     """
     if body.decision == "approve":
         lock_schedule(db)
@@ -115,15 +159,12 @@ def decide(
     if booking.status != BookingStatus.PENDING:
         raise HTTPException(409, "Only a pending request can be decided.")
     if body.decision == "approve":
-        _check_calendar(db, booking)
-        reason = clash(
-            db, booking.classroom_id, booking.specific_date, booking.start_time, booking.end_time
-        )
-        if reason is not None:
-            raise HTTPException(409, reason)
-    status = BookingStatus.APPROVED if body.decision == "approve" else BookingStatus.REJECTED
-    decide_booking(booking, admin.id, status, body.message)
-    db.commit()
+        _approve(db, booking, admin, body, dry_run, background_tasks)
+    else:
+        if dry_run:
+            raise PlanAnswer(200, plan_out(db, BumpPlan(True)))
+        decide_booking(booking, admin.id, BookingStatus.REJECTED, body.message)
+        db.commit()
     room = db.get(Classroom, booking.classroom_id)
     assert room is not None
     requester = db.get(User, booking.user_id)

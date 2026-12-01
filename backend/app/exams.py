@@ -3,9 +3,8 @@
 - professor_subjects: the distinct subjects the professor teaches (activities not CANCELLED),
   each with the groups that take part. Subjects are matched by name.
 - schedule_exam: one one-off EXAM activity for the chosen groups, on a date that is in an exam
-  session for every group's faculty, in half-hour steps (D-030), after the room, the professor
-  and every group are checked free on the day and time (409 with the reasons otherwise).
-  One atomic write.
+  session for every group's faculty, in half-hour steps (D-030). The professor and every group
+  must be free; a room taken by a lower level can be bumped (D-037). One atomic write.
 """
 
 import uuid
@@ -19,6 +18,8 @@ from sqlalchemy.orm import Session
 
 from app.academic_calendar import all_in_exam_session, get_period_type_for_date
 from app.availability import slot_clashes
+from app.bump_api import BumpOptions, settle
+from app.bump_engine import Placement
 from app.models import (
     AcademicPeriodType,
     Activity,
@@ -106,6 +107,7 @@ def schedule_exam(
     end_time: time,
     classroom_id: uuid.UUID,
     today: date,
+    options: BumpOptions,
 ) -> tuple[Activity, Classroom, list[str]]:
     """Schedule the exam. Returns the activity, its room and the group names, or raises."""
     lock_schedule(db)
@@ -138,22 +140,24 @@ def schedule_exam(
     if get_period_type_for_date(db, exam_date, room.faculty_id) == AcademicPeriodType.HOLIDAY:
         raise HTTPException(400, "The room is closed for a holiday on that date.")
     reasons = slot_clashes(db, exam_date, start, end, professor.id, groups, room.id)
-    if reasons:
-        raise HTTPException(409, " ".join(reasons))
-
-    exam = write_exam(
-        db,
-        professor,
-        user,
-        subject_name,
-        [group_id for group_id, _ in groups],
-        exam_date,
-        start,
-        end,
-        room.id,
+    group_ids = [group_id for group_id, _ in groups]
+    placement = Placement(
+        priority=Priority.EXAM,
+        day=exam_date,
+        start=start,
+        end=end,
+        room_id=room.id,
+        professor_id=professor.id,
+        group_ids=frozenset(group_ids),
     )
+
+    def apply(session: Session) -> Activity:
+        return write_exam(
+            session, professor, user, subject_name, group_ids, exam_date, start, end, room.id
+        )
+
     try:
-        db.commit()
+        exam = settle(db, placement, reasons, apply, options)
     except IntegrityError:
         db.rollback()
         raise HTTPException(409, "This exam was just scheduled.") from None

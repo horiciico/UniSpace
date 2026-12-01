@@ -255,7 +255,7 @@
 - **Rejected:** only students and student organizations can book (the earlier default, replaced by the user's decision)
 - **Evidence:** backend/app/routers/bookings.py (create_booking), backend/tests/test_bookings_api.py
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-24
+- **Confirmed:** 2026-12-01
 
 ## D-024 · Admin-managed room fields are never written by the classroom ETL
 - **Status:** approved
@@ -291,7 +291,8 @@
 - **Rejected:** a cancel action (a move replaces it); a permanent change from the professor's own screen (admin request, D-016); a move that needs admin approval.
 - **Evidence:** backend/app/professors.py (get_professor_for_user), backend/app/routers/professors.py, backend/app/availability.py, backend/app/planning.py (occurrences), backend/tests/test_professor_timetable.py, backend/tests/test_professor_availability.py. Rules 1 to 6 are enforced by the move endpoint (C-009, backend/app/moves.py, backend/tests/test_professor_move.py). The frontend Move Activity modal is not built yet.
 - **Source:** user (business rules 1 to 6, pasted spec "Business Rules (Approved)", 2026-11-26) · confidence high
-- **Confirmed:** 2026-11-26
+- **Amended 2026-12-01, approved by the user:** rule 4 no longer holds as written. D-037 applies: lower levels can be moved out of the room, and a professor's own classes do not block their class move.
+- **Confirmed:** 2026-12-01
 
 ## D-028 · Each faculty has its own academic calendar, with all-faculties periods as the default
 - **Status:** approved
@@ -316,7 +317,8 @@
 - **Evidence:** backend/app/moves.py, backend/app/availability.py, backend/app/academic_calendar.py, backend/app/routers/admin_bookings.py, backend/tests/test_calendar_checks.py
 - **Change 2026-11-30:** an exam can no longer be moved out of the session (review of PR #39; the user chose "only within a session").
 - **Source:** user (2026-11-27, 2026-11-30) · confidence high
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
+
 ## D-030 · Exams are scheduled in half hours, only in the groups' exam session
 - **Status:** approved
 - **Date:** 2026-11-27
@@ -325,7 +327,7 @@
 - **Rejected:** an end time of 21:30; whole-hour room bookings beside half-hour exams; requiring the room's faculty to be in a session too.
 - **Evidence:** backend/app/planning.py (session_window), backend/app/exams.py, backend/app/academic_calendar.py (all_in_exam_session), backend/tests/test_professor_exams.py, backend/tests/test_bookings_academic_periods.py
 - **Source:** user (2026-11-26, 2026-11-27) · confidence high
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-01
 
 ## D-032 · An import never deletes, keeps a different class apart, and holds back large losses
 - **Status:** approved
@@ -381,17 +383,16 @@
 - **Status:** approved
 - **Date:** 2026-12-01
 - **Rule:** A higher level (D-035) can take a slot from a strictly lower one. The whole chain is planned first without writing, and is committed only if it resolves.
-  1. **Who triggers:** a professor moving a didactic activity or scheduling an exam, an admin booking a faculty event, a student organization booking when an admin approves it (the admin sees the full plan). Student bookings never bump; a professor's own room request is a student booking.
+  1. **Who triggers:** a professor moving a didactic activity or an exam, or scheduling an exam, an admin booking a faculty event, a student organization booking when an admin approves it (the admin sees the full plan; the organization may send the pending request over lower levels once it confirms). Student bookings never bump; a professor's own room request is a student booking.
   2. **Target room:** an occupant of equal or higher level blocks; so does a lower one starting in less than 2 hours. A professor moving a class may sit beside their own classes, also in the same room, if the groups are free. The new activity's groups or professor being busy elsewhere blocks.
   3. **Each bumped item, whole:** same time: free room of its faculty, lower-level room of its faculty, free room elsewhere, lower-level room elsewhere. Else the nearest free slot on the same day or the next, earlier or later, at least 2 hours from now (ties: original room, same faculty, smallest room). The same time wins even when it costs a student booking its slot. Rooms as in D-036; ties in a tier go to the smallest. Campus rooms count as their own faculty.
   4. **Calendar:** never onto a holiday; modules in teaching weeks and half hours in an exam session; an exam stays in its groups' session with groups and professor free, keeps its times in a same-time move, and is never moved onto a weekend (it may change room on one). Only bookings are moved onto a weekend.
   5. **No replacement:** a student booking is cancelled; anything else blocks the whole plan.
-  6. **Pending bookings** never block and are not shown to the initiator; those overlapping the new activity or a replacement are rejected with an automatic reason on commit.
-  7. **After commit:** moved items are approved at once, with no deadline to answer. Owners can cancel any future booking of theirs; a professor can move a moved exam again or cancel it. If the plan changed since the preview, nothing is committed and the new plan is shown.
+  6. **Pending bookings** never block and are not shown to the initiator; those overlapping the new activity or a replacement are rejected with an automatic reason on commit, also when nothing has to move.
+  7. **After commit:** moved items are approved at once, with no deadline to answer. Owners can cancel any future booking of theirs; a professor can move a moved exam again or cancel it. A commit that moves or cancels something sends back the preview's `plan_token`; if the plan changed since the preview, nothing is committed and the new plan is shown.
   8. **Emails:** the owner of a bumped, cancelled or rejected booking; the professor of a bumped exam; and, for every move or cancellation of a class or exam, each student whose study formation is one of its groups.
 - **Why:** The user's business rules and answers of 2026-12-01.
 - **Rejected:** a deadline to accept a replacement (the course brief mentions one); committing part of a chain; preferring a later free slot over a same-time room that cancels a student.
-- **Evidence:** backend/app/bump_engine.py, backend/app/bump_snapshot.py, backend/tests/test_bump_engine.py, backend/tests/test_bump_snapshot.py. Rules 2 to 6 are in the dry run; `backend/app/bump_commit.py` commits a plan (rule 7: approved at once, nothing written when the plan changed). Rule 8 is in `backend/app/bump_emails.py` (a professor's move already emails its students; emails for a cancelled class or exam wait for that action). Rule 1, owner cancellation and the endpoint changes are not built. D-026, C-005, C-009 and C-011 hold until it is connected.
+- **Evidence:** backend/app/bump_engine.py, backend/app/bump_snapshot.py, backend/tests/test_bump_engine.py, backend/tests/test_bump_snapshot.py. Rules 2 to 6 are in the dry run; `backend/app/bump_commit.py` commits a plan and `backend/app/bump_api.py` connects it to the four endpoints (backend/tests/test_bump_api.py). Rule 8 is in `backend/app/bump_emails.py` (emails for a cancelled class or exam wait for that action). Owner cancellation, a professor cancelling an exam, and the screens are not built.
 - **Source:** user (2026-12-01) · confidence high
 - **Confirmed:** 2026-12-01
-

@@ -14,12 +14,12 @@ from collections import defaultdict
 from datetime import date, time, timedelta
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
-from pydantic import BaseModel
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
 from app.availability import day_availability, interval_availability
+from app.bump_api import BumpFields, BumpOptions
 from app.bump_emails import queue_move_emails
 from app.db import get_db
 from app.exams import professor_subjects, schedule_exam
@@ -35,14 +35,14 @@ from app.models import (
     User,
 )
 from app.moves import move_occurrence
-from app.planning import hhmm, local_today, occurrences, week_monday
+from app.planning import hhmm, local_now, local_today, occurrences, week_monday
 from app.professors import get_professor_for_user
 from app.routers.schedule import activity_items
 
 router = APIRouter(prefix="/api/professors", tags=["professors"])
 
 
-class ExamIn(BaseModel):
+class ExamIn(BumpFields):
     subject_name: str
     group_ids: list[uuid.UUID]
     exam_date: date
@@ -51,7 +51,7 @@ class ExamIn(BaseModel):
     classroom_id: uuid.UUID
 
 
-class MoveIn(BaseModel):
+class MoveIn(BumpFields):
     original_date: date
     new_date: date
     start_time: time
@@ -234,6 +234,7 @@ def move_activity(
     activity_id: uuid.UUID,
     body: MoveIn,
     background_tasks: BackgroundTasks,
+    dry_run: bool = False,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
@@ -253,6 +254,7 @@ def move_activity(
         body.end_time,
         body.new_classroom_id,
         local_today(),
+        BumpOptions.of(body, dry_run, local_now(), background_tasks),
     )
     queue_move_emails(db, activity_id, body.original_date, new, background_tasks)
     return {
@@ -280,6 +282,8 @@ def my_subjects(user: User = Depends(get_current_user), db: Session = Depends(ge
 @router.post("/me/exams", status_code=201)
 def schedule_exam_route(
     body: ExamIn,
+    background_tasks: BackgroundTasks,
+    dry_run: bool = False,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
@@ -299,6 +303,7 @@ def schedule_exam_route(
         body.end_time,
         body.classroom_id,
         local_today(),
+        BumpOptions.of(body, dry_run, local_now(), background_tasks),
     )
     return {
         "id": str(exam.id),
