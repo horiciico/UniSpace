@@ -403,6 +403,134 @@ describe("admin data import", () => {
     expect(accepted(fetch)).toEqual(["a", "b"]);
   });
 
+  describe("the conflicts pager", () => {
+    // n conflicts f1..fn; the faculty alternates so a filter keeps half of them.
+    const many = (n) =>
+      Array.from({ length: n }, (_, index) =>
+        conflict(`f${index + 1}`, { faculties: [index % 2 ? "dre" : "ing"] }),
+      );
+    const withConflicts = (n, routes = {}) =>
+      done({
+        [URL_CONFLICTS]: () => response({ items: many(n), accepted: 0 }),
+        ...routes,
+      });
+    const rows = () => $("imp-conflicts").children.length;
+    const range = () => $("imp-range").textContent;
+    const firstBox = () =>
+      $("imp-conflicts").querySelector("input").getAttribute("aria-label");
+    const go = async (id) => {
+      $(id).click();
+      await flush();
+    };
+
+    it("shows 15 at a time and moves with Next and Previous", async () => {
+      await setup(withConflicts(40));
+      await open();
+
+      expect(rows()).toBe(15);
+      expect(range()).toBe("1–15 of 40");
+      expect($("imp-pager").hidden).toBe(false);
+      expect($("imp-prev").disabled).toBe(true);
+      expect($("imp-next").disabled).toBe(false);
+
+      await go("imp-next");
+      expect(rows()).toBe(15);
+      expect(range()).toBe("16–30 of 40");
+      expect(firstBox()).toBe("Select conflict 16");
+      expect($("imp-prev").disabled).toBe(false);
+
+      await go("imp-next");
+      expect(rows()).toBe(10);
+      expect(range()).toBe("31–40 of 40");
+      expect($("imp-next").disabled).toBe(true);
+
+      await go("imp-prev");
+      expect(range()).toBe("16–30 of 40");
+    });
+
+    it("names the range in the language of the page", async () => {
+      await setup(withConflicts(40));
+      await open();
+
+      window.UniSpaceI18n.setLanguage("ro");
+      await flush();
+
+      expect(range()).toBe("1–15 din 40");
+      expect($("imp-next").textContent).toBe("Următor");
+    });
+
+    it("goes back to the first page when a filter changes", async () => {
+      await setup(withConflicts(40));
+      await open();
+      await go("imp-next");
+
+      choose("imp-conflict-faculty", "dre");
+
+      expect(range()).toBe("1–15 of 20");
+      expect(rows()).toBe(15);
+    });
+
+    it("hides the pager when nothing is left to resolve", async () => {
+      await setup(
+        withConflicts(1, {
+          [URL_ACCEPT]: () => response({ items: [], accepted: 1 }),
+        }),
+      );
+      await open();
+      expect(range()).toBe("1–1 of 1");
+      expect($("imp-next").disabled).toBe(true);
+
+      $("imp-conflicts").querySelector("button").click();
+      await flush();
+
+      expect($("imp-pager").hidden).toBe(true);
+    });
+
+    it("steps back a page when the last page empties", async () => {
+      await setup(
+        withConflicts(16, {
+          [URL_ACCEPT]: () => response({ items: many(15), accepted: 1 }),
+        }),
+      );
+      await open();
+      await go("imp-next");
+      expect(range()).toBe("16–16 of 16");
+
+      $("imp-conflicts").querySelector("button").click();
+      await flush();
+
+      expect(range()).toBe("1–15 of 15");
+      expect(rows()).toBe(15);
+    });
+
+    it("ticks only the page it shows, and keeps ticks when the page changes", async () => {
+      const { fetch } = await setup(withConflicts(40));
+      await open();
+      const boxes = () => [...$("imp-conflicts").querySelectorAll("input")];
+      const ticked = () => boxes().filter((box) => box.checked).length;
+
+      $("imp-select-all").click();
+      expect(ticked()).toBe(15);
+      expect($("imp-select-all-label").textContent).toBe(
+        "Select all shown (15)",
+      );
+
+      await go("imp-next");
+      expect(ticked()).toBe(0);
+      expect($("imp-select-all").checked).toBe(false);
+      boxes()[0].click();
+      expect(ticked()).toBe(1);
+
+      await go("imp-prev");
+      expect(ticked()).toBe(15);
+      expect($("imp-select-all").checked).toBe(true);
+
+      $("imp-accept-selected").click();
+      await flush();
+      expect(accepted(fetch)).toHaveLength(16);
+    });
+  });
+
   it("says when accepting or reading the conflicts fails", async () => {
     await setup(done({ [URL_ACCEPT]: () => response({}, 500) }));
     await open();

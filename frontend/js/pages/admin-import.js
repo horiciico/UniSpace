@@ -10,6 +10,7 @@
   var t = window.UniSpaceI18n.t;
   var api = window.UniSpaceApi;
   var POLL_MS = 3000;
+  var PAGE_SIZE = 15; // conflicts to a page
 
   var tab = document.querySelector('[role="tab"][data-tab="import"]');
   var startButton = /** @type {HTMLButtonElement} */ (
@@ -36,6 +37,14 @@
     document.getElementById("imp-select-all")
   );
   var selectAllLabel = document.getElementById("imp-select-all-label");
+  var pager = document.getElementById("imp-pager");
+  var prevButton = /** @type {HTMLButtonElement} */ (
+    document.getElementById("imp-prev")
+  );
+  var nextButton = /** @type {HTMLButtonElement} */ (
+    document.getElementById("imp-next")
+  );
+  var rangeLabel = document.getElementById("imp-range");
   var acceptButton = /** @type {HTMLButtonElement} */ (
     document.getElementById("imp-accept-selected")
   );
@@ -103,6 +112,7 @@
   var ticked = new Set(); // the held faculties the admin ticked
   var found = null; // the conflicts: { items, accepted }
   var chosen = new Set(); // fingerprints of the selected conflicts
+  var page = 0; // the page of conflicts shown, from 0
   var conflictError = "";
   var accepting = false;
 
@@ -324,6 +334,13 @@
     );
   }
 
+  // The conflicts of the current page. A page past the end (after accepting the last ones) steps back.
+  function pageConflicts() {
+    var all = visibleConflicts();
+    page = Math.min(page, Math.max(0, Math.ceil(all.length / PAGE_SIZE) - 1));
+    return all.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  }
+
   function fillFaculties() {
     var codes = [...new Set(found.items.flatMap((item) => item.faculties))];
     var selected = facultyFilter.value;
@@ -334,14 +351,35 @@
     facultyFilter.value = codes.includes(selected) ? selected : "";
   }
 
+  // "Select all" ticks the page that is shown; the ticks of other pages stay, and Accept takes
+  // every tick that the filters still show.
   function updateSelection() {
-    var shown = visibleConflicts();
-    var picked = shown.filter((item) => chosen.has(item.fingerprint)).length;
-    selectAll.checked = shown.length > 0 && picked === shown.length;
+    var shown = pageConflicts();
+    var onPage = shown.filter((item) => chosen.has(item.fingerprint)).length;
+    var picked = visibleConflicts().filter((item) =>
+      chosen.has(item.fingerprint),
+    ).length;
+    selectAll.checked = shown.length > 0 && onPage === shown.length;
     selectAllLabel.textContent = t("admin.import.selectAll", {
       n: shown.length,
     });
     acceptButton.disabled = accepting || picked === 0;
+  }
+
+  function renderPager() {
+    var total = visibleConflicts().length;
+    var start = page * PAGE_SIZE;
+    pager.hidden = total === 0;
+    rangeLabel.textContent =
+      total === 0
+        ? ""
+        : t("adminHistory.range", {
+            from: start + 1,
+            to: Math.min(start + PAGE_SIZE, total),
+            total: total,
+          });
+    prevButton.disabled = page === 0;
+    nextButton.disabled = start + PAGE_SIZE >= total;
   }
 
   function renderConflicts() {
@@ -364,7 +402,7 @@
       accepted: found.accepted,
     });
     fillFaculties();
-    visibleConflicts().forEach((item, index) => {
+    pageConflicts().forEach((item, index) => {
       var line = row(conflictRows, [
         "",
         when(item),
@@ -378,7 +416,7 @@
       box.checked = chosen.has(item.fingerprint);
       box.setAttribute(
         "aria-label",
-        t("admin.import.selectOne", { n: index + 1 }),
+        t("admin.import.selectOne", { n: page * PAGE_SIZE + index + 1 }),
       );
       box.addEventListener("change", () => {
         if (box.checked) chosen.add(item.fingerprint);
@@ -394,6 +432,7 @@
       button.addEventListener("click", () => accept([item.fingerprint]));
       line.lastElementChild.appendChild(button);
     });
+    renderPager();
     updateSelection();
   }
 
@@ -498,10 +537,22 @@
   tab.addEventListener("click", load);
   startButton.addEventListener("click", () => start([]));
   confirmButton.addEventListener("click", () => start([...ticked]));
-  typeFilter.addEventListener("change", renderConflicts);
-  facultyFilter.addEventListener("change", renderConflicts);
+  function backToFirstPage() {
+    page = 0;
+    renderConflicts();
+  }
+  typeFilter.addEventListener("change", backToFirstPage);
+  facultyFilter.addEventListener("change", backToFirstPage);
+  prevButton.addEventListener("click", () => {
+    page -= 1;
+    renderConflicts();
+  });
+  nextButton.addEventListener("click", () => {
+    page += 1;
+    renderConflicts();
+  });
   selectAll.addEventListener("change", () => {
-    visibleConflicts().forEach((item) => {
+    pageConflicts().forEach((item) => {
       if (selectAll.checked) chosen.add(item.fingerprint);
       else chosen.delete(item.fingerprint);
     });

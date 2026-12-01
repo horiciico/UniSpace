@@ -743,6 +743,7 @@ window.UniSpaceI18n.register("en", {
   "admin.import.typeGroup": "Group",
   "admin.import.selectAll": "Select all shown ({n})",
   "admin.import.selectOne": "Select conflict {n}",
+  "admin.import.pagerAria": "Conflict pages",
   "admin.import.acceptSelected": "Accept selected",
   "admin.import.accept": "Accept",
   "admin.import.colSelect": "Select",
