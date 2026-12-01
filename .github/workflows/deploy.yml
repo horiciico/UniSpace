@@ -1,0 +1,28 @@
+name: Deploy to Azure
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch: # Îți permite să dai și redeploy manual din tab-ul Actions
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false # Nu oprește un build în curs pe VM-ul de 1 GB RAM
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.AZURE_HOST }}
+          username: ${{ secrets.AZURE_USER }}
+          key: ${{ secrets.AZURE_SSH_KEY }}
+          script_stop: true
+          script: |
+            cd ~/unispace
+            git pull origin main
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+            docker image prune -f
