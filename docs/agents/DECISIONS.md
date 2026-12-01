@@ -40,6 +40,7 @@
 - D-035 · Five priority levels; a booking stores the level of its owner's role
 - D-036 · Room requirements are stored on bookings and activities; what a replacement room needs
 - D-037 · The bump is planned as an all-or-nothing dry run, in a fixed search order
+- D-038 · End-to-end tests use Playwright, on the host, with their own Compose stack
 
 ---
 
@@ -292,6 +293,7 @@
 - **Evidence:** backend/app/professors.py (get_professor_for_user), backend/app/routers/professors.py, backend/app/availability.py, backend/app/planning.py (occurrences), backend/tests/test_professor_timetable.py, backend/tests/test_professor_availability.py. Rules 1 to 6 are enforced by the move endpoint (C-009, backend/app/moves.py, backend/tests/test_professor_move.py). The frontend Move Activity modal is not built yet.
 - **Source:** user (business rules 1 to 6, pasted spec "Business Rules (Approved)", 2026-11-26) · confidence high
 - **Amended 2026-12-01, approved by the user:** rule 4 no longer holds as written. D-037 applies: lower levels can be moved out of the room, and a professor's own classes do not block their class move.
+- **Confirmed:** 2026-12-01
 
 ## D-028 · Each faculty has its own academic calendar, with all-faculties periods as the default
 - **Status:** approved
@@ -394,3 +396,14 @@
 - **Rejected:** a deadline to accept a replacement (the course brief mentions one); committing part of a chain; preferring a later free slot over a same-time room that cancels a student.
 - **Evidence:** backend/app/bump_engine.py, backend/app/bump_snapshot.py, backend/tests/test_bump_engine.py, backend/tests/test_bump_snapshot.py. Rules 2 to 6 are in the dry run; `backend/app/bump_commit.py` commits a plan and `backend/app/bump_api.py` connects it to the four endpoints (backend/tests/test_bump_api.py). Rule 8 is in `backend/app/bump_emails.py` (emails for a cancelled class or exam wait for that action). The preview and confirmation screens are `frontend/js/bump-preview.js` with the move and exam dialogs, the booking form and the admin's pending requests (frontend/tests/unit/bump-preview.test.js). Owner cancellation and exam cancellation are in the API and on the Bookings and timetable screens (backend/tests/test_cancellations.py, frontend/tests/unit/cancel-screens.test.js).
 - **Source:** user (2026-12-01) · confidence high
+- **Confirmed:** 2026-12-01
+
+## D-038 · End-to-end tests use Playwright, on the host, with their own Compose stack
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** End-to-end tests use Playwright (Chromium) in `e2e/`, as a dev-only tool that no page loads, and run on the host. Their stack is `docker-compose.e2e.yml`, with its own throwaway database whose name ends in `_e2e`; it never reads `.env` and never sends real email. They run as a separate CI job, not in `scripts/test-all.mjs`. This is an exception to D-004 (one compose file) and to "run the tools through docker compose" (AGENTS.md).
+- **Why:** The user journeys are too many to test by hand, and the headed and UI modes need a browser on the host (user, 2026-12-01; issue #48).
+- **Rejected:** Cypress; a test-login endpoint in the app; running against the development database.
+- **Evidence:** issue #48
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01
