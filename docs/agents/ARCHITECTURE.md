@@ -185,6 +185,9 @@ apart from the free ones (`bumpable_classrooms`).
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT` | `.env` | db, compose | |
 | `BACKEND_PORT`, `FRONTEND_PORT` | `.env` | compose port mapping | |
 
+## End-to-end tests (D-038)
+`e2e/` holds Playwright (`tests/00` to `05`, `helpers/`). It starts `docker-compose.e2e.yml`: its own database (in memory, not published), the backend with `E2E_MODE=1` (console email only) and nginx on port 8081. The secrets are made up for each run. Before every test `backend/scripts/seed_e2e.py` empties the database and loads a dataset dated from the current week (`--scenario` adds what a spec needs); it refuses a database not named `*_e2e` or `*_test`, and prints the ids and signed session cookies the tests use. Tests run one at a time, and a test that passes only on retry fails the run.
+
 ## Build, deploy, runtime
 Built from `backend/Dockerfile` (python:3.12-slim, build context the repo root) and started by `docker-compose.yml`.
 Local only so far. Deploy is not defined (Q-005). See AGENTS.md sections 2 and 5.

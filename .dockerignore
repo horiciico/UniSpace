@@ -5,6 +5,7 @@
 data
 output
 frontend
+e2e
 docs
 **/__pycache__
 **/*.pyc

@@ -29,6 +29,9 @@ def _setting(name: str, default: str) -> str:
 EMAIL_BACKEND: str = _setting("EMAIL_BACKEND", "console")
 if EMAIL_BACKEND not in ("console", "smtp"):
     raise RuntimeError("EMAIL_BACKEND must be 'console' or 'smtp'.")
+# End-to-end test mode (D-038): nothing is ever sent, whatever EMAIL_BACKEND says.
+if os.environ.get("E2E_MODE") == "1":
+    EMAIL_BACKEND = "console"
 SMTP_HOST: str = _setting("SMTP_HOST", "smtp.gmail.com")
 SMTP_PORT: int = int(_setting("SMTP_PORT", "587"))
 # Optional. Leave empty when the server needs no sign-in.

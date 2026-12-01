@@ -1,0 +1,16 @@
+{
+  "name": "unispace-e2e",
+  "private": true,
+  "description": "End-to-end tests (D-038). Needs Docker; runs against its own throwaway stack.",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:ui": "playwright test --ui",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3"
+  }
+}

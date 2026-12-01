@@ -8,6 +8,27 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-01 · More end-to-end journeys
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: cover the other sensible functionality with end-to-end tests, both lists that were proposed.
+What I got: 22 more tests (five more spec files and a wider smoke test), four more seed scenarios and a booking form helper. No app code changed.
+Tests changed: none of the existing assertions.
+Result: `npm run test:e2e` passed 41 of 41, three runs in a row with no retries; `node scripts/test-all.mjs` passes (1522 tests, 4 checks). The CI job has not been run.
+
+## 2026-12-01 · Slow down headed end-to-end runs
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: a headed run opens a window per test and goes too fast to follow.
+What I got: headed runs wait 800 ms before each action and hold the last screen for 3 s; `E2E_SLOWMO` changes the delay. One window per test is kept, for isolation.
+Tests changed: none.
+Result: `npm run test:e2e` 19 of 19; the bookings spec headed took 25 s instead of 7 s; `node scripts/test-all.mjs` passes (1522 tests, 4 checks).
+
+## 2026-12-01 · Playwright end-to-end tests (issue #48)
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: a deterministic Playwright suite for the critical journeys, on its own test database, in seven tasks; then approved the plan.
+What I got: `docker-compose.e2e.yml`, `backend/scripts/seed_e2e.py`, `E2E_MODE` (console email only), `e2e/` with six spec files (19 tests), a CI job, D-038 and a candidate pattern.
+Tests changed: none of the existing ones.
+Result: `npm run test:e2e` passed 19 of 19, three runs in a row with no retries; `node scripts/test-all.mjs` passes. The headed and UI modes and the CI job have not been run.
+
 ## 2026-12-01 · Cancel buttons for bookings and exams
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: approved the mock for cancelling an approved booking and an exam.

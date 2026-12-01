@@ -107,6 +107,7 @@ docker compose run --rm backend pytest                # backend tests only
 docker compose run --rm backend alembic upgrade head  # apply migrations
 docker compose run --rm backend alembic revision --autogenerate -m "describe the change"
 docker compose config                                 # validate the compose file
+npm --prefix e2e run test:e2e                         # end-to-end, own stack (D-038; first: npm ci in e2e/)
 ```
 Not set up yet: lint and type-check (Q-006); screenshots (Q-003).
 
@@ -123,7 +124,8 @@ Not set up yet: lint and type-check (Q-006); screenshots (Q-003).
 - Change the schema only with an Alembic revision. Review the generated file before you
   apply it. Never edit a revision that has been applied.
 - New endpoints go in `backend/app/routers/`, registered in `backend/app/main.py`.
-- Run the tools through `docker compose`, not on the host.
+- Run the tools through `docker compose`, not on the host. The exception is Playwright,
+  which runs on the host (D-038).
 
 ## 5. Release
 Not decided: branches, version source, changelog, tags, deploy (Q-002, Q-005). Until

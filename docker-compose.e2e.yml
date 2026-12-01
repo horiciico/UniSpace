@@ -1,0 +1,61 @@
+# The stack of the end-to-end tests (D-038). Playwright starts and stops it (e2e/playwright.config.ts).
+# It reads no .env: the secrets below are made up for each run and passed in the environment.
+# Its database lives in memory and is not published, so it can never be the development one.
+name: unispace-e2e
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: e2e
+      POSTGRES_PASSWORD: ${E2E_DB_PASSWORD:-unused}
+      POSTGRES_DB: unispace_e2e
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U e2e -d unispace_e2e"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    image: unispace-e2e-backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      E2E_MODE: "1"
+      DATABASE_URL: postgresql+psycopg://e2e:${E2E_DB_PASSWORD:-unused}@db:5432/unispace_e2e
+      E2E_DATABASE_URL: postgresql+psycopg://e2e:${E2E_DB_PASSWORD:-unused}@db:5432/unispace_e2e
+      EMAIL_BACKEND: console
+      SESSION_SECRET_KEY: ${E2E_SESSION_SECRET:-unused}
+      ADMIN_USERNAME: admin@e2e.local
+      # Empty turns the admin sign-in off, so a run without the generated value has none.
+      ADMIN_PASSWORD: ${E2E_ADMIN_PASSWORD:-}
+      GOOGLE_WEB_CLIENT_ID: e2e-placeholder
+      GOOGLE_WEB_CLIENT_SECRET: e2e-placeholder
+      GOOGLE_REDIRECT_URI: http://localhost:${E2E_PORT:-8081}/auth/callback
+      APP_BASE_URL: http://localhost:${E2E_PORT:-8081}
+    volumes:
+      - ./backend:/app
+      - ./etl:/opt/etl/etl:ro
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    image: nginx:1.27-alpine
+    ports:
+      - "127.0.0.1:${E2E_PORT:-8081}:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+      - ./infra/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      backend:
+        condition: service_healthy
