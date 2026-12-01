@@ -753,6 +753,7 @@ window.UniSpaceI18n.register("ro", {
   "admin.import.typeGroup": "Grupă",
   "admin.import.selectAll": "Selectează toate cele afișate ({n})",
   "admin.import.selectOne": "Selectează suprapunerea {n}",
+  "admin.import.pagerAria": "Paginile suprapunerilor",
   "admin.import.acceptSelected": "Acceptă cele selectate",
   "admin.import.accept": "Acceptă",
   "admin.import.colSelect": "Selectează",

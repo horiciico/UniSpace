@@ -246,9 +246,13 @@ designs:
   - id: DS-unispace-admin-import
     kind: screen
     source: frontend/pages/admin/index.html  # "Data import" tab (D-032, D-033)
-    screenshots: []
+    screenshots:
+      - docs/design/screens/DS-unispace-admin-import.conflicts.light.png
+      - docs/design/screens/DS-unispace-admin-import.conflicts.dark.png
+      - docs/design/screens/DS-unispace-admin-import.conflicts.last-page.light.png
+      - docs/design/screens/DS-unispace-admin-import.conflicts.small.png
     design_ref: docs/design/mocks/DS-unispace-admin-import.html
-    status: implemented  # mocks 2 (import safety) and 3 (conflict list) confirmed and built 2026-11-29; checked in headless Chrome with sample data (light, dark, 500px); tests in frontend/tests/unit/admin-import.test.js
+    status: implemented  # mocks 2 (import safety) and 3 (conflict list) confirmed and built 2026-11-29; checked in headless Chrome with sample data (light, dark, 500px); tests in frontend/tests/unit/admin-import.test.js; the conflict list shows 15 to a page with the Rooms/History pager (user approved reusing it as the design, 2026-12-01), checked in headless Chrome with 40 sample conflicts (light, dark, last page, 500px)
 
   - id: DS-unispace-bump-preview
     kind: component
