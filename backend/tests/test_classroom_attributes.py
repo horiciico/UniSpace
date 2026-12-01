@@ -72,7 +72,7 @@ def rooms(db: Session) -> dict:
         faculty_id=faculty.id,
         external_id=f"own-{tag}",
         has_projector=True,
-        board_type=BoardType.SMARTBOARD,
+        board_types=[BoardType.SMARTBOARD],
         access_notes="Cheia la portar",
         equipment_notes="24 PC-uri",
     )
@@ -106,7 +106,7 @@ def test_the_admin_list_shows_every_attribute_and_filters_by_faculty(
         "capacity": 30,
         "is_bookable": True,
         "has_projector": True,
-        "board_type": "smartboard",
+        "board_types": ["smartboard"],
         "access_notes": "Cheia la portar",
         "equipment_notes": "24 PC-uri",
     }
@@ -137,7 +137,7 @@ def test_a_patch_changes_only_the_fields_sent(db: Session, rooms: dict, monkeypa
         url,
         json={
             "has_projector": None,
-            "board_type": "whiteboard",
+            "board_types": ["whiteboard", "blackboard"],
             "access_notes": "  Portarul, etajul 2  ",
             "equipment_notes": "",
         },
@@ -145,7 +145,7 @@ def test_a_patch_changes_only_the_fields_sent(db: Session, rooms: dict, monkeypa
     assert r.status_code == 200
     body = r.json()
     assert body["has_projector"] is None
-    assert body["board_type"] == "whiteboard"
+    assert body["board_types"] == ["whiteboard", "blackboard"]
     assert body["access_notes"] == "Portarul, etajul 2"
     assert body["equipment_notes"] is None
     assert body["is_bookable"] is False
@@ -158,7 +158,9 @@ def test_a_patch_rejects_bad_values_and_unknown_rooms(
     sign_in(db, admin, monkeypatch, "sub-r4", "bad.admin@ulbsibiu.ro", role=Role.ADMIN)
     url = f"/api/admin/classrooms/{rooms['owned'].id}"
 
-    assert admin.patch(url, json={"board_type": "chalk"}).status_code == 422
+    assert admin.patch(url, json={"board_types": ["chalk"]}).status_code == 422
+    assert admin.patch(url, json={"board_types": ["none", "whiteboard"]}).status_code == 422
+    assert admin.patch(url, json={"board_types": "whiteboard"}).status_code == 422
     assert admin.patch(url, json={"access_notes": "x" * 256}).status_code == 422
     assert admin.patch(url, json={"equipment_notes": "x" * 501}).status_code == 422
     assert admin.patch(url, json={"is_bookable": None}).status_code == 422
@@ -191,7 +193,7 @@ def test_free_now_returns_the_attributes_and_filters_by_capacity_and_projector(
     db.flush()
 
     rows = {row["id"]: row for row in client.get("/api/classrooms/free", params=params).json()}
-    assert rows[str(rooms["owned"].id)]["board_type"] == "smartboard"
+    assert rows[str(rooms["owned"].id)]["board_types"] == ["smartboard"]
     assert rows[str(rooms["owned"].id)]["access_notes"] == "Cheia la portar"
     assert rows[str(rooms["owned"].id)]["equipment_notes"] == "24 PC-uri"
     assert rows[str(unknown.id)]["has_projector"] is None
@@ -221,7 +223,92 @@ def test_the_room_list_carries_the_room_attributes(db: Session, rooms: dict) -> 
         "is_bookable": True,
         "is_field_verified": False,
         "has_projector": True,
-        "board_type": "smartboard",
+        "board_types": ["smartboard"],
         "access_notes": "Cheia la portar",
         "equipment_notes": "24 PC-uri",
     }
+
+
+def test_board_types_keep_one_of_each_and_an_empty_list_clears_them(
+    db: Session, rooms: dict, monkeypatch
+) -> None:
+    admin = make_client(db)
+    sign_in(db, admin, monkeypatch, "sub-r5", "boards.admin@ulbsibiu.ro", role=Role.ADMIN)
+    url = f"/api/admin/classrooms/{rooms['owned'].id}"
+
+    r = admin.patch(url, json={"board_types": ["blackboard", "smartboard", "blackboard"]})
+    assert r.status_code == 200
+    assert r.json()["board_types"] == ["blackboard", "smartboard"]
+
+    assert admin.patch(url, json={"board_types": ["none"]}).json()["board_types"] == ["none"]
+
+    for cleared in ([], None):
+        r = admin.patch(url, json={"board_types": cleared})
+        assert r.status_code == 200
+        assert r.json()["board_types"] == []
+
+    # The other fields are untouched when only the boards are sent.
+    assert r.json()["has_projector"] is True
+
+
+def test_free_rooms_filter_by_board_types_with_and_and_by_projector(
+    db: Session, rooms: dict
+) -> None:
+    """No filter: every bookable room. A board filter keeps rooms that have ALL the kinds asked;
+    a room with no board set never matches. The projector filter keeps only rooms that have one."""
+    client = make_client(db)
+    faculty_id = rooms["faculty"].id
+    tag = uuid.uuid4().hex[:6]
+
+    def room(name: str, boards, projector, bookable=True) -> Classroom:
+        made = Classroom(
+            name=f"{name}-{tag}",
+            capacity=20,
+            faculty_id=faculty_id,
+            external_id=f"{name}-{tag}",
+            board_types=boards,
+            has_projector=projector,
+            is_bookable=bookable,
+        )
+        db.add(made)
+        db.flush()
+        return made
+
+    both = room("W", [BoardType.WHITEBOARD, BoardType.SMARTBOARD], True)
+    white = room("X", [BoardType.WHITEBOARD], False)
+    nothing = room("Y", None, None)
+    closed = room("Z", [BoardType.WHITEBOARD, BoardType.SMARTBOARD], True, bookable=False)
+    base = {
+        "date": DAY,
+        "start_time": "09:40",
+        "end_time": "11:10",
+        "faculty_id": str(faculty_id),
+    }
+
+    def ids(**extra) -> set[str]:
+        response = client.get("/api/classrooms/free", params={**base, **extra})
+        assert response.status_code == 200
+        return {row["id"] for row in response.json()}
+
+    everyone = ids()
+    assert {str(both.id), str(white.id), str(nothing.id)} <= everyone
+    assert str(closed.id) not in everyone
+
+    assert ids(board_types="whiteboard") >= {str(both.id), str(white.id)}
+    assert str(nothing.id) not in ids(board_types="whiteboard")
+    assert str(closed.id) not in ids(board_types="whiteboard")
+    assert ids(board_types="whiteboard,smartboard") >= {str(both.id)}
+    assert str(white.id) not in ids(board_types="whiteboard,smartboard")
+    assert str(both.id) not in ids(board_types="blackboard")
+    assert ids(board_types="") == everyone
+
+    with_projector = ids(has_projector="true")
+    assert str(both.id) in with_projector
+    assert not {str(white.id), str(nothing.id)} & with_projector
+    assert ids(has_projector="false") == everyone
+    assert ids(has_projector="true", board_types="whiteboard,smartboard") >= {str(both.id)}
+    assert str(white.id) not in ids(has_projector="true", board_types="whiteboard")
+
+    for bad in ("chalk", "none", "whiteboard,chalk"):
+        refused = client.get("/api/classrooms/free", params={**base, "board_types": bad})
+        assert refused.status_code == 400

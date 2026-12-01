@@ -43,6 +43,9 @@ const ROOMS = [
   },
 ];
 
+const CLOSED =
+  "Bookings can be made only between 08:00 and 21:10, so no room is free to book right now.";
+
 // Mounts the real free-rooms page, loads its scripts as the browser does, and waits for the
 // faculty list. `freeRoute` replaces the free-room answer (for example to hold it back).
 async function setup({
@@ -254,14 +257,27 @@ describe("free.js: the free-rooms page", () => {
       );
     });
 
-    it("says that no room can be booked after the last module, and does not ask", async () => {
+    it("says that bookings are closed after the last module, and does not ask", async () => {
       const { fetch } = await setup({ at: new Date(2026, 10, 23, 21, 12) });
       await chooseFaculty("f1");
       expect(freeCalls(fetch)).toHaveLength(0);
-      expect(status()).toBe(
-        "The last module ends at 21:10: no room can be booked after that.",
-      );
-      expect($("free-status").className).toBe("notice notice--error");
+      expect(status()).toBe(CLOSED);
+      expect($("free-list").children).toHaveLength(0);
+    });
+
+    it("says the same at night, before the first module, and lists no room", async () => {
+      const { fetch } = await setup({ at: new Date(2026, 10, 23, 0, 49) });
+      await chooseFaculty("f1");
+      expect(freeCalls(fetch)).toHaveLength(0);
+      expect(status()).toBe(CLOSED);
+      expect($("free-list").children).toHaveLength(0);
+    });
+
+    it("still lists the next module during a break, and at 08:00 sharp", async () => {
+      const { fetch } = await setup({ at: new Date(2026, 10, 23, 9, 35) });
+      await chooseFaculty("f1");
+      expect(freeCalls(fetch)).toHaveLength(1);
+      expect(status()).not.toBe(CLOSED);
     });
 
     it("offers the first module when the page opens after the last one", async () => {
@@ -386,6 +402,90 @@ describe("free.js: the free-rooms page", () => {
       expect(last.has_projector).toBeUndefined();
       expect(last.only_verified).toBeUndefined();
       expect($("free-verified")).toBeNull();
+    });
+
+    describe("the board filter", () => {
+      const chip = (kind) =>
+        document.querySelector(`#free-boards [data-board="${kind}"]`);
+      const toggle = async (kind) => {
+        chip(kind).click();
+        await flush();
+      };
+
+      it("offers one chip per kind of board, none pressed, and sends no filter", async () => {
+        const { fetch } = await setup();
+        await chooseFaculty("f1");
+        expect(
+          [...document.querySelectorAll("#free-boards [data-board]")].map(
+            (button) => [
+              button.getAttribute("data-board"),
+              button.getAttribute("aria-pressed"),
+            ],
+          ),
+        ).toEqual([
+          ["whiteboard", "false"],
+          ["blackboard", "false"],
+          ["smartboard", "false"],
+        ]);
+        expect(queryOf(freeCalls(fetch).at(-1)).board_types).toBeUndefined();
+      });
+
+      it("sends every pressed kind, in free now and in a custom interval, and drops one when pressed again", async () => {
+        const { fetch } = await setup();
+        await chooseFaculty("f1");
+        await toggle("whiteboard");
+        await toggle("smartboard");
+        expect(chip("whiteboard").getAttribute("aria-pressed")).toBe("true");
+        expect(queryOf(freeCalls(fetch).at(-1)).board_types).toBe(
+          "whiteboard,smartboard",
+        );
+
+        tab("custom");
+        await flush();
+        expect(queryOf(freeCalls(fetch).at(-1)).board_types).toBe(
+          "whiteboard,smartboard",
+        );
+
+        await toggle("whiteboard");
+        expect(chip("whiteboard").getAttribute("aria-pressed")).toBe("false");
+        expect(queryOf(freeCalls(fetch).at(-1)).board_types).toBe("smartboard");
+        await toggle("smartboard");
+        expect(queryOf(freeCalls(fetch).at(-1)).board_types).toBeUndefined();
+      });
+
+      it("keeps the projector and the board filters together", async () => {
+        const { fetch } = await setup();
+        await chooseFaculty("f1");
+        $("free-projector").checked = true;
+        $("free-projector").dispatchEvent(new Event("change"));
+        await toggle("blackboard");
+        expect(queryOf(freeCalls(fetch).at(-1))).toMatchObject({
+          has_projector: "true",
+          board_types: "blackboard",
+        });
+      });
+
+      it("shows the boards of a room as tags, and nothing for no board", async () => {
+        const rooms = [
+          { ...ROOMS[0], board_types: ["whiteboard", "smartboard"] },
+          { ...ROOMS[1], board_types: ["none"] },
+        ];
+        await setup({ freeRoute: () => response(rooms) });
+        await chooseFaculty("f1");
+        const [first, second] = cards();
+        expect(
+          [...first.querySelectorAll(".tag")].map((tag) => tag.textContent),
+        ).toEqual(["Projector", "Outlets", "Whiteboard", "Smartboard"]);
+        expect(second.querySelector(".tag")).toBeNull();
+      });
+
+      it("writes the chips in the new language", async () => {
+        await setup();
+        await chooseFaculty("f1");
+        await window.UniSpaceI18n.setLanguage("ro");
+        await flush();
+        expect(chip("whiteboard").textContent).toBe("Tablă albă");
+      });
     });
 
     it("leaves out the capacity when the field is empty", async () => {

@@ -18,7 +18,7 @@ const ROOMS = [
     capacity: 30,
     is_bookable: true,
     has_projector: true,
-    board_type: "smartboard",
+    board_types: ["smartboard"],
     access_notes: "Cheia la portar",
     equipment_notes: "24 PC-uri",
   },
@@ -29,7 +29,7 @@ const ROOMS = [
     capacity: null,
     is_bookable: false,
     has_projector: null,
-    board_type: null,
+    board_types: [],
     access_notes: null,
     equipment_notes: null,
   },
@@ -40,7 +40,7 @@ const ROOMS = [
     capacity: 50,
     is_bookable: true,
     has_projector: false,
-    board_type: "whiteboard",
+    board_types: ["whiteboard", "blackboard"],
     access_notes: null,
     equipment_notes: null,
   },
@@ -68,6 +68,13 @@ async function setup({ rooms = ROOMS, routes = {} } = {}) {
 }
 
 const $ = (id) => document.getElementById(id);
+const BOARDS = ["whiteboard", "blackboard", "smartboard", "none"];
+const boards = () => BOARDS.filter((kind) => $(`rooms-board-${kind}`).checked);
+function tickBoard(kind, checked = true) {
+  const box = $(`rooms-board-${kind}`);
+  box.checked = checked;
+  box.dispatchEvent(new Event("change", { bubbles: true }));
+}
 const tab = (name) =>
   document.querySelector(`[role="tab"][data-tab="${name}"]`);
 const rows = () => [...document.querySelectorAll("#rooms-body > tr")];
@@ -147,7 +154,7 @@ describe("admin Rooms tab", () => {
       "50",
       "Yes",
       "No",
-      "Whiteboard",
+      "Whiteboard, Blackboard",
       "Unspecified",
     ]);
   });
@@ -208,7 +215,7 @@ describe("admin Rooms tab", () => {
       capacity: 30,
       is_bookable: true,
       has_projector: null,
-      board_type: null,
+      board_types: [],
       access_notes: null,
       equipment_notes: null,
     }));
@@ -250,19 +257,19 @@ describe("admin Rooms tab", () => {
     expect($("rooms-edit-title").textContent).toBe("Edit room B110");
     expect($("rooms-bookable").checked).toBe(true);
     expect($("rooms-projector").value).toBe("yes");
-    expect($("rooms-board").value).toBe("smartboard");
+    expect(boards()).toEqual(["smartboard"]);
     expect($("rooms-access").value).toBe("Cheia la portar");
     expect($("rooms-equipment").value).toBe("24 PC-uri");
 
     editButton("L2").click();
     expect($("rooms-projector").value).toBe("");
-    expect($("rooms-board").value).toBe("");
+    expect(boards()).toEqual([]);
     expect($("rooms-access").value).toBe("");
     expect($("rooms-bookable").checked).toBe(false);
 
     editButton("S7").click();
     expect($("rooms-projector").value).toBe("no");
-    expect($("rooms-board").value).toBe("whiteboard");
+    expect(boards()).toEqual(["whiteboard", "blackboard"]);
   });
 
   it("scrolls to the edit section when clicking edit", async () => {
@@ -303,7 +310,7 @@ describe("admin Rooms tab", () => {
       ...ROOMS[1],
       is_bookable: true,
       has_projector: false,
-      board_type: "blackboard",
+      board_types: ["blackboard", "smartboard"],
       access_notes: "Portar",
       equipment_notes: "",
     };
@@ -314,7 +321,8 @@ describe("admin Rooms tab", () => {
     editButton("L2").click();
     $("rooms-bookable").checked = true;
     $("rooms-projector").value = "no";
-    $("rooms-board").value = "blackboard";
+    tickBoard("blackboard");
+    tickBoard("smartboard");
     $("rooms-access").value = "Portar";
     $("rooms-equipment").value = "";
     $("rooms-save").click();
@@ -326,7 +334,7 @@ describe("admin Rooms tab", () => {
     expect(JSON.parse(options.body)).toEqual({
       is_bookable: true,
       has_projector: false,
-      board_type: "blackboard",
+      board_types: ["blackboard", "smartboard"],
       access_notes: "Portar",
       equipment_notes: "",
     });
@@ -338,7 +346,7 @@ describe("admin Rooms tab", () => {
       "Unknown capacity",
       "Yes",
       "No",
-      "Blackboard",
+      "Blackboard, Smartboard",
       "Portar",
     ]);
   });
@@ -347,19 +355,35 @@ describe("admin Rooms tab", () => {
     const { fetch } = await setup({
       routes: {
         "/api/admin/classrooms/r1": () =>
-          response({ ...ROOMS[0], has_projector: null, board_type: null }),
+          response({ ...ROOMS[0], has_projector: null, board_types: [] }),
       },
     });
     await openRooms();
     editButton("B110").click();
     $("rooms-projector").value = "";
-    $("rooms-board").value = "";
+    tickBoard("smartboard", false);
     $("rooms-save").click();
     await flush();
     expect(JSON.parse(patchCalls(fetch)[0][1].body)).toMatchObject({
       has_projector: null,
-      board_type: null,
+      board_types: [],
     });
+  });
+
+  it("ticking no board is sent as an empty list, and none stands alone", async () => {
+    await setup();
+    await openRooms();
+    editButton("S7").click();
+    expect(boards()).toEqual(["whiteboard", "blackboard"]);
+
+    tickBoard("none");
+    expect(boards()).toEqual(["none"]);
+    tickBoard("smartboard");
+    expect(boards()).toEqual(["smartboard"]);
+    tickBoard("whiteboard");
+    expect(boards()).toEqual(["whiteboard", "smartboard"]);
+    tickBoard("none");
+    expect(boards()).toEqual(["none"]);
   });
 
   it("explains a rejected save and keeps the editor open", async () => {

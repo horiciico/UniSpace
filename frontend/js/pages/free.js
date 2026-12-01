@@ -1,5 +1,5 @@
 /*
- * Liber acum (free rooms) page. "Free now" sends the exact local time of every visit (on load,
+ * Rooms page (free now and a custom interval). "Free now" sends the exact local time of every visit (on load,
  * on switching to the tab, and when the page is shown again). "Custom interval" picks whole
  * modules. The backend decides who is free; this script sends the filters and draws the cards.
  * Each card links to the room's timetable (/timetable?mode=room&faculty_id=...&id=...), and has a
@@ -30,9 +30,19 @@
   var projectorInput = /** @type {HTMLInputElement} */ (
     document.getElementById("free-projector")
   );
+  var boardChips = Array.from(
+    document.querySelectorAll("#free-boards [data-board]"),
+  );
   var statusLine = document.getElementById("free-status");
   var list = document.getElementById("free-list");
   if (!list) return;
+
+  // The board labels: literal keys, so the key check reads them. "none" is not shown on a card.
+  var BOARD_KEYS = {
+    whiteboard: "rooms.boardWhiteboard",
+    blackboard: "rooms.boardBlackboard",
+    smartboard: "rooms.boardSmartboard",
+  };
 
   var mode = "now";
   var requestNumber = 0;
@@ -58,7 +68,9 @@
   }
 
   // The index of the module that contains the moment, or the next one during a break.
+  // -1 outside the booking hours (before the first module, or after the last one).
   function moduleIndexAt(minutes) {
+    if (minutes < modules.list[0].startMin) return -1;
     for (let index = 0; index < modules.list.length; index++) {
       if (minutes < modules.list[index].endMin) return index;
     }
@@ -97,6 +109,12 @@
       faculty_id: facultySelect.value,
       min_capacity: capacityInput.value ? capacityInput.value : null,
       has_projector: projectorInput.checked ? true : null,
+      // The pressed kinds, comma-separated: a room must have all of them. None pressed: no filter.
+      board_types:
+        boardChips
+          .filter((chip) => chip.getAttribute("aria-pressed") === "true")
+          .map((chip) => chip.getAttribute("data-board"))
+          .join(",") || null,
     };
     if (mode === "custom") {
       const from = modules.list[Number(fromSelect.value)];
@@ -181,6 +199,9 @@
     var equipment = [];
     if (room.has_projector) equipment.push(t("free.projectorTag"));
     if (room.has_outlets) equipment.push(t("free.outletsTag"));
+    (room.board_types || []).forEach((kind) => {
+      if (BOARD_KEYS[kind]) equipment.push(t(BOARD_KEYS[kind]));
+    });
     if (equipment.length) {
       const tags = document.createElement("p");
       tags.className = "room-card__tags";
@@ -225,10 +246,10 @@
     if (mode === "now") {
       const index = moduleIndexAt(now().minutes);
       shownModule = index;
-      // After the last module no room can be booked: say so, and do not ask.
+      // Before the first module and after the last one no room can be booked: say so, and do not ask.
       if (index < 0) {
         draw([], null);
-        setStatus(t("free.afterLast"), true);
+        setStatus(t("free.closed"));
         return;
       }
     }
@@ -312,6 +333,15 @@
   modeButtons.forEach((button) => {
     button.addEventListener("click", () => {
       setMode(button.getAttribute("data-free-mode"));
+    });
+  });
+  boardChips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      chip.setAttribute(
+        "aria-pressed",
+        String(chip.getAttribute("aria-pressed") !== "true"),
+      );
+      load();
     });
   });
   [

@@ -2,7 +2,7 @@
 <html lang="ro">
   <head>
     <!--#include virtual="/components/head.html" -->
-    <title data-i18n="free.title">Săli libere · UniSpace</title>
+    <title data-i18n="free.title">Săli · UniSpace</title>
     <script src="/js/api.js" defer></script>
     <script src="/js/modules.js" defer></script>
     <script src="/js/bookings.js" defer></script>
@@ -10,9 +10,9 @@
   </head>
   <body>
     <main id="main" class="container">
-      <p class="eyebrow" data-i18n="free.eyebrow">Săli libere</p>
-      <h1 data-i18n="free.heading">Libere acum</h1>
-      <p class="muted" data-i18n="free.intro">Săli bookabile libere acum sau într-un interval ales. Alege un filtru ca să restrângi lista.</p>
+      <p class="eyebrow" data-i18n="free.eyebrow">Săli</p>
+      <h1 data-i18n="free.heading">Săli libere</h1>
+      <p class="muted" data-i18n="free.intro">Săli rezervabile libere acum sau într-un interval ales. Alege un filtru ca să restrângi lista.</p>
 
       <div class="card__meta my-5">
         <div class="tabs" role="tablist" data-i18n-attr="aria-label:free.modeAria" aria-label="Mod de căutare">
@@ -51,6 +51,14 @@
             <input id="free-projector" type="checkbox" />
             <span data-i18n="free.projector">Proiector</span>
           </label>
+          <div class="field" role="group" aria-labelledby="free-boards-label">
+            <span class="field__label" id="free-boards-label" data-i18n="free.board">Tablă</span>
+            <div class="chips" id="free-boards">
+              <button class="chip" type="button" aria-pressed="false" data-board="whiteboard" data-i18n="rooms.boardWhiteboard">Tablă albă</button>
+              <button class="chip" type="button" aria-pressed="false" data-board="blackboard" data-i18n="rooms.boardBlackboard">Tablă neagră</button>
+              <button class="chip" type="button" aria-pressed="false" data-board="smartboard" data-i18n="rooms.boardSmartboard">Tablă interactivă</button>
+            </div>
+          </div>
         </div>
       </div>
 

@@ -73,7 +73,7 @@ describe("header.js: the site header", () => {
       const labels = navLinks().map((a) => a.textContent);
       expect(labels).toEqual([
         "Timetable",
-        "Free now",
+        "Rooms",
         "Bookings",
         "Announcements",
         "Changes",

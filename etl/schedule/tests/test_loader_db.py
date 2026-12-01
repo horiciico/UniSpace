@@ -321,7 +321,7 @@ def test_a_rerun_keeps_the_admin_room_fields_and_updates_only_the_etl_fields(db:
     classroom = db.scalar(select(Classroom).where(Classroom.external_id == room))
     classroom.is_bookable = False
     classroom.has_projector = True
-    classroom.board_type = "smartboard"
+    classroom.board_types = ["smartboard", "whiteboard"]
     classroom.access_notes = "Cheia la portar"
     classroom.equipment_notes = "24 PC-uri, 10 osciloscoape"
     db.flush()
@@ -333,7 +333,7 @@ def test_a_rerun_keeps_the_admin_room_fields_and_updates_only_the_etl_fields(db:
     assert (classroom.name, classroom.capacity) == ("Sala A bis", 40)
     assert classroom.is_bookable is False
     assert classroom.has_projector is True
-    assert classroom.board_type == "smartboard"
+    assert classroom.board_types == ["smartboard", "whiteboard"]
     assert classroom.access_notes == "Cheia la portar"
     assert classroom.equipment_notes == "24 PC-uri, 10 osciloscoape"
 

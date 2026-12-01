@@ -160,16 +160,14 @@
                   <option value="no" data-i18n="rooms.no">Nu</option>
                 </select>
               </label>
-              <label class="field">
-                <span class="field__label" data-i18n="rooms.board">Tip de tablă</span>
-                <select id="rooms-board">
-                  <option value="" data-i18n="rooms.unspecified">Nespecificat</option>
-                  <option value="whiteboard" data-i18n="rooms.boardWhiteboard">Tablă albă</option>
-                  <option value="blackboard" data-i18n="rooms.boardBlackboard">Tablă neagră</option>
-                  <option value="smartboard" data-i18n="rooms.boardSmartboard">Tablă interactivă</option>
-                  <option value="none" data-i18n="rooms.boardNone">Fără tablă</option>
-                </select>
-              </label>
+              <fieldset class="field" id="rooms-board">
+                <legend class="field__label" data-i18n="rooms.board">Tip de tablă</legend>
+                <label class="check"><input type="checkbox" id="rooms-board-whiteboard" value="whiteboard" /> <span data-i18n="rooms.boardWhiteboard">Tablă albă</span></label>
+                <label class="check"><input type="checkbox" id="rooms-board-blackboard" value="blackboard" /> <span data-i18n="rooms.boardBlackboard">Tablă neagră</span></label>
+                <label class="check"><input type="checkbox" id="rooms-board-smartboard" value="smartboard" /> <span data-i18n="rooms.boardSmartboard">Tablă interactivă</span></label>
+                <label class="check"><input type="checkbox" id="rooms-board-none" value="none" /> <span data-i18n="rooms.boardNone">Fără tablă</span></label>
+                <span class="muted" data-i18n="rooms.boardHint">Bifează toate tipurile din sală. Nimic bifat înseamnă nespecificat.</span>
+              </fieldset>
               <label class="field">
                 <span class="field__label" data-i18n="rooms.accessNotes">Note de acces</span>
                 <input id="rooms-access" type="text" maxlength="255" />
@@ -178,7 +176,7 @@
               <label class="field">
                 <span class="field__label" data-i18n="rooms.equipment">Dotări și inventar</span>
                 <textarea id="rooms-equipment" maxlength="500"></textarea>
-                <span class="muted" data-i18n="rooms.equipmentHint">Doar pentru administratori. Nu apare pe Liber acum.</span>
+                <span class="muted" data-i18n="rooms.equipmentHint">Apare lângă orarul sălii.</span>
               </label>
               <div class="btn-group">
                 <button class="btn" type="submit" id="rooms-save" data-i18n="rooms.save">Salvează</button>

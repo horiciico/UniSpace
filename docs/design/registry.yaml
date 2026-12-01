@@ -43,7 +43,7 @@ designs:
       - docs/design/screens/DS-unispace-timetable.room.dark.png
       - docs/design/screens/DS-unispace-timetable.room.small.png
     design_ref: docs/design/mocks/DS-unispace-timetable-room.html
-    status: implemented  # room description (access notes) added 2026-11-24; layout as the user described it; tests in frontend/tests/unit/timetable-room-description.test.js
+    status: implemented  # room description (access notes) added 2026-11-24; layout as the user described it; tests in frontend/tests/unit/timetable-room-description.test.js; change 2026-12-02 (seats, projector, board types and equipment notes added to the description, same place, built on the user's instruction; the mock shows access only; screenshots refreshed)
 
   - id: DS-unispace-timetable-grid
     kind: component
@@ -87,8 +87,9 @@ designs:
     screenshots:
       - docs/design/screens/DS-unispace-free-rooms.light.png
       - docs/design/screens/DS-unispace-free-rooms.dark.png
+      - docs/design/screens/DS-unispace-free-rooms.small.png
     design_ref: docs/design/mocks/DS-unispace-free-rooms.html
-    status: implemented  # built in steps 3-4; mock confirmed 2026-11-24; change 2026-11-24 (verified-only filter removed; projector tag kept), built on the user's instruction to implement; screenshots light and dark refreshed
+    status: implemented  # built in steps 3-4; mock confirmed 2026-11-24; change 2026-11-24 (verified-only filter removed; projector tag kept), built on the user's instruction to implement; screenshots light and dark refreshed; change 2026-12-02 (renamed Rooms; board filter as toggle chips, built on the user's instruction, the mock does not show it yet; screenshots refreshed, small added)
 
   - id: DS-unispace-bookings
     kind: screen

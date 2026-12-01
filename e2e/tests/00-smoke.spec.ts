@@ -48,14 +48,16 @@ for (const role of ["admin", "professor", "student_org", "student"] as Role[]) {
   });
 }
 
-test("the placeholder rooms pages are gone: no nav link, and their addresses give the 404 page", async ({
+test("the placeholder rooms pages are gone: their addresses give the 404 page, and Rooms opens the free-rooms page", async ({
   as,
 }) => {
   const page = await as("student");
   await page.goto("/timetable");
   const nav = page.getByRole("navigation").first();
-  await expect(nav.getByRole("link", { name: "Free now" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Rooms", exact: true })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Rooms", exact: true })).toHaveAttribute(
+    "href",
+    "/rooms/free",
+  );
 
   for (const path of ["/rooms/", "/rooms/detail"]) {
     const response = await page.goto(path);

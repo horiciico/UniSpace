@@ -11,6 +11,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -44,12 +45,16 @@ class Classroom(Base):
     # Admin-managed, never set by the ETL. NULL = unspecified (Free Now treats it as no projector).
     has_projector: Mapped[bool | None] = mapped_column(Boolean)
     has_outlets: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
-    # Admin-managed, never set by the ETL. NULL = unspecified.
-    board_type: Mapped[BoardType | None] = mapped_column(
-        Enum(
-            BoardType,
-            name="board_type",
-            values_callable=lambda enum_cls: [m.value for m in enum_cls],
+    # Admin-managed, never set by the ETL. A room can have several kinds of board.
+    # NULL = unspecified; ["none"] = no board.
+    board_types: Mapped[list[BoardType] | None] = mapped_column(
+        ARRAY(
+            Enum(
+                BoardType,
+                name="board_type",
+                create_type=False,
+                values_callable=lambda enum_cls: [m.value for m in enum_cls],
+            )
         )
     )
     # Admin-managed, never set by the ETL: how to get into the room, written in plain words.

@@ -8,6 +8,26 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-02 · The room's characteristics on its timetable
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: in the timetable filtered by room, list the room's capacity, access notes, equipment notes, projector and board types between the week buttons and the legend.
+What I got: the description that already held the access notes (between the week buttons and the legend) now lists seats, projector, board types, access and equipment, read from `GET /api/classrooms` (no backend change). Anything not set reads "Unspecified"; no capacity reads "Unknown capacity". The admin hint of the equipment field said the notes were admins-only and not on Free now; it now says they show with the room's timetable (both languages). Test changed: the fixture of `timetable-calendar.test.js` gets the full room shape the API already sends.
+
+## 2026-12-02 · Filter the rooms by board type
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: add a board filter to Free now and Custom interval; with several kinds all must be present (AND); projector only filters when ticked; rooms that cannot be booked never appear; not four tickboxes.
+What I got: `GET /api/classrooms/free` takes `board_types` (comma list; a room must have all of them; a room with no board never matches; unknown kind or `none` is 400), and the page has one "Board" row of three toggle chips (Whiteboard, Blackboard, Smartboard) beside the projector tickbox, used by both sections. Cards show the room's boards as tags. The projector filter and the bookable-only rule were already as asked and now have a test together with the board filter. Contract C-003 is changed and loses its Confirmed line. This branch now sits on top of the board-types branch (it needs `board_types`).
+
+## 2026-12-02 · The Free now tab becomes Rooms, and closes outside 08:00–21:10
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: rename the Free now tab to Rooms (same structure, same two sections, better labels), and stop listing rooms as free now at night: show a message that bookings cannot be made past 21:10.
+What I got: the nav item, page title, eyebrow and heading are renamed (the address /rooms/free is unchanged; the two sections keep their names). Before 08:00 the page and `GET /api/classrooms/free` (no times) used to answer with the first module, which is why rooms showed at 00:49; now both refuse outside the booking hours, and the page shows one message for night and evening. A break between modules still shows the next module. Key `free.afterLast` is replaced by `free.closed`; `nav.freeNow` by `nav.rooms`.
+
+## 2026-12-02 · A room can have several kinds of board
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: the admin could not mark a room as not bookable when editing it; and an admin must be able to pick more than one board type, as some classes have several.
+What I got: a room's board is now a list (`board_types`): a migration turns the old single value into a one-item list, the admin PATCH takes a list (each kind once, `none` only alone, an empty list is unspecified), and the Rooms editor shows checkboxes instead of a select. Contract C-007 is changed and loses its Confirmed line. The "not bookable" tickbox: its code, the PATCH and the Playwright test that unticks it all work, so I could not reproduce the fault; I asked the admin what they saw.
+
 ## 2026-12-01 · A subgroup's timetable shows only its labs again
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: after a fresh import the timetable filtered by subgroup shows only the labs; find the cause and a solution.

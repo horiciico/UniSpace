@@ -21,6 +21,9 @@ const CLASSROOMS = [
     is_bookable: true,
     is_field_verified: true,
     access_notes: "Cheia la portar, parterul",
+    has_projector: true,
+    board_types: ["whiteboard", "smartboard"],
+    equipment_notes: "24 PC-uri, 10 osciloscoape",
   },
   {
     id: "r2",
@@ -30,6 +33,21 @@ const CLASSROOMS = [
     is_bookable: true,
     is_field_verified: false,
     access_notes: null,
+    has_projector: false,
+    board_types: ["none"],
+    equipment_notes: null,
+  },
+  {
+    id: "r3",
+    name: "Aula",
+    faculty_id: "f1",
+    capacity: null,
+    is_bookable: true,
+    is_field_verified: false,
+    access_notes: null,
+    has_projector: null,
+    board_types: [],
+    equipment_notes: null,
   },
 ];
 const GROUPS = [{ id: "g1", name: "Grupa 1", faculty_id: "f1" }];
@@ -94,6 +112,45 @@ describe("timetable.js: the room description above the timetable", () => {
       room.compareDocumentPosition($("tt-grid")) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it("lists the capacity, the projector, the boards, the access and the equipment, between the week buttons and the legend", async () => {
+    await setup("mode=room&faculty_id=f1&id=r1&date=2026-11-23");
+
+    expect($("tt-room-capacity").textContent).toBe("30");
+    expect($("tt-room-projector").textContent).toBe("Yes");
+    expect($("tt-room-board").textContent).toBe("Whiteboard, Smartboard");
+    expect($("tt-room-access").textContent).toBe("Cheia la portar, parterul");
+    expect($("tt-room-equipment").textContent).toBe(
+      "24 PC-uri, 10 osciloscoape",
+    );
+    const after = Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(
+      $("tt-week-label").compareDocumentPosition($("tt-room")) & after,
+    ).toBeTruthy();
+    expect(
+      $("tt-room").compareDocumentPosition(document.querySelector(".legend")) &
+        after,
+    ).toBeTruthy();
+  });
+
+  it("says no projector and no board when the admin set so", async () => {
+    await setup("mode=room&faculty_id=f1&id=r2&date=2026-11-23");
+
+    expect($("tt-room-capacity").textContent).toBe("20");
+    expect($("tt-room-projector").textContent).toBe("No");
+    expect($("tt-room-board").textContent).toBe("None");
+    expect($("tt-room-equipment").textContent).toBe("Unspecified");
+  });
+
+  it("says unknown or unspecified for what nobody has set", async () => {
+    await setup("mode=room&faculty_id=f1&id=r3&date=2026-11-23");
+
+    expect($("tt-room-capacity").textContent).toBe("Unknown capacity");
+    expect($("tt-room-projector").textContent).toBe("Unspecified");
+    expect($("tt-room-board").textContent).toBe("Unspecified");
+    expect($("tt-room-access").textContent).toBe("Unspecified");
+    expect($("tt-room-equipment").textContent).toBe("Unspecified");
   });
 
   it("says unspecified when the room has no access notes", async () => {

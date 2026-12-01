@@ -618,3 +618,29 @@ def test_a_faculty_without_a_unit_for_the_week_shows_no_week_number(
     ).json()
     assert body["week_number"] is None and body["parity"] is None
     assert titles(body) == {"Seminar X", "Colocviu"}  # the room's classes are shown anyway
+
+
+def test_free_now_is_refused_outside_the_booking_hours(
+    client: TestClient, world: dict, monkeypatch
+) -> None:
+    """With no times, "now" must be inside 08:00-21:10 (a break gives the next module)."""
+    from datetime import datetime
+
+    from app.planning import LOCAL_TZ, local_today
+
+    day = local_today()
+
+    def at(hour: int, minute: int) -> None:
+        moment = datetime(day.year, day.month, day.day, hour, minute, tzinfo=LOCAL_TZ)
+        monkeypatch.setattr("app.planning.local_now", lambda: moment)
+
+    params = {"faculty_id": str(world["faculty"].id)}
+    at(0, 49)
+    assert client.get("/api/classrooms/free", params=params).status_code == 400
+    at(7, 59)
+    assert client.get("/api/classrooms/free", params=params).status_code == 400
+    at(21, 12)
+    assert client.get("/api/classrooms/free", params=params).status_code == 400
+    for hour, minute in ((8, 0), (9, 35), (21, 9)):
+        at(hour, minute)
+        assert client.get("/api/classrooms/free", params=params).status_code == 200

@@ -19,7 +19,7 @@ class RoomUpdate(BaseModel):
 
     is_bookable: bool | None = None
     has_projector: bool | None = None
-    board_type: BoardType | None = None
+    board_types: list[BoardType] | None = None
     access_notes: str | None = Field(default=None, max_length=255)
     equipment_notes: str | None = Field(default=None, max_length=500)
 
@@ -30,12 +30,28 @@ class RoomUpdate(BaseModel):
             raise ValueError("is_bookable cannot be null")
         return value
 
+    @field_validator("board_types")
+    @classmethod
+    def one_of_each_board(cls, value: list[BoardType] | None) -> list[BoardType] | None:
+        """Each kind once, in the order sent; none means no board, so it stands alone.
+        An empty list is unspecified and is stored as NULL."""
+        if not value:
+            return None
+        kinds = list(dict.fromkeys(value))
+        if BoardType.NONE in kinds and len(kinds) > 1:
+            raise ValueError("none cannot be combined with another board type")
+        return kinds
+
     @field_validator("access_notes", "equipment_notes")
     @classmethod
     def blank_is_none(cls, value: str | None) -> str | None:
         if value is None or not value.strip():
             return None
         return value.strip()
+
+
+def board_types_out(room: Classroom) -> list[str]:
+    return [kind.value for kind in room.board_types or []]
 
 
 def room_out(room: Classroom) -> dict:
@@ -46,7 +62,7 @@ def room_out(room: Classroom) -> dict:
         "capacity": room.capacity,
         "is_bookable": room.is_bookable,
         "has_projector": room.has_projector,
-        "board_type": room.board_type.value if room.board_type else None,
+        "board_types": board_types_out(room),
         "access_notes": room.access_notes,
         "equipment_notes": room.equipment_notes,
     }
