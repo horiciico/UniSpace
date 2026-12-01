@@ -89,14 +89,14 @@ describe("api.js: fetch wrappers for /api/*", () => {
     await api.adminClassrooms("campus");
     await api.patchAdminClassroom("r1", {
       is_bookable: false,
-      board_type: null,
+      board_types: [],
     });
     expect(queryOf(fetch.mock.calls[0][0])).toEqual({ faculty_id: "campus" });
     expect(fetch.mock.calls[1][0]).toBe("/api/admin/classrooms/r1");
     expect(fetch.mock.calls[1][1].method).toBe("PATCH");
     expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({
       is_bookable: false,
-      board_type: null,
+      board_types: [],
     });
   });
 

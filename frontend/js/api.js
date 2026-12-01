@@ -167,7 +167,7 @@
     // Rooms for the admin Rooms tab (C-007). params: faculty_id (UUID or "campus"). Resolves with the rooms.
     adminClassrooms: (facultyId) =>
       get("/admin/classrooms", { faculty_id: facultyId }),
-    // Changes only the fields sent: { is_bookable?, has_projector?, board_type?, access_notes?, equipment_notes? }.
+    // Changes only the fields sent: { is_bookable?, has_projector?, board_types?, access_notes?, equipment_notes? }.
     // A null clears a field. Resolves with the room.
     patchAdminClassroom: (id, body) =>
       send("PATCH", "/admin/classrooms/" + encodeURIComponent(id), body),

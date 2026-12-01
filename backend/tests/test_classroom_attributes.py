@@ -72,7 +72,7 @@ def rooms(db: Session) -> dict:
         faculty_id=faculty.id,
         external_id=f"own-{tag}",
         has_projector=True,
-        board_type=BoardType.SMARTBOARD,
+        board_types=[BoardType.SMARTBOARD],
         access_notes="Cheia la portar",
         equipment_notes="24 PC-uri",
     )
@@ -106,7 +106,7 @@ def test_the_admin_list_shows_every_attribute_and_filters_by_faculty(
         "capacity": 30,
         "is_bookable": True,
         "has_projector": True,
-        "board_type": "smartboard",
+        "board_types": ["smartboard"],
         "access_notes": "Cheia la portar",
         "equipment_notes": "24 PC-uri",
     }
@@ -137,7 +137,7 @@ def test_a_patch_changes_only_the_fields_sent(db: Session, rooms: dict, monkeypa
         url,
         json={
             "has_projector": None,
-            "board_type": "whiteboard",
+            "board_types": ["whiteboard", "blackboard"],
             "access_notes": "  Portarul, etajul 2  ",
             "equipment_notes": "",
         },
@@ -145,7 +145,7 @@ def test_a_patch_changes_only_the_fields_sent(db: Session, rooms: dict, monkeypa
     assert r.status_code == 200
     body = r.json()
     assert body["has_projector"] is None
-    assert body["board_type"] == "whiteboard"
+    assert body["board_types"] == ["whiteboard", "blackboard"]
     assert body["access_notes"] == "Portarul, etajul 2"
     assert body["equipment_notes"] is None
     assert body["is_bookable"] is False
@@ -158,7 +158,9 @@ def test_a_patch_rejects_bad_values_and_unknown_rooms(
     sign_in(db, admin, monkeypatch, "sub-r4", "bad.admin@ulbsibiu.ro", role=Role.ADMIN)
     url = f"/api/admin/classrooms/{rooms['owned'].id}"
 
-    assert admin.patch(url, json={"board_type": "chalk"}).status_code == 422
+    assert admin.patch(url, json={"board_types": ["chalk"]}).status_code == 422
+    assert admin.patch(url, json={"board_types": ["none", "whiteboard"]}).status_code == 422
+    assert admin.patch(url, json={"board_types": "whiteboard"}).status_code == 422
     assert admin.patch(url, json={"access_notes": "x" * 256}).status_code == 422
     assert admin.patch(url, json={"equipment_notes": "x" * 501}).status_code == 422
     assert admin.patch(url, json={"is_bookable": None}).status_code == 422
@@ -191,7 +193,7 @@ def test_free_now_returns_the_attributes_and_filters_by_capacity_and_projector(
     db.flush()
 
     rows = {row["id"]: row for row in client.get("/api/classrooms/free", params=params).json()}
-    assert rows[str(rooms["owned"].id)]["board_type"] == "smartboard"
+    assert rows[str(rooms["owned"].id)]["board_types"] == ["smartboard"]
     assert rows[str(rooms["owned"].id)]["access_notes"] == "Cheia la portar"
     assert rows[str(rooms["owned"].id)]["equipment_notes"] == "24 PC-uri"
     assert rows[str(unknown.id)]["has_projector"] is None
@@ -221,7 +223,29 @@ def test_the_room_list_carries_the_room_attributes(db: Session, rooms: dict) -> 
         "is_bookable": True,
         "is_field_verified": False,
         "has_projector": True,
-        "board_type": "smartboard",
+        "board_types": ["smartboard"],
         "access_notes": "Cheia la portar",
         "equipment_notes": "24 PC-uri",
     }
+
+
+def test_board_types_keep_one_of_each_and_an_empty_list_clears_them(
+    db: Session, rooms: dict, monkeypatch
+) -> None:
+    admin = make_client(db)
+    sign_in(db, admin, monkeypatch, "sub-r5", "boards.admin@ulbsibiu.ro", role=Role.ADMIN)
+    url = f"/api/admin/classrooms/{rooms['owned'].id}"
+
+    r = admin.patch(url, json={"board_types": ["blackboard", "smartboard", "blackboard"]})
+    assert r.status_code == 200
+    assert r.json()["board_types"] == ["blackboard", "smartboard"]
+
+    assert admin.patch(url, json={"board_types": ["none"]}).json()["board_types"] == ["none"]
+
+    for cleared in ([], None):
+        r = admin.patch(url, json={"board_types": cleared})
+        assert r.status_code == 200
+        assert r.json()["board_types"] == []
+
+    # The other fields are untouched when only the boards are sent.
+    assert r.json()["has_projector"] is True

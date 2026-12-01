@@ -8,6 +8,11 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-02 · A room can have several kinds of board
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: the admin could not mark a room as not bookable when editing it; and an admin must be able to pick more than one board type, as some classes have several.
+What I got: a room's board is now a list (`board_types`): a migration turns the old single value into a one-item list, the admin PATCH takes a list (each kind once, `none` only alone, an empty list is unspecified), and the Rooms editor shows checkboxes instead of a select. Contract C-007 is changed and loses its Confirmed line. The "not bookable" tickbox: its code, the PATCH and the Playwright test that unticks it all work, so I could not reproduce the fault; I asked the admin what they saw.
+
 ## 2026-12-01 · A subgroup's timetable shows only its labs again
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: after a fresh import the timetable filtered by subgroup shows only the labs; find the cause and a solution.

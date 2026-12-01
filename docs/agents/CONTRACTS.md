@@ -124,12 +124,11 @@
 - **Interface:** HTTP JSON on the backend, same origin, through nginx at `/api/`. Signed in as ADMIN only (403 for any other role, 401 signed out).
 - **Consumers:** `frontend/js/pages/admin-rooms.js` (the Rooms tab on the admin page), `frontend/js/api.js` (`adminClassrooms`, `patchAdminClassroom`), `frontend/pages/admin/index.html`.
 - **Shape:**
-  - `GET /api/admin/classrooms?faculty_id=UUID|campus` (optional) → `[{id, name, faculty_id, capacity, is_bookable, has_projector, board_type, access_notes, equipment_notes}]`, by name. `faculty_id=campus` is the rooms with no faculty; a bad id is 400.
-  - `PATCH /api/admin/classrooms/{id}` with any of `is_bookable` (boolean, not null), `has_projector`, `board_type` (`whiteboard`, `blackboard`, `smartboard`, `none`), `access_notes` (up to 255 characters), `equipment_notes` (up to 500). Only the fields sent change. A null clears the field to unspecified; blank notes are stored as null; notes are trimmed. → 200 with the room. 404 for an unknown room, 422 for a bad value.
+  - `GET /api/admin/classrooms?faculty_id=UUID|campus` (optional) → `[{id, name, faculty_id, capacity, is_bookable, has_projector, board_types, access_notes, equipment_notes}]`, by name. `board_types` is a list of `whiteboard`, `blackboard`, `smartboard`, `none`; `[]` is unspecified. `faculty_id=campus` is the rooms with no faculty; a bad id is 400.
+  - `PATCH /api/admin/classrooms/{id}` with any of `is_bookable` (boolean, not null), `has_projector`, `board_types` (a list of `whiteboard`, `blackboard`, `smartboard`, `none`; each once, `none` only alone, `[]` or null clears it; a bad kind or `none` with another is 422), `access_notes` (up to 255 characters), `equipment_notes` (up to 500). Only the fields sent change. A null clears the field to unspecified; blank notes are stored as null; notes are trimmed. → 200 with the room. 404 for an unknown room, 422 for a bad value.
 - **Rules:** set by an admin only; the classroom ETL never writes these fields (D-024).
 - **Evidence:** backend/app/routers/classroom_attributes.py, backend/tests/test_classroom_attributes.py, backend/alembic/versions/20261124_f3a9c2d71e05_classroom_attributes.py
 - **Source:** user (approved proposal P2, 2026-11-24) · code · confidence high
-- **Confirmed:** 2026-11-24
 
 ### C-008 · Admin users and invitations API (/api/admin/users, /api/admin/invitations)
 - **Status:** approved

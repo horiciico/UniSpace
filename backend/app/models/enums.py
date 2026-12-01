@@ -65,7 +65,7 @@ class BookingSystemReason(enum.StrEnum):
 
 
 class BoardType(enum.StrEnum):
-    """Lowercase values, as in classrooms.board_type (admin-managed, never set by the ETL)."""
+    """Lowercase values, as in classrooms.board_types (admin-managed, never set by the ETL)."""
 
     WHITEBOARD = "whiteboard"
     BLACKBOARD = "blackboard"

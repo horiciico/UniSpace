@@ -49,7 +49,7 @@ def list_classrooms(faculty_id: str | None = None, db: Session = Depends(get_db)
             "is_bookable": room.is_bookable,
             "is_field_verified": room.is_field_verified,
             "has_projector": room.has_projector,
-            "board_type": room.board_type.value if room.board_type else None,
+            "board_types": [kind.value for kind in room.board_types or []],
             "access_notes": room.access_notes,
             "equipment_notes": room.equipment_notes,
         }
@@ -131,7 +131,7 @@ def free_classrooms(
                     "capacity": room.capacity,
                     "has_projector": room.has_projector,
                     "has_outlets": room.has_outlets,
-                    "board_type": room.board_type.value if room.board_type else None,
+                    "board_types": [kind.value for kind in room.board_types or []],
                     "access_notes": room.access_notes,
                     "equipment_notes": room.equipment_notes,
                     "is_field_verified": room.is_field_verified,
