@@ -249,3 +249,66 @@ def test_board_types_keep_one_of_each_and_an_empty_list_clears_them(
 
     # The other fields are untouched when only the boards are sent.
     assert r.json()["has_projector"] is True
+
+
+def test_free_rooms_filter_by_board_types_with_and_and_by_projector(
+    db: Session, rooms: dict
+) -> None:
+    """No filter: every bookable room. A board filter keeps rooms that have ALL the kinds asked;
+    a room with no board set never matches. The projector filter keeps only rooms that have one."""
+    client = make_client(db)
+    faculty_id = rooms["faculty"].id
+    tag = uuid.uuid4().hex[:6]
+
+    def room(name: str, boards, projector, bookable=True) -> Classroom:
+        made = Classroom(
+            name=f"{name}-{tag}",
+            capacity=20,
+            faculty_id=faculty_id,
+            external_id=f"{name}-{tag}",
+            board_types=boards,
+            has_projector=projector,
+            is_bookable=bookable,
+        )
+        db.add(made)
+        db.flush()
+        return made
+
+    both = room("W", [BoardType.WHITEBOARD, BoardType.SMARTBOARD], True)
+    white = room("X", [BoardType.WHITEBOARD], False)
+    nothing = room("Y", None, None)
+    closed = room("Z", [BoardType.WHITEBOARD, BoardType.SMARTBOARD], True, bookable=False)
+    base = {
+        "date": DAY,
+        "start_time": "09:40",
+        "end_time": "11:10",
+        "faculty_id": str(faculty_id),
+    }
+
+    def ids(**extra) -> set[str]:
+        response = client.get("/api/classrooms/free", params={**base, **extra})
+        assert response.status_code == 200
+        return {row["id"] for row in response.json()}
+
+    everyone = ids()
+    assert {str(both.id), str(white.id), str(nothing.id)} <= everyone
+    assert str(closed.id) not in everyone
+
+    assert ids(board_types="whiteboard") >= {str(both.id), str(white.id)}
+    assert str(nothing.id) not in ids(board_types="whiteboard")
+    assert str(closed.id) not in ids(board_types="whiteboard")
+    assert ids(board_types="whiteboard,smartboard") >= {str(both.id)}
+    assert str(white.id) not in ids(board_types="whiteboard,smartboard")
+    assert str(both.id) not in ids(board_types="blackboard")
+    assert ids(board_types="") == everyone
+
+    with_projector = ids(has_projector="true")
+    assert str(both.id) in with_projector
+    assert not {str(white.id), str(nothing.id)} & with_projector
+    assert ids(has_projector="false") == everyone
+    assert ids(has_projector="true", board_types="whiteboard,smartboard") >= {str(both.id)}
+    assert str(white.id) not in ids(has_projector="true", board_types="whiteboard")
+
+    for bad in ("chalk", "none", "whiteboard,chalk"):
+        refused = client.get("/api/classrooms/free", params={**base, "board_types": bad})
+        assert refused.status_code == 400

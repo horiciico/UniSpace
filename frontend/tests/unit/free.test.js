@@ -404,6 +404,90 @@ describe("free.js: the free-rooms page", () => {
       expect($("free-verified")).toBeNull();
     });
 
+    describe("the board filter", () => {
+      const chip = (kind) =>
+        document.querySelector(`#free-boards [data-board="${kind}"]`);
+      const toggle = async (kind) => {
+        chip(kind).click();
+        await flush();
+      };
+
+      it("offers one chip per kind of board, none pressed, and sends no filter", async () => {
+        const { fetch } = await setup();
+        await chooseFaculty("f1");
+        expect(
+          [...document.querySelectorAll("#free-boards [data-board]")].map(
+            (button) => [
+              button.getAttribute("data-board"),
+              button.getAttribute("aria-pressed"),
+            ],
+          ),
+        ).toEqual([
+          ["whiteboard", "false"],
+          ["blackboard", "false"],
+          ["smartboard", "false"],
+        ]);
+        expect(queryOf(freeCalls(fetch).at(-1)).board_types).toBeUndefined();
+      });
+
+      it("sends every pressed kind, in free now and in a custom interval, and drops one when pressed again", async () => {
+        const { fetch } = await setup();
+        await chooseFaculty("f1");
+        await toggle("whiteboard");
+        await toggle("smartboard");
+        expect(chip("whiteboard").getAttribute("aria-pressed")).toBe("true");
+        expect(queryOf(freeCalls(fetch).at(-1)).board_types).toBe(
+          "whiteboard,smartboard",
+        );
+
+        tab("custom");
+        await flush();
+        expect(queryOf(freeCalls(fetch).at(-1)).board_types).toBe(
+          "whiteboard,smartboard",
+        );
+
+        await toggle("whiteboard");
+        expect(chip("whiteboard").getAttribute("aria-pressed")).toBe("false");
+        expect(queryOf(freeCalls(fetch).at(-1)).board_types).toBe("smartboard");
+        await toggle("smartboard");
+        expect(queryOf(freeCalls(fetch).at(-1)).board_types).toBeUndefined();
+      });
+
+      it("keeps the projector and the board filters together", async () => {
+        const { fetch } = await setup();
+        await chooseFaculty("f1");
+        $("free-projector").checked = true;
+        $("free-projector").dispatchEvent(new Event("change"));
+        await toggle("blackboard");
+        expect(queryOf(freeCalls(fetch).at(-1))).toMatchObject({
+          has_projector: "true",
+          board_types: "blackboard",
+        });
+      });
+
+      it("shows the boards of a room as tags, and nothing for no board", async () => {
+        const rooms = [
+          { ...ROOMS[0], board_types: ["whiteboard", "smartboard"] },
+          { ...ROOMS[1], board_types: ["none"] },
+        ];
+        await setup({ freeRoute: () => response(rooms) });
+        await chooseFaculty("f1");
+        const [first, second] = cards();
+        expect(
+          [...first.querySelectorAll(".tag")].map((tag) => tag.textContent),
+        ).toEqual(["Projector", "Outlets", "Whiteboard", "Smartboard"]);
+        expect(second.querySelector(".tag")).toBeNull();
+      });
+
+      it("writes the chips in the new language", async () => {
+        await setup();
+        await chooseFaculty("f1");
+        await window.UniSpaceI18n.setLanguage("ro");
+        await flush();
+        expect(chip("whiteboard").textContent).toBe("Tablă albă");
+      });
+    });
+
     it("leaves out the capacity when the field is empty", async () => {
       const { fetch } = await setup();
       await chooseFaculty("f1");

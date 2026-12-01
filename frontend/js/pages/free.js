@@ -30,9 +30,19 @@
   var projectorInput = /** @type {HTMLInputElement} */ (
     document.getElementById("free-projector")
   );
+  var boardChips = Array.from(
+    document.querySelectorAll("#free-boards [data-board]"),
+  );
   var statusLine = document.getElementById("free-status");
   var list = document.getElementById("free-list");
   if (!list) return;
+
+  // The board labels: literal keys, so the key check reads them. "none" is not shown on a card.
+  var BOARD_KEYS = {
+    whiteboard: "rooms.boardWhiteboard",
+    blackboard: "rooms.boardBlackboard",
+    smartboard: "rooms.boardSmartboard",
+  };
 
   var mode = "now";
   var requestNumber = 0;
@@ -99,6 +109,12 @@
       faculty_id: facultySelect.value,
       min_capacity: capacityInput.value ? capacityInput.value : null,
       has_projector: projectorInput.checked ? true : null,
+      // The pressed kinds, comma-separated: a room must have all of them. None pressed: no filter.
+      board_types:
+        boardChips
+          .filter((chip) => chip.getAttribute("aria-pressed") === "true")
+          .map((chip) => chip.getAttribute("data-board"))
+          .join(",") || null,
     };
     if (mode === "custom") {
       const from = modules.list[Number(fromSelect.value)];
@@ -183,6 +199,9 @@
     var equipment = [];
     if (room.has_projector) equipment.push(t("free.projectorTag"));
     if (room.has_outlets) equipment.push(t("free.outletsTag"));
+    (room.board_types || []).forEach((kind) => {
+      if (BOARD_KEYS[kind]) equipment.push(t(BOARD_KEYS[kind]));
+    });
     if (equipment.length) {
       const tags = document.createElement("p");
       tags.className = "room-card__tags";
@@ -314,6 +333,15 @@
   modeButtons.forEach((button) => {
     button.addEventListener("click", () => {
       setMode(button.getAttribute("data-free-mode"));
+    });
+  });
+  boardChips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      chip.setAttribute(
+        "aria-pressed",
+        String(chip.getAttribute("aria-pressed") !== "true"),
+      );
+      load();
     });
   });
   [

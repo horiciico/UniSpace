@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.models import Classroom, Faculty
+from app.models import BoardType, Classroom, Faculty
 from app.planning import BOOKING_END, NoModuleLeft, booking_window, hhmm, local_today, occurrences
 from app.routers.bookings import approved_busy
 
@@ -28,6 +28,25 @@ def faculty_condition(value: str | None):
         raise HTTPException(
             status_code=400, detail="faculty_id must be a UUID or 'campus'"
         ) from None
+
+
+def parse_board_types(value: str | None) -> list[BoardType]:
+    """`board_types` query value ("whiteboard,smartboard") -> the kinds, each once. 400 for an
+    unknown kind, and for "none", which is not something a room can be searched by."""
+    kinds: list[BoardType] = []
+    for part in (value or "").split(","):
+        part = part.strip()
+        if not part:
+            continue
+        try:
+            kind = BoardType(part)
+        except ValueError:
+            kind = None
+        if kind is None or kind is BoardType.NONE:
+            raise HTTPException(status_code=400, detail=f"Unknown board type: {part}")
+        if kind not in kinds:
+            kinds.append(kind)
+    return kinds
 
 
 def _minutes(value: time) -> int:
@@ -65,6 +84,7 @@ def free_classrooms(
     end_time: time | None = None,
     min_capacity: int | None = Query(None, ge=0),
     has_projector: bool | None = None,
+    board_types: str | None = None,
     only_verified: bool | None = None,
     db: Session = Depends(get_db),
 ) -> list[dict]:
@@ -75,7 +95,12 @@ def free_classrooms(
     module. Only bookable rooms. Approved bookings block a room; pending ones do not. start_time
     and end_time are the searched window; free_until is the next start that day, or 21:10 when
     nothing follows. Sorted: verified first, then the latest free_until, then name.
+
+    Filters: has_projector=true keeps rooms that have one (false or absent: no filter).
+    board_types is a comma list (whiteboard, blackboard, smartboard): a room must have all of them
+    (AND); a room with no board set never matches; empty or absent is no filter.
     """
+    wanted = parse_board_types(board_types)
     today = local_today()
     day = day or today
     try:
@@ -101,6 +126,8 @@ def free_classrooms(
         stmt = stmt.where(Classroom.capacity >= min_capacity)
     if has_projector:
         stmt = stmt.where(Classroom.has_projector.is_(True))
+    if wanted:
+        stmt = stmt.where(Classroom.board_types.contains(wanted))
     if only_verified:
         stmt = stmt.where(Classroom.is_field_verified.is_(True))
     rooms = db.execute(stmt).all()

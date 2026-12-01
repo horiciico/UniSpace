@@ -546,6 +546,7 @@ window.UniSpaceI18n.register("ro", {
   "free.pickFaculty": "Alege o facultate ca să vezi sălile libere.",
   "free.minCapacity": "Capacitate minimă",
   "free.projector": "Proiector",
+  "free.board": "Tablă",
   "free.loading": "Se caută sălile…",
   "free.count": "{n} săli libere",
   "free.empty": "Nicio sală liberă pentru filtrele alese.",

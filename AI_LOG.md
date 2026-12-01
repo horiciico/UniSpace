@@ -8,6 +8,11 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-02 · Filter the rooms by board type
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: add a board filter to Free now and Custom interval; with several kinds all must be present (AND); projector only filters when ticked; rooms that cannot be booked never appear; not four tickboxes.
+What I got: `GET /api/classrooms/free` takes `board_types` (comma list; a room must have all of them; a room with no board never matches; unknown kind or `none` is 400), and the page has one "Board" row of three toggle chips (Whiteboard, Blackboard, Smartboard) beside the projector tickbox, used by both sections. Cards show the room's boards as tags. The projector filter and the bookable-only rule were already as asked and now have a test together with the board filter. Contract C-003 is changed and loses its Confirmed line. This branch now sits on top of the board-types branch (it needs `board_types`).
+
 ## 2026-12-02 · The Free now tab becomes Rooms, and closes outside 08:00–21:10
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: rename the Free now tab to Rooms (same structure, same two sections, better labels), and stop listing rooms as free now at night: show a message that bookings cannot be made past 21:10.

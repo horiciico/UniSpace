@@ -538,6 +538,7 @@ window.UniSpaceI18n.register("en", {
   "free.pickFaculty": "Choose a faculty to see the free rooms.",
   "free.minCapacity": "Minimum capacity",
   "free.projector": "Projector",
+  "free.board": "Board",
   "free.loading": "Searching rooms…",
   "free.count": "{n} free rooms",
   "free.empty": "No free room matches these filters.",
