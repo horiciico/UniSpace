@@ -238,22 +238,19 @@ def activity_values(members: list[Block]) -> dict:
     """The stored fields of one activity row, built from the entries it merges."""
     first = min(members, key=lambda b: (b.start, b.item_id or 0))
     with_group = [b for b in members if b.group_id is not None]
-    group = min(with_group, key=lambda b: (b.group_id, b.item_id or 0)) if with_group else None
     types = {b.activity_type for b in members}
     professors = sorted({b.professor for b in members if b.professor})
     subjects = sorted({b.subject.strip() for b in members if b.subject.strip()})
     # One professor for the whole row, or none: a merged slot with two teachers (or one unknown) has no id.
     professor_ids = {b.professor_id for b in members}
     professor_id = professor_ids.pop() if len(professor_ids) == 1 else None
-    # Every study group in the slot, by API id; the first one is also stored on the row.
+    # Every study group in the slot, by API id.
     groups = {b.group_id: b.group_name for b in with_group}
     return {
         "name": (" / ".join(subjects))[:ACTIVITY_NAME_MAX] or DIDACTIC_ACTIVITY_NAME,
         "type": next(t for t in TYPE_PRECEDENCE if t in types),
         "priority": DIDACTIC_PRIORITY,
         "room_id": first.room_id,
-        "group_api_id": group.group_id if group else None,
-        "group_name": group.group_name if group else "",
         "groups": groups,
         "day_of_week": first.day,
         "start_time": first.start,
@@ -463,7 +460,7 @@ def retire(db: Session, row: Activity, row_groups: set[int], faculty_code: str,
 
 
 def upsert_activity(db: Session, unit_id: uuid.UUID, external_id: str, values: dict,
-                    classroom_id: uuid.UUID, group_id: uuid.UUID | None, report: LoadReport,
+                    classroom_id: uuid.UUID, report: LoadReport,
                     groups_of: dict[uuid.UUID, set[int]], faculty_code: str) -> Activity | None:
     """Insert or update the row. Returns it, or None when an admin edited it (left as it is)."""
     target = {
@@ -471,7 +468,6 @@ def upsert_activity(db: Session, unit_id: uuid.UUID, external_id: str, values: d
         "type": values["type"],
         "priority": values["priority"],
         "classroom_id": classroom_id,
-        "group_id": group_id,
         "day_of_week": values["day_of_week"],
         "start_time": values["start_time"],
         "end_time": values["end_time"],
@@ -621,10 +617,7 @@ def load_envelope(db: Session, envelope: dict, ctx: LoadContext, report: LoadRep
         try:
             with db.begin_nested():
                 classroom_id = upsert_classroom(db, ctx, values["room_id"], members[0], report)
-                group_id = None
-                if values["group_api_id"] is not None:
-                    group_id = upsert_group(db, ctx, values["group_api_id"], values["group_name"], report)
-                activity = upsert_activity(db, unit.id, external_id, values, classroom_id, group_id,
+                activity = upsert_activity(db, unit.id, external_id, values, classroom_id,
                                            report, groups_of, faculty_code)
                 if activity is not None:
                     group_ids = [

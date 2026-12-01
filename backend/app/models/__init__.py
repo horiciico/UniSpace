@@ -24,7 +24,6 @@ from app.models.enums import (
 from app.models.faculty import Faculty
 from app.models.import_conflict import ImportConflict
 from app.models.import_run import ImportRun
-from app.models.invitation import Invitation
 from app.models.planning_time_unit import PlanningTimeUnit
 from app.models.professor import Professor
 from app.models.rule_change_request import RuleChangeRequest
@@ -47,7 +46,6 @@ __all__ = [
     "Faculty",
     "ImportConflict",
     "ImportRun",
-    "Invitation",
     "InvitationStatus",
     "Parity",
     "PlanningTimeUnit",

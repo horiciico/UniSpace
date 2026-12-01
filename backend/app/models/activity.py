@@ -1,5 +1,5 @@
 import uuid
-from datetime import date, datetime, time
+from datetime import date, time
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
@@ -7,7 +7,6 @@ from sqlalchemy import (
     CheckConstraint,
     Computed,
     Date,
-    DateTime,
     Enum,
     ForeignKey,
     Index,
@@ -29,7 +28,6 @@ if TYPE_CHECKING:
     from app.models.activity_exception import ActivityException
     from app.models.classroom import Classroom
     from app.models.planning_time_unit import PlanningTimeUnit
-    from app.models.student_group import StudentGroup
     from app.models.user import User
 
 # Minutes since midnight, [start, end). Lets overlap checks use `&&` with a GiST index.
@@ -67,7 +65,6 @@ class Activity(Base):
             "start_time",
             "end_time",
         ),
-        Index("ix_activity_group_day", "group_id", "day_of_week"),
         Index("ix_activity_day_parity", "day_of_week", "parity"),
         Index(
             "ix_activity_room_day_time_range",
@@ -85,9 +82,6 @@ class Activity(Base):
     type: Mapped[ActivityType] = mapped_column(Enum(ActivityType, name="activity_type"))
     priority: Mapped[int] = mapped_column(SmallInteger)  # Priority values, 1-5
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
-    group_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("student_groups.id", ondelete="SET NULL")
-    )
     classroom_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("classrooms.id", ondelete="RESTRICT")
     )
@@ -103,13 +97,6 @@ class Activity(Base):
     status: Mapped[Status] = mapped_column(
         Enum(Status, name="status"), default=Status.APPROVED, server_default=Status.APPROVED.value
     )
-    alt_classroom_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("classrooms.id", ondelete="SET NULL")
-    )
-    alt_start_datetime: Mapped[datetime | None] = mapped_column(DateTime)
-    alt_end_datetime: Mapped[datetime | None] = mapped_column(DateTime)
-    bumped_date: Mapped[date | None] = mapped_column(Date)  # which occurrence was bumped
-    bump_decision_deadline: Mapped[datetime | None] = mapped_column(DateTime)
 
     # Imported rows (D-015): the planning unit and the ULBS id; the ETL skips manual rows.
     planning_time_unit_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -132,11 +119,9 @@ class Activity(Base):
     needs_projector: Mapped[bool | None] = mapped_column(Boolean)
 
     user: Mapped["User | None"] = relationship(back_populates="activities")  # noqa: F821
-    group: Mapped["StudentGroup | None"] = relationship(back_populates="activities")  # noqa: F821
     classroom: Mapped["Classroom"] = relationship(  # noqa: F821
         back_populates="activities", foreign_keys=[classroom_id]
     )
-    alt_classroom: Mapped["Classroom | None"] = relationship(foreign_keys=[alt_classroom_id])  # noqa: F821
     exceptions: Mapped[list["ActivityException"]] = relationship(  # noqa: F821
         back_populates="activity", cascade="all, delete-orphan"
     )

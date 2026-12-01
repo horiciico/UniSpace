@@ -1,13 +1,9 @@
 import uuid
-from typing import TYPE_CHECKING
 
 from sqlalchemy import Integer, String, UniqueConstraint, text
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
-
-if TYPE_CHECKING:
-    from app.models.activity import Activity
 
 
 class StudentGroup(Base):
@@ -21,5 +17,3 @@ class StudentGroup(Base):
     external_id: Mapped[int | None] = mapped_column(
         Integer
     )  # the studyFormation id in the ULBS API
-
-    activities: Mapped[list["Activity"]] = relationship(back_populates="group")  # noqa: F821

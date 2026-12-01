@@ -8,6 +8,13 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-01 · Drop the schema of replaced designs
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: find the tables and columns left over from features that changed, remove them, check nothing broke, and push to main.
+What I got: revision c4f7a1e9d205 drops the old `invitations` table and `activities.group_id`, `alt_classroom_id`, `alt_start_datetime`, `alt_end_datetime`, `bumped_date`, `bump_decision_deadline`; the models, the schedule loader and the demo seeder follow. `rule_change_requests` is kept (decided, not built yet).
+Tests changed: test_models (table set, relationships; one new test), four tests of test_auth no longer write the old invitations table and three of them are renamed, three tests of etl test_loader check `groups` instead of the single group.
+Result: see the commit; the migration was rehearsed on a temporary copy of the data with no row lost.
+
 ## 2026-12-01 · More end-to-end journeys
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: cover the other sensible functionality with end-to-end tests, both lists that were proposed.

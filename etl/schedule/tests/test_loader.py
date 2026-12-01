@@ -191,16 +191,14 @@ def test_entry_without_study_group_is_stored_unlinked() -> None:
     block = parse_item(entry(studyFormation=None))[0]
     assert block.group_id is None
     values = activity_values([block])
-    assert values["group_api_id"] is None
-    assert values["group_name"] == ""
+    assert values["groups"] == {}
 
 
 def test_group_is_taken_from_a_member_that_has_one() -> None:
     unlinked = parse_item(entry(id=1, studyFormation=None))
     linked = parse_item(entry(id=2, studyFormation={"id": 9, "name": "GR9"}))
     values = activity_values(unlinked + linked)
-    assert values["group_api_id"] == 9
-    assert values["group_name"] == "GR9"
+    assert values["groups"] == {9: "GR9"}
 
 
 def test_merged_row_keeps_every_group_of_the_slot() -> None:
@@ -209,7 +207,6 @@ def test_merged_row_keeps_every_group_of_the_slot() -> None:
     )
     values = activity_values(members)
     assert values["groups"] == {9: "GR9", 8: "B"}
-    assert values["group_api_id"] == 8  # the row keeps the lowest id, as before
 
 
 def test_optional_type_is_stored_as_course() -> None:

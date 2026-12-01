@@ -15,7 +15,7 @@ from app.auth import oauth
 from app.config import GOOGLE_REDIRECT_URI, POST_LOGIN_URL
 from app.db import get_db
 from app.main import app
-from app.models import Invitation, Professor, Role, User
+from app.models import Professor, Role, User
 
 DENIED = (
     "Access denied. Login is restricted to @ulbsibiu.ro accounts or registered faculty members."
@@ -173,16 +173,13 @@ def test_known_external_sub_is_rejected_unless_listed_as_professor(client, db, m
     assert callback(client).status_code == 403
 
 
-def test_invitation_no_longer_admits_an_external_address(client, db, monkeypatch) -> None:
-    db.add(Invitation(email="bob@gmail.com", role=Role.STUDENT_ORG))
-    db.commit()
+def test_unlisted_external_address_gets_no_account(client, db, monkeypatch) -> None:
     google_returns(monkeypatch, sub="sub-9", email="Bob@Gmail.com", hd=None, name="Bob")
 
     r = callback(client)
     assert r.status_code == 403
     assert r.json()["detail"] == DENIED
     assert users(db, "bob@gmail.com") == []
-    assert db.scalar(select(Invitation.is_used)) is False
 
 
 def test_stranger_is_rejected_with_message(client, db, monkeypatch) -> None:
@@ -193,30 +190,21 @@ def test_stranger_is_rejected_with_message(client, db, monkeypatch) -> None:
     assert users(db, "eve@gmail.com") == []
 
 
-def test_invitation_does_not_clash_with_existing_email(client, db, monkeypatch) -> None:
-    db.add_all(
-        [
-            User(email="bob@gmail.com", name="B", role=Role.STUDENT),
-            Invitation(email="bob@gmail.com", role=Role.ADMIN),
-        ]
-    )
+def test_external_address_of_an_existing_user_is_rejected(client, db, monkeypatch) -> None:
+    db.add(User(email="bob@gmail.com", name="B", role=Role.STUDENT))
     db.commit()
     google_returns(monkeypatch, sub="sub-9", email="bob@gmail.com", hd=None)
 
     assert callback(client).status_code == 403
-    assert db.scalar(select(Invitation.is_used)) is False  # rolled back, not consumed
 
 
-def test_university_user_ignores_invitation_for_now(client, db, monkeypatch) -> None:
+def test_new_university_user_is_a_student(client, db, monkeypatch) -> None:
     """Q-009, option A: every @ulbsibiu.ro user is a STUDENT; elevation is an admin action."""
-    db.add(Invitation(email="ana@ulbsibiu.ro", role=Role.PROFESSOR))
-    db.commit()
     google_returns(monkeypatch)
     callback(client)
 
     [user] = users(db, "ana@ulbsibiu.ro")
     assert user.role == Role.STUDENT
-    assert db.scalar(select(Invitation.is_used)) is False
 
 
 def test_me_requires_a_session_and_logout_ends_it(client, db, monkeypatch) -> None:

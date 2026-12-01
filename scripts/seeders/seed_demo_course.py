@@ -106,7 +106,6 @@ def main(argv: list[str] | None = None) -> int:
             name=COURSE_NAME,
             type=ActivityType.COURSE,
             priority=Priority.COURSE,
-            group_id=group.id,
             classroom_id=room.id,
             day_of_week=DAY_FRIDAY,
             start_time=start,

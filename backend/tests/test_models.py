@@ -21,7 +21,6 @@ from app.models import (
     Professor,
     Role,
     Status,
-    StudentGroup,
     User,
 )
 
@@ -34,7 +33,6 @@ def test_all_tables_and_enums_registered() -> None:
         "classrooms",
         "activities",
         "activity_exceptions",
-        "invitations",
         "user_invitations",
         "faculties",
         "planning_time_units",
@@ -125,12 +123,10 @@ def test_overlap_query_uses_time_range(db: Session) -> None:
 
 def test_relationships_round_trip(db: Session) -> None:
     room = make_room(db)
-    alt = make_room(db, "S04")
     user = User(email="p@uni.ro", name="Prof", role=Role.PROFESSOR)
-    group = StudentGroup(name="332CA")
-    db.add_all([user, group])
+    db.add(user)
     db.flush()
-    a = make_activity(db, room, user_id=user.id, group_id=group.id, alt_classroom_id=alt.id)
+    a = make_activity(db, room, user_id=user.id)
     exc = ActivityException(
         activity_id=a.id, original_date=__import__("datetime").date(2026, 11, 16), is_cancelled=True
     )
@@ -141,10 +137,26 @@ def test_relationships_round_trip(db: Session) -> None:
     assert a.status == Status.APPROVED
     assert a.parity == Parity.ALL
     assert a.user is user and a in user.activities
-    assert a.group is group and a in group.activities
     assert a.classroom is room and a in room.activities
-    assert a.alt_classroom is alt
     assert a.exceptions == [exc] and exc.activity is a
+
+
+def test_the_migrated_database_has_no_leftovers_of_replaced_designs(db: Session) -> None:
+    """The first invitations table (replaced by user_invitations, D-025), the answer-by-deadline
+    bump columns (D-037) and the single group of an activity (now activity_groups)."""
+    schema = inspect(db.connection())
+    assert "invitations" not in schema.get_table_names()
+    columns = {column["name"] for column in schema.get_columns("activities")}
+    assert columns.isdisjoint(
+        {
+            "group_id",
+            "alt_classroom_id",
+            "alt_start_datetime",
+            "alt_end_datetime",
+            "bumped_date",
+            "bump_decision_deadline",
+        }
+    )
 
 
 def test_email_is_unique(db: Session) -> None:

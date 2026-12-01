@@ -220,13 +220,12 @@
   2. `is_student_association(email)` is true → STUDENT_ORG (a placeholder hook that returns False until student associations are identified);
   3. the email ends with `@ulbsibiu.ro` and the Google `hd` claim agrees → STUDENT; a former professor who is no longer in `professors` goes back to STUDENT;
   4. anything else → 403. This includes a former professor who signs in from an external address.
-  A login never lowers an existing ADMIN or STUDENT_ORG. Invitations are no longer used for sign-in (the `invitations` table is no longer read).
+  A login never lowers an existing ADMIN or STUDENT_ORG. Invitations are no longer used for sign-in (the old `invitations` table was dropped on 2026-12-01).
 - **Why:** The user decided this on 2026-11-23. Registered professors may sign in from any address; university addresses are students; everyone else is kept out.
 - **Rejected:** invitations for external accounts (the professor list replaces them); lowercase role names (the enum values are used).
 - **Superseded in part by:** D-025 (a valid invitation admits a new account; a role set by an admin is kept on sign-in).
 - **Evidence:** backend/app/auth.py (resolve_user, decide_role, is_student_association), backend/tests/test_auth.py, docs/agents/CONTRACTS.md (C-002)
 - **Source:** user (answers 1-4 and the proposal, 2026-11-23) · confidence high
-- **Confirmed:** 2026-11-23
 
 ## D-021 · The admin signs in with one .env credential pair; the session is the same as Google's
 - **Status:** approved
