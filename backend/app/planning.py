@@ -58,19 +58,22 @@ BOOKING_END = MODULES[-1][1]  # 21:10: no room can be booked after the last modu
 
 
 class NoModuleLeft(ValueError):
-    """No module starts at or after this time on the day it is asked for."""
+    """No module can be searched at this time: it is before the first module or after the last."""
 
 
 def booking_window(start: time | None, end: time | None) -> tuple[time, time]:
     """The module interval a free-room search covers. Raises ValueError when it is not allowed.
 
-    - No times: the module that contains now, or the next one during a break.
+    - No times: the module that contains now, or the next one during a break. Before the first
+      module or after the last one nothing can be booked, and NoModuleLeft is raised.
     - start only: the same, from that time (so an exact local time gives its module).
     - start and end: from the start of one module to the end of another.
     """
     if end is None:
         if start is None:
             start = local_now().time().replace(second=0, microsecond=0)
+            if start < MODULES[0][0]:
+                raise NoModuleLeft("bookings open at 08:00 and close at 21:10")
         for module_start, module_end in MODULES:
             if start < module_end:
                 return module_start, module_end

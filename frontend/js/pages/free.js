@@ -1,5 +1,5 @@
 /*
- * Liber acum (free rooms) page. "Free now" sends the exact local time of every visit (on load,
+ * Rooms page (free now and a custom interval). "Free now" sends the exact local time of every visit (on load,
  * on switching to the tab, and when the page is shown again). "Custom interval" picks whole
  * modules. The backend decides who is free; this script sends the filters and draws the cards.
  * Each card links to the room's timetable (/timetable?mode=room&faculty_id=...&id=...), and has a
@@ -58,7 +58,9 @@
   }
 
   // The index of the module that contains the moment, or the next one during a break.
+  // -1 outside the booking hours (before the first module, or after the last one).
   function moduleIndexAt(minutes) {
+    if (minutes < modules.list[0].startMin) return -1;
     for (let index = 0; index < modules.list.length; index++) {
       if (minutes < modules.list[index].endMin) return index;
     }
@@ -225,10 +227,10 @@
     if (mode === "now") {
       const index = moduleIndexAt(now().minutes);
       shownModule = index;
-      // After the last module no room can be booked: say so, and do not ask.
+      // Before the first module and after the last one no room can be booked: say so, and do not ask.
       if (index < 0) {
         draw([], null);
-        setStatus(t("free.afterLast"), true);
+        setStatus(t("free.closed"));
         return;
       }
     }

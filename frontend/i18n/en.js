@@ -9,7 +9,7 @@ window.UniSpaceI18n.register("en", {
   "common.lab": "Lab",
   "common.sampleBadge": "Sample data · placeholder numbers",
   "nav.timetable": "Timetable",
-  "nav.freeNow": "Free now",
+  "nav.rooms": "Rooms",
   "nav.bookings": "Bookings",
   "nav.announcements": "Announcements",
   "nav.changes": "Changes",
@@ -519,11 +519,11 @@ window.UniSpaceI18n.register("en", {
   "notFound.home": "Go home",
   "notFound.openTimetable": "Open the timetable",
   "notFound.freeRooms": "Free rooms",
-  "free.title": "Free rooms · UniSpace",
-  "free.eyebrow": "Free rooms",
-  "free.heading": "Free now",
-  "free.afterLast":
-    "The last module ends at 21:10: no room can be booked after that.",
+  "free.title": "Rooms · UniSpace",
+  "free.eyebrow": "Rooms",
+  "free.heading": "Free rooms",
+  "free.closed":
+    "Bookings can be made only between 08:00 and 21:10, so no room is free to book right now.",
   "free.inModule": "In module {start}–{end}",
   "free.intro":
     "Bookable rooms free now or in a chosen interval. Pick a filter to narrow the list.",

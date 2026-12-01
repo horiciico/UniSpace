@@ -25,7 +25,7 @@
 
   var NAV = [
     { href: "/timetable", key: "nav.timetable" },
-    { href: "/rooms/free", key: "nav.freeNow" },
+    { href: "/rooms/free", key: "nav.rooms" },
     { href: "/bookings/", key: "nav.bookings" },
     { href: "/announcements", key: "nav.announcements" },
     { href: "/changes", key: "nav.changes" },

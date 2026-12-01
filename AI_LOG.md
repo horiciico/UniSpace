@@ -8,6 +8,11 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-02 · The Free now tab becomes Rooms, and closes outside 08:00–21:10
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: rename the Free now tab to Rooms (same structure, same two sections, better labels), and stop listing rooms as free now at night: show a message that bookings cannot be made past 21:10.
+What I got: the nav item, page title, eyebrow and heading are renamed (the address /rooms/free is unchanged; the two sections keep their names). Before 08:00 the page and `GET /api/classrooms/free` (no times) used to answer with the first module, which is why rooms showed at 00:49; now both refuse outside the booking hours, and the page shows one message for night and evening. A break between modules still shows the next module. Key `free.afterLast` is replaced by `free.closed`; `nav.freeNow` by `nav.rooms`.
+
 ## 2026-12-02 · A room can have several kinds of board
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: the admin could not mark a room as not bookable when editing it; and an admin must be able to pick more than one board type, as some classes have several.

@@ -43,6 +43,9 @@ const ROOMS = [
   },
 ];
 
+const CLOSED =
+  "Bookings can be made only between 08:00 and 21:10, so no room is free to book right now.";
+
 // Mounts the real free-rooms page, loads its scripts as the browser does, and waits for the
 // faculty list. `freeRoute` replaces the free-room answer (for example to hold it back).
 async function setup({
@@ -254,14 +257,27 @@ describe("free.js: the free-rooms page", () => {
       );
     });
 
-    it("says that no room can be booked after the last module, and does not ask", async () => {
+    it("says that bookings are closed after the last module, and does not ask", async () => {
       const { fetch } = await setup({ at: new Date(2026, 10, 23, 21, 12) });
       await chooseFaculty("f1");
       expect(freeCalls(fetch)).toHaveLength(0);
-      expect(status()).toBe(
-        "The last module ends at 21:10: no room can be booked after that.",
-      );
-      expect($("free-status").className).toBe("notice notice--error");
+      expect(status()).toBe(CLOSED);
+      expect($("free-list").children).toHaveLength(0);
+    });
+
+    it("says the same at night, before the first module, and lists no room", async () => {
+      const { fetch } = await setup({ at: new Date(2026, 10, 23, 0, 49) });
+      await chooseFaculty("f1");
+      expect(freeCalls(fetch)).toHaveLength(0);
+      expect(status()).toBe(CLOSED);
+      expect($("free-list").children).toHaveLength(0);
+    });
+
+    it("still lists the next module during a break, and at 08:00 sharp", async () => {
+      const { fetch } = await setup({ at: new Date(2026, 10, 23, 9, 35) });
+      await chooseFaculty("f1");
+      expect(freeCalls(fetch)).toHaveLength(1);
+      expect(status()).not.toBe(CLOSED);
     });
 
     it("offers the first module when the page opens after the last one", async () => {
