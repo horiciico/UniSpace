@@ -459,7 +459,7 @@ def test_the_owner_cancels_a_pending_booking(db, world, monkeypatch) -> None:
     assert row is not None and row.status.value == "cancelled"  # the row is kept
 
 
-def test_an_approved_booking_cannot_be_cancelled_by_the_student(db, world, monkeypatch) -> None:
+def test_the_student_can_cancel_their_future_approved_booking(db, world, monkeypatch) -> None:
     student = make_client(db)
     sign_in(db, student, monkeypatch, "sub-d2", "locked@ulbsibiu.ro")
     created = student.post("/api/bookings", json=body(world)).json()
@@ -467,7 +467,7 @@ def test_an_approved_booking_cannot_be_cancelled_by_the_student(db, world, monke
     db.get(Booking, uuid.UUID(created["id"])).status = BookingStatus.APPROVED
     db.flush()
 
-    assert student.delete(f"/api/bookings/{created['id']}").status_code == 409
+    assert student.delete(f"/api/bookings/{created['id']}").status_code == 200
 
 
 def test_an_admin_who_is_not_the_owner_cannot_cancel_a_booking(db, world, monkeypatch) -> None:

@@ -177,7 +177,7 @@ describe("schedule exam dialog", () => {
       { ...FREE, available: false, conflict_reason: "Group 3A busy: X." },
       "Not free: Group 3A busy: X.",
     ],
-    [{ ...FREE, free_classrooms: [] }, "No room is free for these times."],
+    [{ ...FREE, free_classrooms: [] }, "No room can be used at this time."],
   ])("says why the exam cannot be scheduled", async (answer, message) => {
     await setup({ [CHECK]: () => response(answer) });
     await open();
