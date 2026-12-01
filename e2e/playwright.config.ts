@@ -9,7 +9,8 @@ export default defineConfig({
   // One retry records a trace; a test that passes only then still fails the run.
   retries: 1,
   failOnFlakyTests: true,
-  timeout: 90_000,
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     ...devices["Desktop Chrome"],
@@ -19,6 +20,8 @@ export default defineConfig({
     trace: "on-first-retry",
     screenshot: "only-on-failure",
     video: "retain-on-failure",
+    // A locator that matches nothing fails on its own, with its name, not at the test timeout.
+    actionTimeout: 15_000,
   },
   webServer: {
     // Database, backend and nginx. The seed of the first test fills the database.
