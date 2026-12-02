@@ -8,10 +8,10 @@ Each entry follows the same shape:
 
 ```
 
-## 2026-12-02 · The admin room editor: tickboxes in a row, and it opens under the room
+## 2026-12-02 · A red outline for the rooms inventoried on site
 Tool: Claude Code, claude-sonnet-5-5
-What I asked: a screenshot of the editor was unpleasant: make the projector a tickbox too, put the board tickboxes in a row, and open the editor right under the chosen room (rooms below move down) instead of at the bottom of the page.
-What I got: the board tickboxes were stretched by the site's rule that makes every input in a field full width; tickboxes now keep their size and sit in a wrapping row. The projector is one tickbox ("The room has a projector"); an unspecified projector shows unticked and is sent only if the box is changed, so saving other fields does not turn it into "no". The editor is a table row of its own under the room (it stays in view on a narrow screen). Tests changed because the controls changed: the projector select became a tickbox in `admin-rooms.test.js` (opens-with-values, save, and the old "sends null" test, now "ticked off"), and the scroll test now expects `block: "nearest"`.
+What I asked: on the Rooms page, the cards of the field-inventoried rooms get a little red outline, to tell them from the seeded or unseeded ones.
+What I got: a card whose room is field-verified (`is_field_verified`, which the inventory seeding sets) gets the class `room-card--verified`: a thin outline in the danger text colour, so no new colour. In dark mode that token is a light salmon, so the outline reads pink rather than red there. The "Verified on site" badge is unchanged. Nothing is outlined until the seeding script has been applied, since no room is verified yet.
 
 ## 2026-12-02 · The room's characteristics on its timetable
 Tool: Claude Code, claude-sonnet-5-5

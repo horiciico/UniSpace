@@ -89,7 +89,7 @@ designs:
       - docs/design/screens/DS-unispace-free-rooms.dark.png
       - docs/design/screens/DS-unispace-free-rooms.small.png
     design_ref: docs/design/mocks/DS-unispace-free-rooms.html
-    status: implemented  # built in steps 3-4; mock confirmed 2026-11-24; change 2026-11-24 (verified-only filter removed; projector tag kept), built on the user's instruction to implement; screenshots light and dark refreshed; change 2026-12-02 (renamed Rooms; board filter as toggle chips, built on the user's instruction, the mock does not show it yet; screenshots refreshed, small added)
+    status: implemented  # built in steps 3-4; mock confirmed 2026-11-24; change 2026-11-24 (verified-only filter removed; projector tag kept), built on the user's instruction to implement; screenshots light and dark refreshed; change 2026-12-02 (renamed Rooms; board filter as toggle chips, built on the user's instruction, the mock does not show it yet; screenshots refreshed, small added); change 2026-12-02 (cards of rooms verified on site get a thin red outline, the danger text colour, on the user's instruction; light and dark screenshots refreshed)
 
   - id: DS-unispace-bookings
     kind: screen

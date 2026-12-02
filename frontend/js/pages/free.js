@@ -159,7 +159,9 @@
     var item = document.createElement("li");
     item.className = "room-card-wrap";
     var link = document.createElement("a");
-    link.className = "room-card";
+    // A room inventoried on site gets a red outline, to tell it from the estimated ones.
+    link.className =
+      "room-card" + (room.is_field_verified ? " room-card--verified" : "");
     link.href = roomHref(room, values.date);
     link.setAttribute("aria-label", t("free.openRoom", { name: room.name }));
 
