@@ -8,6 +8,11 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-02 · A red outline for the rooms inventoried on site
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: on the Rooms page, the cards of the field-inventoried rooms get a little red outline, to tell them from the seeded or unseeded ones.
+What I got: a card whose room is field-verified (`is_field_verified`, which the inventory seeding sets) gets the class `room-card--verified`: a thin outline in the danger text colour, so no new colour. In dark mode that token is a light salmon, so the outline reads pink rather than red there. The "Verified on site" badge is unchanged. Nothing is outlined until the seeding script has been applied, since no room is verified yet.
+
 ## 2026-12-02 · The room's characteristics on its timetable
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: in the timetable filtered by room, list the room's capacity, access notes, equipment notes, projector and board types between the week buttons and the legend.
