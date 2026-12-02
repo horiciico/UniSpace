@@ -34,6 +34,14 @@ class AnnouncementIn(BaseModel):
             raise ValueError("cannot be blank")
         return value
 
+    @field_validator("title")
+    @classmethod
+    def one_line(cls, value: str) -> str:
+        # The title is the email subject; a line break would make every email fail.
+        if any(ord(char) < 32 or ord(char) == 127 for char in value):
+            raise ValueError("must be on one line")
+        return value
+
 
 @router.get("")
 def list_announcements(

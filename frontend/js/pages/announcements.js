@@ -203,9 +203,7 @@
 
   function render() {
     list.textContent = "";
-    var shown = state.items.filter(
-      (item) => !state.kind || item.kind === state.kind,
-    );
+    var shown = state.items;
     for (const item of shown) {
       list.appendChild(card(item));
     }
@@ -217,7 +215,9 @@
     setStatus("announce.loading");
     emptyBox.hidden = true;
     return api
-      .announcements({ limit: 200 })
+      .announcements(
+        state.kind ? { limit: 200, kind: state.kind } : { limit: 200 },
+      )
       .then((items) => {
         if (request !== state.requestNumber) return;
         state.items = items;
@@ -388,7 +388,7 @@
       document.querySelectorAll("[data-ann-kind]").forEach((other) => {
         other.setAttribute("aria-pressed", String(other === chip));
       });
-      render();
+      load();
     });
   });
   form.addEventListener("submit", onSubmit);

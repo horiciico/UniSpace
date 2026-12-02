@@ -139,17 +139,40 @@ describe("announcements page: the list", () => {
   });
 
   it("filters by kind and back to all", async () => {
-    await setup();
+    // The server does the filtering now, so the fake list answers for the kind it is asked.
+    const list = (url) => {
+      const kind = new URL(url, "http://localhost").searchParams.get("kind");
+      return response(
+        [NOTE, MOVED].filter((item) => !kind || item.kind === kind),
+      );
+    };
+    await setup({ list });
 
     chip("moved").click();
+    await flush();
     expect(cards()).toHaveLength(1);
     expect(chip("moved").getAttribute("aria-pressed")).toBe("true");
     expect(chip("").getAttribute("aria-pressed")).toBe("false");
     chip("cancelled").click();
+    await flush();
     expect(cards()).toHaveLength(0);
     expect($("ann-empty").hidden).toBe(false);
     chip("").click();
+    await flush();
     expect(cards()).toHaveLength(2);
+  });
+
+  it("asks the server for the chosen kind, so older ones are found too", async () => {
+    const { calls } = await setup();
+
+    chip("exam").click();
+    await flush();
+    expect(calls[calls.length - 1][0]).toBe(
+      "/api/announcements?limit=200&kind=exam",
+    );
+    chip("").click();
+    await flush();
+    expect(calls[calls.length - 1][0]).toBe("/api/announcements?limit=200");
   });
 
   it("says so when there are none", async () => {

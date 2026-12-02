@@ -8,6 +8,11 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-02 · Two low-severity review findings on PR #68
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: resolve the two low-severity problems the PR review found (the kind chips filtered only the newest 200 announcements in the browser; a title with a line break made every announcement email fail silently).
+What I got: the kind chip now asks the server (`kind=`) and reloads the list; the title validator rejects control characters (422), and the SMTP sender flattens line breaks in any subject. Tests first: a backend test for the title, an email-service test for the subject, a frontend test for the `kind` request. One existing test, "filters by kind and back to all", was updated because the server now does the filtering; it asserts the same result.
+
 ## 2026-12-03 · The ledger lint runs in the GitHub workflow
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: add the ledger lint to the GitHub workflows, first on the profile branch, then moved to the announcements branch.

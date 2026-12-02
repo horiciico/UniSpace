@@ -88,8 +88,10 @@ def fake_smtp(monkeypatch: pytest.MonkeyPatch) -> type[FakeSMTP]:
     return FakeSMTP
 
 
-def _message(body: str = "Hello, Sală 4.", hidden: str | None = None) -> EmailMessage:
-    return EmailMessage(to="guest@example.test", subject="Test subject", body=body, hidden=hidden)
+def _message(
+    body: str = "Hello, Sală 4.", hidden: str | None = None, subject: str = "Test subject"
+) -> EmailMessage:
+    return EmailMessage(to="guest@example.test", subject=subject, body=body, hidden=hidden)
 
 
 # ---- Settings ---------------------------------------------------------------
@@ -202,6 +204,18 @@ def test_smtp_connects_with_starttls_and_sends_the_full_message(
     assert sent["From"] == "UniSpace <noreply@unispace.local>"
     # The link is only hidden from the console; the recipient must receive it.
     assert LINK in sent.get_body(preferencelist=("plain",)).get_content()
+
+
+def test_smtp_flattens_line_breaks_in_the_subject(
+    monkeypatch: pytest.MonkeyPatch, fake_smtp: type[FakeSMTP]
+) -> None:
+    _smtp_settings(monkeypatch)
+
+    send(_message(subject="Exam\r\nBcc: x@y.z"))
+
+    sent = fake_smtp.instances[0].sent[0]
+    assert sent["Subject"] == "Exam Bcc: x@y.z"
+    assert sent["Bcc"] is None
 
 
 def test_smtp_keeps_romanian_text_intact(

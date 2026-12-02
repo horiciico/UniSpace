@@ -86,7 +86,7 @@ def _smtp(message: EmailMessage) -> None:
     mail = MailMessage()
     mail["From"] = formataddr((config.SMTP_FROM_NAME, config.SMTP_FROM_EMAIL))
     mail["To"] = message.to
-    mail["Subject"] = message.subject
+    mail["Subject"] = " ".join(message.subject.split())  # no line breaks in a header
     mail.set_content(message.body)
     if message.html:
         mail.add_alternative(message.html, subtype="html")

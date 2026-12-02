@@ -287,6 +287,9 @@ def test_the_fields_are_checked(db, world, people, sent) -> None:
     assert post(ana, world, kind="whatever").status_code == 422
     assert post(ana, world, title="   ").status_code == 422
     assert post(ana, world, title="x" * 151).status_code == 422
+    # A line break would break the email subject for every recipient.
+    assert post(ana, world, title="Exam\nBcc: x@y.z").status_code == 422
+    assert post(ana, world, title="Exam\rBcc: x@y.z").status_code == 422
     assert post(ana, world, message="").status_code == 422
     assert post(ana, world, message="x" * 2001).status_code == 422
     assert post(ana, world, event_date="not-a-date").status_code == 422
