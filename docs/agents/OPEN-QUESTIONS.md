@@ -125,7 +125,7 @@
 ## Q-014 · Is a day-level off-limits mark for the whole university or for one faculty?
 - **Status:** answered
 - **Answer (user, 2026-11-22):** the admin selects the scope when setting the mark.
-- **Answer (user, 2026-12-02):** the admin selects a day or days and marks them as holidays: no booking can be made in that period. The admin can also book rooms for official faculty events. At faculty or university level a day is blocked whole or not at all: there are no partial days. So the duration is the days the admin selects, not a fixed semester or year.
+- **Answer (user, 2026-12-02):** two different things. (1) Holidays and breaks: the admin selects a day or days and marks them; no booking can be made in that period, and a day is blocked whole or not at all (no partial days at faculty or university level). So the duration is the days the admin selects, not a fixed semester or year. (2) Official faculty events: the admin books a room for as long as they want, limited only by the room being available. That is an ordinary booking by an admin (D-023), not a day block.
 - **Blocks:** nothing now.
 - **Who answers:** the user
 
