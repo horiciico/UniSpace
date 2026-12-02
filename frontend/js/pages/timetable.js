@@ -47,6 +47,8 @@
   var facultyField = document.getElementById("tt-filter-faculty");
   var entityField = document.getElementById("tt-filter-entity");
   var unlinkedNote = document.getElementById("tt-unlinked");
+  var noGroupNote = document.getElementById("tt-no-group");
+  var mineLine = document.getElementById("tt-mine-line");
   var moveBar = document.getElementById("tt-move-bar");
   var moveButton = /** @type {HTMLButtonElement} */ (
     document.getElementById("tt-move")
@@ -169,6 +171,12 @@
     // and a link that asks for it opens it only for a professor (wantMine).
     wantMine: params.get("mode") === "mine",
     canMine: false,
+    // The signed-in role, once known. "Orarul meu" is the professor's own classes, or, for a
+    // student, the week of the group saved on their account (mineGroup).
+    role: "",
+    mineGroup: null, // { id, facultyId }
+    noGroup: false, // a student with no saved group
+    mineGroupLabel: "", // the group's name, once its week is loaded
     unlinked: false,
   };
 
@@ -312,10 +320,26 @@
     var mine = state.mode === "mine";
     facultyField.hidden = mine;
     entityField.hidden = mine;
-    moveBar.hidden = !mine;
+    moveBar.hidden = !(mine && state.role === "PROFESSOR");
     moveButton.disabled = state.unlinked;
     scheduleButton.hidden = !state.linked;
     unlinkedNote.hidden = !(mine && state.unlinked);
+    noGroupNote.hidden = !(mine && state.noGroup);
+    renderMineLine();
+  }
+
+  // "Showing group X · Faculty" above a student's own week. The faculty is left out until its name
+  // is known.
+  function renderMineLine() {
+    var show = state.mode === "mine" && !!state.mineGroupLabel;
+    mineLine.hidden = !show;
+    if (!show) return;
+    var faculty = state.faculties.filter(
+      (item) => item.id === state.mineGroup.facultyId,
+    )[0];
+    mineLine.textContent =
+      t("timetable.mineShowing", { group: state.mineGroupLabel }) +
+      (faculty ? " · " + faculty.name : "");
   }
 
   function renderTabs() {
@@ -507,6 +531,8 @@
       date_to: isoDate(addDays(state.monday, 6)),
     };
     if (state.mode === "group") params.group_id = state.entity.id;
+    else if (state.mode === "mine" && state.role === "STUDENT")
+      params.group_id = state.mineGroup.id;
     else if (state.mode !== "mine") return;
     api
       .announcements(params)
@@ -542,7 +568,51 @@
       .catch(() => {});
   }
 
+  // A student's own week: the group saved on their account, drawn as in the group view. With no
+  // saved group nothing is asked and the page points to Profile.
+  function loadStudentMine() {
+    state.noGroup = !state.mineGroup.id;
+    state.mineGroupLabel = "";
+    state.mineFaculties = state.mineGroup.facultyId
+      ? [{ id: state.mineGroup.facultyId }]
+      : [];
+    renderWeek();
+    renderMineControls();
+    if (state.noGroup) {
+      setStatus("");
+      hideBody();
+      return;
+    }
+    var request = ++state.requestNumber;
+    setStatus("timetable.loading");
+    var params = { date: isoDate(state.monday), group_id: state.mineGroup.id };
+    if (state.mineGroup.facultyId)
+      params.faculty_id = state.mineGroup.facultyId;
+    api
+      .schedule(params)
+      .then((data) => {
+        if (request !== state.requestNumber) return;
+        state.items = data.items;
+        state.week = { number: data.week_number, parity: data.parity };
+        state.mineGroupLabel = data.entity_label;
+        renderWeek();
+        renderMineLine();
+        setStatus(data.items.length ? "" : "timetable.noItems");
+        drawGrid();
+        showBody();
+        loadNotices();
+      })
+      .catch(() => {
+        if (request !== state.requestNumber) return;
+        state.items = null;
+        renderWeek();
+        setStatus("timetable.error", true);
+        hideBody();
+      });
+  }
+
   function loadMine() {
+    if (state.role === "STUDENT") return loadStudentMine();
     var request = ++state.requestNumber;
     setStatus("timetable.loading");
     api
@@ -742,6 +812,7 @@
     var starts = new Date(item.date + "T" + item.start_time);
     return (
       state.mode === "mine" &&
+      state.role === "PROFESSOR" &&
       item.activity_type === "EXAM" &&
       !item.is_recurring &&
       starts.getTime() > Date.now()
@@ -834,7 +905,10 @@
 
   function setMode(mode) {
     state.mode = mode;
+    state.requestNumber++; // an answer still on its way belongs to the old tab
     state.unlinked = false;
+    state.noGroup = false;
+    state.mineGroupLabel = "";
     renderTabs();
     renderEntityLabel();
     entityInput.value = "";
@@ -853,11 +927,18 @@
     showEmpty();
   }
 
-  // The "Orarul meu" tab is shown to a professor only. A link asking for it opens it then.
-  function showMineTabIfProfessor() {
+  // The "Orarul meu" tab is shown to a professor (their classes) and to a student (their saved
+  // group). A link asking for it opens it then.
+  function showMineTab() {
     if (!window.UniSpaceAuth) return;
     window.UniSpaceAuth.ready.then((user) => {
-      if (!user || user.role !== "PROFESSOR") return;
+      if (!user || (user.role !== "PROFESSOR" && user.role !== "STUDENT"))
+        return;
+      state.role = user.role;
+      state.mineGroup = {
+        id: user.study_formation_id || "",
+        facultyId: user.faculty_id || "",
+      };
       state.canMine = true;
       mineTab.hidden = false;
       if (state.wantMine) setMode("mine");
@@ -955,7 +1036,7 @@
         loadMine();
       });
     });
-    showMineTabIfProfessor();
+    showMineTab();
     loadPeriods();
 
     api
@@ -963,6 +1044,7 @@
       .then((faculties) => {
         state.faculties = faculties;
         populateFaculties();
+        renderMineLine();
         return loadEntities();
       })
       .then(() => {
@@ -991,6 +1073,7 @@
     renderTabs();
     renderEntityLabel();
     renderWeek();
+    renderMineLine();
     populateFaculties();
     fillEntityList();
     setStatus(state.statusKey, state.statusError);
