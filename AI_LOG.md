@@ -13,6 +13,7 @@ Tool: Claude Code, claude-sonnet-5-5
 What I asked: give a student a "My schedule" tab like the professor's, showing the timetable of the group saved at first login, with no faculty or group to pick.
 What I got: the tab now shows for students. It loads the week of the saved group (the existing `GET /api/schedule`), hides the filters and the move buttons, says "Showing group X · Faculty", and keeps the week arrows, the calendar banner and the announcements notice. A student with no saved group is pointed to Profile. `?mode=mine` opens it for students and professors; admins and student organizations do not get it. I also fixed a gap found on the way: switching tabs while a week was loading let the old answer draw its grid (`setMode` now drops it), which the professor view had too. Tests: 17 new unit tests, 5 e2e tests, screenshots light and dark. Two tests in `timetable-my-schedule.test.js` that used a student as the example of "no tab" now use a student organization and an admin, since a student has the tab now.
 What I did with it: mock confirmed first, then built; all suites pass, frontend coverage 100%.
+Follow-up: the e2e smoke test `00-smoke.spec.ts` still said only a professor gets the tab, so it failed for the student; I updated that one assertion to "a professor and a student". The full e2e run passes (59 tests).
 
 ## 2026-12-02 · The ledger files are split by topic
 Tool: Claude Code, claude-sonnet-5-5

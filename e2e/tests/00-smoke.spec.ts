@@ -16,9 +16,9 @@ for (const role of ["admin", "professor", "student_org", "student"] as Role[]) {
     await page.goto("/timetable");
     await expect(page.getByRole("heading", { level: 1, name: "Weekly timetable" })).toBeVisible();
     await page.waitForLoadState("networkidle");
-    // Only a professor gets "My schedule".
+    // Only a professor and a student get "My schedule".
     await expect(page.getByRole("tab", { name: "My schedule" })).toBeVisible({
-      visible: role === "professor",
+      visible: role === "professor" || role === "student",
     });
     // Only an admin is let into the admin pages.
     await page.goto("/admin/");
