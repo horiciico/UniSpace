@@ -8,6 +8,11 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-03 · The ledger lint runs in the GitHub workflow
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: add the ledger lint to the GitHub workflows, first on the profile branch, then moved to the announcements branch.
+What I got: a `Ledger Lint` job in `.github/workflows/tests.yml` that runs `python3 docs/agents/tools/ledger-lint.py` (check only, no `--fix`) on every push and pull request. I checked that it exits 1 on a broken index line and 0 on the clean ledger. The size warnings it prints do not fail it.
+
 ## 2026-12-03 · Announcements
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: plan and build announcements. I answered questions first (professors post for their subject and some of its groups; an announcement is also made on its own when a class is moved or an exam is scheduled, and only the people affected see it; text with a kind and an optional date; a student sees their group's, a professor their subjects', an admin all; one email on posting, a marker in the timetable, the author can delete), then approved the plan, C-014 and D-041, and confirmed the page mock.

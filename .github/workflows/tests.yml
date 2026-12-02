@@ -1,8 +1,10 @@
-# Runs the test suites (backend, ETL, frontend, end-to-end) on every push and every pull request.
+# Runs the test suites (backend, ETL, frontend, end-to-end) and the ledger lint on every push and
+# every pull request.
 # Each suite runs as its own parallel job in CI.
 # Local runs:
 #   node scripts/test-all.mjs           # all suites
 #   node scripts/test-all.mjs <suite>   # single suite (backend | etl | frontend)
+#   python3 docs/agents/tools/ledger-lint.py   # the ledger (decisions, patterns, contracts, questions)
 name: tests
 
 on:
@@ -54,6 +56,23 @@ jobs:
           name: test-report-${{ matrix.suite }}
           path: output/test-report.md
           if-no-files-found: warn
+
+  # The ledger in docs/agents/ (D-, PATTERN-, C-, Q- entries): indexes match their entries, IDs are
+  # unique and in order. Without --fix the lint only checks, and fails on a problem. It needs only
+  # Python, no stack.
+  ledger:
+    name: Ledger Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Lint the ledger
+        run: python3 docs/agents/tools/ledger-lint.py
 
   # End-to-end tests in a real browser, on their own throwaway stack (D-038). The stack reads no
   # .env: Playwright makes up its secrets for the run.
