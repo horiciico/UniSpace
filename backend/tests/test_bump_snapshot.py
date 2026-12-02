@@ -20,6 +20,7 @@ from app.models import (
     ActivityException,
     ActivityGroup,
     ActivityType,
+    BoardType,
     Booking,
     BookingStatus,
     Classroom,
@@ -180,6 +181,38 @@ def test_requirements_are_the_recorded_ones_else_the_current_rooms(db, world) ->
     assert (items[plain.id].seats, items[plain.id].projector) == (HUGE, True)
     assert (items[recorded.id].seats, items[recorded.id].projector) == (12, False)
     assert (items[unknown.id].seats, items[unknown.id].projector) == (None, False)
+
+
+def test_board_requirements_are_the_recorded_ones_else_the_current_rooms(db, world) -> None:
+    world["a"].board_types = [BoardType.WHITEBOARD, BoardType.SMARTBOARD]
+    world["b"].board_types = [BoardType.NONE]
+    plain = booking(db, world, "a")
+    recorded = booking(
+        db,
+        world,
+        "a",
+        start_time=time(8, 0),
+        end_time=time(9, 30),
+        needs_boards=[BoardType.BLACKBOARD],
+    )
+    nothing_needed = booking(
+        db, world, "a", start_time=time(11, 20), end_time=time(12, 50), needs_boards=[]
+    )
+    no_board_room = booking(db, world, "b")
+    unknown_boards = booking(db, world, "unknown")
+    db.flush()
+
+    snapshot = build_snapshot(db, place(world))
+    items = {i.id: i for i in snapshot.items}
+
+    assert items[plain.id].boards == {"whiteboard", "smartboard"}
+    assert items[recorded.id].boards == {"blackboard"}
+    assert items[nothing_needed.id].boards == frozenset()
+    assert items[no_board_room.id].boards == frozenset()  # "none" is no board at all
+    assert items[unknown_boards.id].boards == frozenset()
+    boards = {room.id: room.boards for room in snapshot.rooms}
+    assert boards[world["a"].id] == {"whiteboard", "smartboard"}
+    assert boards[world["b"].id] == frozenset()
 
 
 def test_the_calendar_and_the_exam_days_are_read(db, world) -> None:

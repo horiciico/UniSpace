@@ -40,8 +40,15 @@ M3 = (time(11, 20), time(12, 50))
 ALL_DAY = (time(8, 0), time(21, 10))
 
 
-def room(name: str, capacity: int = 100, faculty=FAC, projector: bool = False) -> Room:
-    return Room(uuid.uuid5(uuid.NAMESPACE_DNS, name), name, faculty, capacity, projector)
+def room(name: str, capacity: int = 100, faculty=FAC, projector: bool = False, boards=()) -> Room:
+    return Room(
+        uuid.uuid5(uuid.NAMESPACE_DNS, name),
+        name,
+        faculty,
+        capacity,
+        projector,
+        frozenset(boards),
+    )
 
 
 def item(
@@ -51,6 +58,7 @@ def item(
     day: date = D,
     seats: int | None = 10,
     projector: bool = False,
+    boards=(),
     professor=None,
     groups=(),
     exam_days=None,
@@ -69,6 +77,7 @@ def item(
         faculty_id=where.faculty_id,
         seats=seats,
         projector=projector,
+        boards=frozenset(boards),
         professor_id=professor,
         group_ids=frozenset(groups),
         exam_days=frozenset(exam_days or ()),
@@ -281,6 +290,41 @@ def test_a_required_projector_is_respected() -> None:
     plan = run([r1, plain, beamer], [booking], placement(r1))
 
     assert moved(plan) == {booking.id: to(beamer)}
+
+
+def test_every_required_board_must_be_in_the_replacement() -> None:
+    both = {"whiteboard", "smartboard"}
+    r1 = room("R1", boards=both)
+    # The smaller rooms are tried first; only the last one has both boards.
+    one_only = room("R2", 20, boards={"whiteboard"})
+    other_one = room("R3", 30, boards={"smartboard"})
+    both_and_more = room("R4", 90, boards={"whiteboard", "smartboard", "blackboard"})
+    booking = item(r1, boards=both)
+
+    plan = run([r1, one_only, other_one, both_and_more], [booking], placement(r1))
+
+    assert moved(plan) == {booking.id: to(both_and_more)}
+
+
+def test_a_room_with_unknown_boards_is_not_offered_when_a_board_is_required() -> None:
+    r1 = room("R1", boards={"whiteboard"})
+    unknown = room("R2", 20)  # boards not specified
+    known = room("R3", 90, boards={"whiteboard"})
+    booking = item(r1, boards={"whiteboard"})
+
+    plan = run([r1, unknown, known], [booking], placement(r1))
+
+    assert moved(plan) == {booking.id: to(known)}
+
+
+def test_without_a_required_board_any_room_will_do() -> None:
+    r1 = room("R1", boards={"whiteboard"})
+    bare = room("R2", 20)
+    booking = item(r1)  # nothing required
+
+    plan = run([r1, bare], [booking], placement(r1))
+
+    assert moved(plan) == {booking.id: to(bare)}
 
 
 def test_a_dead_end_backtracks_to_the_next_room() -> None:

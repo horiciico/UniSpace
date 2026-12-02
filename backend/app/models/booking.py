@@ -19,7 +19,8 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
-from app.models.enums import BookingStatus, BookingSystemReason, Priority
+from app.models.classroom import BOARD_TYPES
+from app.models.enums import BoardType, BookingStatus, BookingSystemReason, Priority
 
 
 class Booking(Base):
@@ -68,6 +69,8 @@ class Booking(Base):
     # What a replacement room needs (D-036). NULL = what the current room has.
     required_seats: Mapped[int | None] = mapped_column(Integer)
     needs_projector: Mapped[bool | None] = mapped_column(Boolean)
+    # The board kinds a replacement room must all have. NULL = the current room's; [] = none.
+    needs_boards: Mapped[list[BoardType] | None] = mapped_column(BOARD_TYPES)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     # The admin's decision (issue #23): who decided, when, and an optional message to the requester.
     decided_by_id: Mapped[uuid.UUID | None] = mapped_column(

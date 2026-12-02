@@ -8,6 +8,11 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-03 · The bump looks for a replacement room with the same boards
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: make sure the bump's search for an automatic replacement room also takes the new criteria, board and projector, into account. I answered questions first: a replacement needs all the board kinds of the current room (AND), a room with unspecified boards is never offered when a board is required, and the requirement is stored like seats and projector.
+What I got: the projector and seats were already respected (D-036); the board was missing. `activities.needs_boards` and `bookings.needs_boards` (migration), read in `bump_snapshot.py` (recorded value, else the current room's boards, "none" meaning no board), checked in the engine's room filter, written when an item is moved (so a move into a room with more boards does not raise what it needs later) and copied by a professor's move. D-036 is changed and loses its Confirmed line. Existing tests were not changed; their rooms have no boards, so nothing new is required of them.
+
 ## 2026-12-02 · A script that seeds room attributes
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: a script that fills the projector, boards, access and equipment of rooms: the field-inventoried rooms (FIELD.json) from their data and marked verified; about 60 other rooms, at random from every faculty, with random specifications; never overwrite existing data. I answered questions first: capacity is never changed (for IE002, IE005, B1 and C1 the inventory capacities were edited to the ULBS API's 15, 30, 151, 151), no invented capacity for rooms without one, about 60 rooms spread over the faculties, dry run by default.

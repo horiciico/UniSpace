@@ -24,6 +24,7 @@ from app.models import (
     Activity,
     ActivityException,
     ActivityType,
+    BoardType,
     Booking,
     BookingStatus,
     BookingSystemReason,
@@ -115,7 +116,15 @@ def test_an_approval_is_applied_and_not_rejected_by_its_own_commit(db, world) ->
 
 def test_a_class_move_is_applied_with_its_bumps(db, world) -> None:  # noqa: F811
     user = make_user(db, Role.PROFESSOR)
-    mine = course(db, world, "b", day_of_week=2, required_seats=25, needs_projector=True)
+    mine = course(
+        db,
+        world,
+        "b",
+        day_of_week=2,
+        required_seats=25,
+        needs_projector=True,
+        needs_boards=[BoardType.SMARTBOARD],
+    )
     bumped = booking(db, world, "a", needs_projector=False)
     group_ids = [world["group"].id]
 
@@ -140,6 +149,7 @@ def test_a_class_move_is_applied_with_its_bumps(db, world) -> None:  # noqa: F81
     assert (moved.classroom_id, moved.specific_date) == (world["a"].id, MONDAY)
     # The moved class keeps what it requires.
     assert (moved.required_seats, moved.needs_projector) == (25, True)
+    assert moved.needs_boards == [BoardType.SMARTBOARD]
     assert db.scalar(
         select(ActivityException.is_cancelled).where(ActivityException.activity_id == mine.id)
     )
@@ -188,6 +198,23 @@ def test_a_moved_booking_keeps_its_original_requirement(db, world) -> None:  # n
     assert (plain.required_seats, plain.needs_projector) == (HUGE, False)
     # No seat figure at all: 1, so the new room's capacity does not become the requirement.
     assert (no_seats.required_seats, no_seats.needs_projector) == (1, False)
+
+
+def test_a_moved_booking_keeps_the_boards_it_needed(db, world) -> None:  # noqa: F811
+    world["a"].board_types = [BoardType.WHITEBOARD]
+    world["b"].board_types = [BoardType.WHITEBOARD, BoardType.SMARTBOARD]
+    needing = booking(db, world, "a", needs_projector=False)
+    bare = booking(db, world, "unknown")
+
+    run(db, place(world))
+    run(db, place(world, "unknown"))
+
+    db.refresh(needing)
+    db.refresh(bare)
+    # Moved into a room with more boards, it still needs only its own: the whiteboard.
+    assert needing.classroom_id == world["b"].id
+    assert needing.needs_boards == [BoardType.WHITEBOARD]
+    assert bare.needs_boards == []
 
 
 def test_a_moved_exam_is_updated_in_place(db, world) -> None:  # noqa: F811

@@ -372,12 +372,11 @@
 ## D-036 · Room requirements are stored on bookings and activities; what a replacement room needs
 - **Status:** approved
 - **Date:** 2026-12-01
-- **Rule:** `bookings` and `activities` hold nullable `required_seats` (above 0) and `needs_projector`. NULL means the values of the current room. A replacement room must be bookable, have a known capacity of at least the required seats, and have a known projector when one is required.
-- **Why:** The replacement search of the priority bump system needs recorded requirements (user, 2026-12-01). Stored on activities too, so a move into a larger room does not raise what is required later.
+- **Rule:** `bookings` and `activities` hold nullable `required_seats` (above 0), `needs_projector` and `needs_boards` (a list of board kinds). NULL means the values of the current room (for boards: the kinds the room has, "none" counting as no board; an empty list is no board needed). A replacement room must be bookable, have a known capacity of at least the required seats, have a known projector when one is required, and have every required board kind known to be there (an AND; a room with unspecified boards never matches).
+- **Why:** The replacement search of the priority bump system needs recorded requirements (user, 2026-12-01). Stored on activities too, so a move into a larger room does not raise what is required later. Boards added on 2026-12-03 (user: all boards of the current room, unknown boards not allowed, stored like the others).
 - **Rejected:** columns on bookings only.
-- **Evidence:** backend/app/room_eligibility.py, backend/app/models/activity.py, backend/app/models/booking.py, backend/tests/test_room_eligibility.py. Nothing writes the columns or applies the current-room fallback yet.
+- **Evidence:** backend/app/room_eligibility.py, backend/app/models/activity.py, backend/app/models/booking.py, backend/tests/test_room_eligibility.py, backend/app/bump_snapshot.py (the current-room fallback), backend/app/bump_commit.py (writes the columns on a move), backend/alembic/versions/20261203_e7a4c1d9b568_bump_board_requirements.py.
 - **Source:** user (2026-12-01) · confidence high
-- **Confirmed:** 2026-12-01
 
 ## D-037 · The bump is planned as an all-or-nothing dry run, in a fixed search order
 - **Status:** approved

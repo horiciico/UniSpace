@@ -22,7 +22,8 @@ from sqlalchemy.dialects.postgresql import INT4RANGE, Range
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
-from app.models.enums import ActivityType, Parity, Status
+from app.models.classroom import BOARD_TYPES
+from app.models.enums import ActivityType, BoardType, Parity, Status
 
 if TYPE_CHECKING:
     from app.models.activity_exception import ActivityException
@@ -117,6 +118,8 @@ class Activity(Base):
     # What a replacement room needs (D-036). NULL = what the current room has.
     required_seats: Mapped[int | None] = mapped_column(Integer)
     needs_projector: Mapped[bool | None] = mapped_column(Boolean)
+    # The board kinds a replacement room must all have. NULL = the current room's; [] = none.
+    needs_boards: Mapped[list[BoardType] | None] = mapped_column(BOARD_TYPES)
 
     user: Mapped["User | None"] = relationship(back_populates="activities")  # noqa: F821
     classroom: Mapped["Classroom"] = relationship(  # noqa: F821
