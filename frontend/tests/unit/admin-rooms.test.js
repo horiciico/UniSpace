@@ -256,23 +256,64 @@ describe("admin Rooms tab", () => {
     expect($("rooms-edit").hidden).toBe(false);
     expect($("rooms-edit-title").textContent).toBe("Edit room B110");
     expect($("rooms-bookable").checked).toBe(true);
-    expect($("rooms-projector").value).toBe("yes");
+    expect($("rooms-projector").checked).toBe(true);
     expect(boards()).toEqual(["smartboard"]);
     expect($("rooms-access").value).toBe("Cheia la portar");
     expect($("rooms-equipment").value).toBe("24 PC-uri");
 
     editButton("L2").click();
-    expect($("rooms-projector").value).toBe("");
+    expect($("rooms-projector").checked).toBe(false);
     expect(boards()).toEqual([]);
     expect($("rooms-access").value).toBe("");
     expect($("rooms-bookable").checked).toBe(false);
 
     editButton("S7").click();
-    expect($("rooms-projector").value).toBe("no");
+    expect($("rooms-projector").checked).toBe(false);
     expect(boards()).toEqual(["whiteboard", "blackboard"]);
   });
 
-  it("scrolls to the edit section when clicking edit", async () => {
+  it("puts the editor right under the room being edited, and the rooms below move down", async () => {
+    await setup();
+    await openRooms();
+    editButton("L2").click();
+
+    const children = [...$("rooms-body").children];
+    expect(children).toHaveLength(4);
+    expect(cellsOf(children[0])[0]).toBe("B110");
+    expect(cellsOf(children[1])[0]).toBe("L2");
+    expect(children[2].contains($("rooms-edit"))).toBe(true);
+    expect(children[2].querySelector("td").colSpan).toBe(8);
+    expect(cellsOf(children[3])[0]).toBe("S7");
+    expect($("rooms-edit").hidden).toBe(false);
+
+    editButton("B110").click();
+    const moved = [...$("rooms-body").children];
+    expect(moved).toHaveLength(4);
+    expect(moved[1].contains($("rooms-edit"))).toBe(true);
+    expect($("rooms-edit-title").textContent).toBe("Edit room B110");
+
+    $("rooms-cancel").click();
+    expect($("rooms-body").children).toHaveLength(3);
+    expect($("rooms-body").contains($("rooms-edit"))).toBe(false);
+    expect($("rooms-edit").hidden).toBe(true);
+  });
+
+  it("keeps the editor with its room while the list is searched or paged", async () => {
+    await setup();
+    await openRooms();
+    editButton("S7").click();
+    const search = $("rooms-search");
+    search.value = "L2";
+    search.dispatchEvent(new Event("input"));
+    expect($("rooms-body").contains($("rooms-edit"))).toBe(false);
+    expect($("rooms-edit").hidden).toBe(true);
+    search.value = "";
+    search.dispatchEvent(new Event("input"));
+    expect($("rooms-body").children[3].contains($("rooms-edit"))).toBe(true);
+    expect($("rooms-edit").hidden).toBe(false);
+  });
+
+  it("brings the editor into view when clicking edit", async () => {
     await setup();
     await openRooms();
     const scrollIntoView = vi.fn();
@@ -280,7 +321,7 @@ describe("admin Rooms tab", () => {
     editButton("B110").click();
     expect(scrollIntoView).toHaveBeenCalledWith({
       behavior: "smooth",
-      block: "start",
+      block: "nearest",
     });
   });
 
@@ -305,11 +346,11 @@ describe("admin Rooms tab", () => {
     expect(rows().map((row) => cellsOf(row)[0])).toEqual(["B110"]);
   });
 
-  it("saves the form, sends null for unspecified values, and shows the new values", async () => {
+  it("saves the form, sends the changed projector, and shows the new values", async () => {
     const saved = {
       ...ROOMS[1],
       is_bookable: true,
-      has_projector: false,
+      has_projector: true,
       board_types: ["blackboard", "smartboard"],
       access_notes: "Portar",
       equipment_notes: "",
@@ -320,7 +361,7 @@ describe("admin Rooms tab", () => {
     await openRooms();
     editButton("L2").click();
     $("rooms-bookable").checked = true;
-    $("rooms-projector").value = "no";
+    $("rooms-projector").checked = true;
     tickBoard("blackboard");
     tickBoard("smartboard");
     $("rooms-access").value = "Portar";
@@ -333,7 +374,7 @@ describe("admin Rooms tab", () => {
     expect(options.method).toBe("PATCH");
     expect(JSON.parse(options.body)).toEqual({
       is_bookable: true,
-      has_projector: false,
+      has_projector: true,
       board_types: ["blackboard", "smartboard"],
       access_notes: "Portar",
       equipment_notes: "",
@@ -345,29 +386,42 @@ describe("admin Rooms tab", () => {
       "Campus",
       "Unknown capacity",
       "Yes",
-      "No",
+      "Yes",
       "Blackboard, Smartboard",
       "Portar",
     ]);
   });
 
-  it("sends null when the projector and the board are set back to unspecified", async () => {
+  it("sends no projector when it is ticked off, and an empty list when the boards are cleared", async () => {
     const { fetch } = await setup({
       routes: {
         "/api/admin/classrooms/r1": () =>
-          response({ ...ROOMS[0], has_projector: null, board_types: [] }),
+          response({ ...ROOMS[0], has_projector: false, board_types: [] }),
       },
     });
     await openRooms();
     editButton("B110").click();
-    $("rooms-projector").value = "";
+    $("rooms-projector").checked = false;
     tickBoard("smartboard", false);
     $("rooms-save").click();
     await flush();
     expect(JSON.parse(patchCalls(fetch)[0][1].body)).toMatchObject({
-      has_projector: null,
+      has_projector: false,
       board_types: [],
     });
+  });
+
+  it("leaves the projector out when it was not touched, so an unspecified one stays unspecified", async () => {
+    const { fetch } = await setup({
+      routes: { "/api/admin/classrooms/r2": () => response(ROOMS[1]) },
+    });
+    await openRooms();
+    editButton("L2").click();
+    $("rooms-save").click();
+    await flush();
+    const sent = JSON.parse(patchCalls(fetch)[0][1].body);
+    expect("has_projector" in sent).toBe(false);
+    expect(sent.is_bookable).toBe(false);
   });
 
   it("ticking no board is sent as an empty list, and none stands alone", async () => {

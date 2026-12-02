@@ -208,6 +208,14 @@ describe("free.js: the free-rooms page", () => {
       );
     });
 
+    it("outlines the cards of the rooms inventoried on site, and only those", async () => {
+      await setup();
+      await chooseFaculty("f1");
+      const [verified, estimate] = cards();
+      expect(verified.classList.contains("room-card--verified")).toBe(true);
+      expect(estimate.classList.contains("room-card--verified")).toBe(false);
+    });
+
     it("treats a missing capacity field the same as an empty one", async () => {
       const rooms = [
         {

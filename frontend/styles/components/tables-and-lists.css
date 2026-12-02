@@ -90,3 +90,16 @@ th {
 .booking-meta {
   display: block;
 }
+
+/* The room editor opens as a row of its own, right under the room being edited. */
+.rooms-edit-row > td {
+  padding: var(--space-3) 0;
+  border-bottom: 0;
+}
+
+/* On a narrow screen the table scrolls sideways: the editor stays in view, as wide as the screen. */
+.rooms-edit-row .card {
+  position: sticky;
+  left: 0;
+  width: min(100%, calc(100vw - var(--space-7)));
+}

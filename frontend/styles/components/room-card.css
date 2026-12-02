@@ -25,6 +25,13 @@
   border-color: var(--color-primary);
 }
 
+/* A room inventoried on site: a thin red outline (the danger text colour, light and dark). */
+.room-card--verified,
+.room-card--verified:hover {
+  border-color: var(--color-danger-text);
+  box-shadow: 0 0 0 1px var(--color-danger-text);
+}
+
 .room-card:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;

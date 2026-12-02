@@ -1,7 +1,8 @@
 /*
  * Admin: the Rooms tab (C-007). Lists the rooms of a faculty (or campus) with the attributes the admin
- * sets: bookable, projector, board types, access notes and equipment notes. A room is edited in the panel
- * under the table; Save sends only the form values, and a null clears a value to "unspecified".
+ * sets: bookable, projector, board types, access notes and equipment notes. A room is edited in a panel
+ * that opens right under its row (the rooms below move down). The projector is a tickbox: an
+ * unspecified projector (null) shows unticked and stays null unless the admin changes the box.
  * The rooms load when the tab is opened. The backend decides who may change them and answers 400, 403 or 422.
  */
 (() => {
@@ -33,7 +34,7 @@
   var bookableInput = /** @type {HTMLInputElement} */ (
     document.getElementById("rooms-bookable")
   );
-  var projectorSelect = /** @type {HTMLSelectElement} */ (
+  var projectorInput = /** @type {HTMLInputElement} */ (
     document.getElementById("rooms-projector")
   );
   var boardBoxes = /** @type {HTMLInputElement[]} */ (
@@ -46,6 +47,16 @@
     document.getElementById("rooms-equipment")
   );
   var cancelButton = document.getElementById("rooms-cancel");
+
+  // The editor card lives in a table row of its own while a room is edited, and goes back here
+  // (hidden) when it is closed.
+  var editHome = editCard.parentNode;
+  var editHomeNext = editCard.nextSibling;
+  var editRow = document.createElement("tr");
+  editRow.className = "rooms-edit-row";
+  var editCell = document.createElement("td");
+  editCell.colSpan = 8;
+  editRow.appendChild(editCell);
 
   // The board labels: literal keys, so the key check reads them.
   var BOARD_KEYS = {
@@ -182,7 +193,7 @@
     edit.addEventListener("click", () => {
       openEditor(room);
       if (editCard.scrollIntoView) {
-        editCard.scrollIntoView({ behavior: "smooth", block: "start" });
+        editCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
     });
     actions.appendChild(edit);
@@ -200,10 +211,20 @@
     var start = state.page * PAGE_SIZE;
     var pageItems = shown.slice(start, start + PAGE_SIZE);
 
+    // The editor card goes back home first, so clearing the table does not take it along.
+    editHome.insertBefore(editCard, editHomeNext);
+    editRow.remove();
     body.textContent = "";
+    var editorShown = false;
     pageItems.forEach((room) => {
       body.appendChild(row(room));
+      if (room.id === state.editing) {
+        editCell.appendChild(editCard);
+        body.appendChild(editRow);
+        editorShown = true;
+      }
     });
+    editCard.hidden = !editorShown;
     emptyCard.hidden = total > 0;
     pager.hidden = total === 0;
     if (total > 0) {
@@ -226,37 +247,37 @@
     editTitle.textContent = t("rooms.editTitle", { name: room.name });
     editSub.textContent = facultyLabel(room) + " · " + seatsLabel(room);
     bookableInput.checked = Boolean(room.is_bookable);
-    if (room.has_projector == null) {
-      projectorSelect.value = "";
-    } else {
-      projectorSelect.value = room.has_projector ? "yes" : "no";
-    }
+    projectorInput.checked = room.has_projector === true;
     boardBoxes.forEach((box) => {
       box.checked = room.board_types.indexOf(box.value) !== -1;
     });
     accessInput.value = room.access_notes || "";
     equipmentInput.value = room.equipment_notes || "";
-    editCard.hidden = false;
+    render();
   }
 
   function closeEditor() {
     state.editing = null;
-    editCard.hidden = true;
+    render();
   }
 
-  // Sends the form. An unspecified projector becomes null, and no board ticked is an empty list; blank notes are sent as they are
+  // Sends the form. No board ticked is an empty list; blank notes are sent as they are
   // (the backend trims them and stores null for blank text).
   function save() {
+    var room = state.rooms.filter((item) => item.id === state.editing)[0];
     var payload = {
       is_bookable: bookableInput.checked,
-      has_projector:
-        projectorSelect.value === "" ? null : projectorSelect.value === "yes",
       board_types: boardBoxes
         .filter((box) => box.checked)
         .map((box) => box.value),
       access_notes: accessInput.value,
       equipment_notes: equipmentInput.value,
     };
+    // The projector is sent only when the box was changed: unspecified (null) shows unticked, and an
+    // untouched box must not turn it into "no".
+    if (projectorInput.checked !== (room.has_projector === true)) {
+      payload.has_projector = projectorInput.checked;
+    }
     return api
       .patchAdminClassroom(state.editing, payload)
       .then((saved) => {

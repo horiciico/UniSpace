@@ -260,6 +260,7 @@ window.UniSpaceI18n.register("ro", {
   "rooms.pagerAria": "Pagini",
   "rooms.bookable": "Studenții pot cere această sală",
   "rooms.projector": "Proiector",
+  "rooms.hasProjector": "Sala are proiector",
   "rooms.board": "Tip de tablă",
   "rooms.accessNotes": "Note de acces",
   "rooms.accessHint": "Pe scurt, de exemplu: Cheia de la portar, parterul.",
