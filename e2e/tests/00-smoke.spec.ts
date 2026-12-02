@@ -2,13 +2,7 @@ import type { Role } from "../helpers/db";
 import { ADMIN } from "../helpers/stack";
 import { expect, test } from "../helpers/test";
 
-// The home page greets each role in its own words.
-const HOME: Record<string, string> = {
-  admin: "Requests waiting for you.",
-  professor: "Your week and your rooms.",
-  student_org: "Find a room for your activity.",
-  student: "Know where your lecture is.",
-};
+const HOME = "Know where your lecture is. Find a free room in seconds.";
 
 for (const role of ["admin", "professor", "student_org", "student"] as Role[]) {
   test(`${role}: the home page and the timetable open without console errors`, async ({
@@ -18,7 +12,7 @@ for (const role of ["admin", "professor", "student_org", "student"] as Role[]) {
     const page = await as(role);
 
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1, name: HOME[role] })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: HOME })).toBeVisible();
     await page.goto("/timetable");
     await expect(page.getByRole("heading", { level: 1, name: "Weekly timetable" })).toBeVisible();
     await page.waitForLoadState("networkidle");
@@ -94,7 +88,7 @@ test("the admin signs in with the form on the login page", async ({ page }) => {
   await dialog.getByLabel(/password|parol/i).fill(ADMIN.password);
   await dialog.getByRole("button", { name: /sign in|autentific|intr/i }).click();
 
-  await expect(page.getByRole("heading", { level: 1, name: HOME.admin })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: HOME })).toBeVisible();
 });
 
 test("a visitor without a session is sent to the login page", async ({ page }) => {

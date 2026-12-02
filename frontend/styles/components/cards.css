@@ -46,6 +46,16 @@
   flex-wrap: wrap;
 }
 
+.placeholder-card {
+  border-style: dashed;
+  box-shadow: none;
+  background: transparent;
+  color: var(--color-muted);
+  min-height: 140px;
+  justify-content: center;
+  align-items: flex-start;
+}
+
 .room-icon {
   width: 44px;
   height: 44px;
