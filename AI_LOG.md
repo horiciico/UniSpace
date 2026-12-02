@@ -8,6 +8,11 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-03 · Announcements
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: plan and build announcements. I answered questions first (professors post for their subject and some of its groups; an announcement is also made on its own when a class is moved or an exam is scheduled, and only the people affected see it; text with a kind and an optional date; a student sees their group's, a professor their subjects', an admin all; one email on posting, a marker in the timetable, the author can delete), then approved the plan, C-014 and D-041, and confirmed the page mock.
+What I got: `announcements` and `announcement_groups` (migration), `app/announcements.py` with the single visibility query, `/api/announcements` (list, post, delete), a bilingual email to the students of the groups, the two automatic announcements (they never fail the move or the exam), the Announcements page (moved from `pages/professor/` to `pages/shared/`, with the post form for professors and admins and a delete with confirmation), a notice above the timetable grid for announcements dated in the shown week, RO and EN texts, backend and frontend unit tests, an end-to-end spec with screenshots. Observation: scheduling an exam still emails nobody (it did not before either).
+
 ## 2026-12-03 · Professors can download and subscribe to their own timetable
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: can a professor also download or subscribe to their schedule? Yes, on the same branch.

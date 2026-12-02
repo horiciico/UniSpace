@@ -102,9 +102,13 @@ designs:
 
   - id: DS-unispace-announcements
     kind: screen
-    source: frontend/pages/professor/announcements.html
-    screenshots: []
-    design_ref: none
+    source: frontend/pages/shared/announcements.html
+    screenshots:
+      - docs/design/screens/DS-unispace-announcements.student.light.png
+      - docs/design/screens/DS-unispace-announcements.student.dark.png
+      - docs/design/screens/DS-unispace-announcements.professor.light.png
+      - docs/design/screens/DS-unispace-announcements.professor.dark.png
+    design_ref: docs/design/mocks/DS-unispace-announcements.html
     status: implemented
 
   - id: DS-unispace-changes

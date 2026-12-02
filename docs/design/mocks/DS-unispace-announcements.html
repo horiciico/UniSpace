@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MOCK · DS-unispace-announcements · draft</title>
+    <!-- Mock only: the real page is frontend/pages/shared/announcements.html (moved from pages/professor/). -->
+    <link rel="stylesheet" href="../../../frontend/styles/tokens.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/base.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/header.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/buttons.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/pills.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/cards.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/tables-and-lists.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/forms.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/notice.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/tabs-and-chips.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/utilities.css" />
+    <style>
+      /* Mock scaffolding only. Not for the real page. */
+      .mock-bar { display: flex; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--color-warning-bg); color: var(--color-warning-text); flex-wrap: wrap; }
+      .mock-label { margin: var(--space-7) 0 var(--space-2); font-size: var(--text-sm); font-weight: 700; color: var(--color-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+      .mock-state { border-top: 1px dashed var(--color-border); padding-top: var(--space-4); }
+    </style>
+  </head>
+  <body>
+    <div class="mock-bar">
+      <strong>Draft mock, not built.</strong>
+      <span>Needs your confirmation before the Announcements page is built (DESIGN.md). Light and dark: toggle the theme.</span>
+      <button class="btn btn-small" type="button" onclick="var d=document.documentElement;d.dataset.theme=d.dataset.theme==='dark'?'light':'dark'">Toggle light / dark</button>
+    </div>
+
+    <main id="main" class="container">
+      <p class="eyebrow">Announcements</p>
+      <h1>What changed</h1>
+      <p class="muted">Cancellations, room changes and notes from your teachers, for your group or your subjects. A moved class or a scheduled exam appears here on its own.</p>
+
+      <p class="mock-label">1 · A student: the list, with the kind filter (no form)</p>
+      <div class="mock-state">
+        <div class="chips my-5" role="group" aria-label="Filter announcements">
+          <button class="chip" type="button" aria-pressed="true">All</button>
+          <button class="chip" type="button" aria-pressed="false">Cancelled</button>
+          <button class="chip" type="button" aria-pressed="false">Room changed</button>
+          <button class="chip" type="button" aria-pressed="false">Notes</button>
+          <button class="chip" type="button" aria-pressed="false">Moved</button>
+          <button class="chip" type="button" aria-pressed="false">Exams</button>
+        </div>
+        <div class="card-grid card-grid--2">
+          <article class="card">
+            <div class="card__meta">
+              <span class="pill pill--busy">Cancelled</span>
+              <span class="muted">Today · 08:12</span>
+            </div>
+            <h2>Analysis I · seminar cancelled</h2>
+            <p class="muted">Thursday's seminar is cancelled. We continue next week with the same exercises.</p>
+            <div class="card__actions">
+              <span class="tag">Subject: Analysis I</span>
+              <span class="tag">Group CS-2A</span>
+              <span class="tag">Thu 17 Dec</span>
+              <span class="tag">Prof. Ana Ionescu</span>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card__meta">
+              <span class="pill pill--info">Moved</span>
+              <span class="muted">Yesterday · 17:40 · automatic</span>
+            </div>
+            <h2>Databases</h2>
+            <p class="muted">The activity was moved from A204, 14.12.2026, 09:40–11:10 to A101, 16.12.2026, 09:40–11:10.</p>
+            <div class="card__actions">
+              <span class="tag">Subject: Databases</span>
+              <span class="tag">Group CS-2A</span>
+              <span class="tag">Wed 16 Dec</span>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card__meta">
+              <span class="pill pill--soon">Exam</span>
+              <span class="muted">Mon · 09:00 · automatic</span>
+            </div>
+            <h2>Software design</h2>
+            <p class="muted">Exam scheduled: A101, 15.01.2027, 10:00–12:00.</p>
+            <div class="card__actions">
+              <span class="tag">Subject: Software design</span>
+              <span class="tag">Group CS-2A</span>
+              <span class="tag">Fri 15 Jan</span>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card__meta">
+              <span class="pill pill--info">Note</span>
+              <span class="muted">Mon · 09:00</span>
+            </div>
+            <h2>Bring your laptop</h2>
+            <p class="muted">We will work on queries. A very long message wraps over several lines and is never cut off, so the whole text can be read without opening anything else.</p>
+            <div class="card__actions">
+              <span class="tag">Subject: Databases</span>
+              <span class="tag">Groups CS-2A, CS-2B</span>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <p class="mock-label">2 · A professor or an admin: the same list, a delete button on their own, and the form</p>
+      <div class="mock-state">
+        <div class="card-grid card-grid--2">
+          <article class="card">
+            <div class="card__meta">
+              <span class="pill pill--info">Note</span>
+              <span class="muted">Mon · 09:00</span>
+            </div>
+            <h2>Bring your laptop</h2>
+            <p class="muted">We will work on queries.</p>
+            <div class="card__actions">
+              <span class="tag">Subject: Databases</span>
+              <span class="tag">Groups CS-2A, CS-2B</span>
+              <button class="btn btn-ghost btn-small" type="button">Delete</button>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card__meta">
+              <span class="pill pill--busy">Cancelled</span>
+              <span class="muted">Today · 08:12</span>
+            </div>
+            <h2>Seminar cancelled</h2>
+            <p class="muted">Are you sure you want to delete this? Students who were emailed keep the email.</p>
+            <div class="card__actions">
+              <button class="btn btn-primary btn-small" type="button">Yes, delete it</button>
+              <button class="btn btn-ghost btn-small" type="button">Keep it</button>
+            </div>
+          </article>
+        </div>
+
+        <section class="section" aria-labelledby="m-post">
+          <h2 id="m-post">Post an announcement</h2>
+          <p class="muted">The students of the groups you choose are emailed once. It does not change the timetable.</p>
+          <form class="card form-card mt-3">
+            <div class="form-grid form-grid--2">
+              <div class="field">
+                <label for="m-subject">Subject</label>
+                <select id="m-subject"><option>Choose one of your subjects</option><option>Databases</option><option>Networks</option></select>
+              </div>
+              <div class="field">
+                <label for="m-kind">Kind</label>
+                <select id="m-kind"><option>Note</option><option>Cancelled</option><option>Room changed</option></select>
+              </div>
+            </div>
+            <fieldset class="field mt-3">
+              <legend>Groups</legend>
+              <div class="check-row">
+                <label class="check"><input type="checkbox" checked /> CS-2A</label>
+                <label class="check"><input type="checkbox" /> CS-2B</label>
+                <label class="check"><input type="checkbox" /> CS-2C</label>
+              </div>
+            </fieldset>
+            <div class="form-grid form-grid--2 mt-3">
+              <div class="field">
+                <label for="m-title">Title</label>
+                <input id="m-title" type="text" maxlength="150" value="Seminar cancelled" />
+              </div>
+              <div class="field">
+                <label for="m-date">Date it is about (optional)</label>
+                <input id="m-date" type="date" value="2026-12-17" />
+              </div>
+            </div>
+            <div class="field mt-3">
+              <label for="m-message">Message</label>
+              <textarea id="m-message" rows="4" maxlength="2000">Thursday's seminar is cancelled.</textarea>
+            </div>
+            <div class="card__actions">
+              <button class="btn btn-primary" type="button">Post and email the groups</button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <p class="mock-label">3 · An admin: any faculty, any groups, and the subject is optional</p>
+      <div class="mock-state">
+        <form class="card form-card">
+          <div class="form-grid form-grid--2">
+            <div class="field">
+              <label for="m-faculty">Faculty</label>
+              <select id="m-faculty"><option>Facultatea de Inginerie</option></select>
+            </div>
+            <div class="field">
+              <label for="m-asubject">Subject (optional)</label>
+              <input id="m-asubject" type="text" value="Databases" />
+              <span class="muted">Professors who teach this subject see it too.</span>
+            </div>
+          </div>
+          <fieldset class="field mt-3">
+            <legend>Groups</legend>
+            <div class="check-row">
+              <label class="check"><input type="checkbox" checked /> CS-2A</label>
+              <label class="check"><input type="checkbox" checked /> CS-2B</label>
+              <label class="check"><input type="checkbox" /> IS-1A</label>
+            </div>
+          </fieldset>
+        </form>
+      </div>
+
+      <p class="mock-label">4 · States: empty, loading, and a refusal or error</p>
+      <div class="mock-state">
+        <div class="card tt-empty"><p class="muted m-0">There are no announcements for you yet.</p></div>
+        <p class="muted mt-3">Loading the announcements…</p>
+        <div class="notice notice--error mt-3" role="alert"><strong>You do not teach that subject.</strong></div>
+        <div class="notice notice--error mt-3" role="alert"><strong>The announcements could not be loaded.</strong> Try again in a moment.</div>
+        <div class="notice mt-3" role="status">The announcement was posted and the students were emailed.</div>
+      </div>
+
+      <p class="mock-label">5 · The Timetable page: a notice above the week for the announcements dated in it</p>
+      <div class="mock-state">
+        <div class="notice mb-3" role="status">
+          <p class="m-0"><strong>Announcements this week</strong></p>
+          <ul class="list">
+            <li><span class="pill pill--busy">Cancelled</span> <strong>Analysis I · seminar cancelled</strong> <span class="muted">Thu 17 Dec · Group CS-2A</span></li>
+            <li><span class="pill pill--info">Moved</span> <strong>Databases</strong> <span class="muted">Wed 16 Dec · Group CS-2A</span></li>
+          </ul>
+          <p class="m-0"><a href="#">All announcements</a></p>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

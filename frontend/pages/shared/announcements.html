@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ro">
+  <head>
+    <!--#include virtual="/components/head.html" -->
+    <title data-i18n="announce.title">Announcements · UniSpace</title>
+    <script src="/js/api.js" defer></script>
+    <script src="/js/pages/announcements.js" defer></script>
+  </head>
+  <body>
+    <main id="main" class="container">
+      <p class="eyebrow" data-i18n="announce.eyebrow">Announcements</p>
+      <h1 data-i18n="announce.heading">What changed</h1>
+      <p class="muted" data-i18n="announce.intro">Cancellations, room changes and notes from your teachers, for your group or your subjects. A moved class or a scheduled exam appears here on its own.</p>
+
+      <div class="chips my-5" role="group" data-i18n-attr="aria-label:announce.filterAria" aria-label="Filter announcements">
+        <button class="chip" type="button" data-ann-kind="" aria-pressed="true" data-i18n="announce.filterAll">All</button>
+        <button class="chip" type="button" data-ann-kind="cancelled" aria-pressed="false" data-i18n="announce.kindCancelled">Cancelled</button>
+        <button class="chip" type="button" data-ann-kind="room_changed" aria-pressed="false" data-i18n="announce.kindRoomChanged">Room changed</button>
+        <button class="chip" type="button" data-ann-kind="note" aria-pressed="false" data-i18n="announce.filterNotes">Notes</button>
+        <button class="chip" type="button" data-ann-kind="moved" aria-pressed="false" data-i18n="announce.kindMoved">Moved</button>
+        <button class="chip" type="button" data-ann-kind="exam" aria-pressed="false" data-i18n="announce.filterExams">Exams</button>
+      </div>
+
+      <p class="muted" id="ann-status" role="status" aria-live="polite"></p>
+      <div class="card tt-empty" id="ann-empty" hidden>
+        <p class="muted m-0" data-i18n="announce.empty">There are no announcements for you yet.</p>
+      </div>
+      <div class="card-grid card-grid--2" id="ann-list"></div>
+
+      <section class="section" id="ann-post" aria-labelledby="new-ann-title" hidden>
+        <h2 id="new-ann-title" data-i18n="announce.postTitle">Post an announcement</h2>
+        <p class="muted" data-i18n="announce.postIntro">The students of the groups you choose are emailed once. It does not change the timetable.</p>
+        <p class="notice" id="ann-unlinked" hidden data-i18n="announce.unlinked">Your account is not linked to a professor profile, so there are no subjects to post for. If this is a mistake, contact the secretariat.</p>
+        <form class="card form-card mt-3" id="ann-form" novalidate>
+          <div class="form-grid form-grid--2">
+            <div class="field" id="ann-faculty-field" hidden>
+              <label for="ann-faculty" data-i18n="announce.faculty">Faculty</label>
+              <select id="ann-faculty"></select>
+            </div>
+            <div class="field" id="ann-subject-select-field">
+              <label for="ann-subject" data-i18n="announce.subject">Subject</label>
+              <select id="ann-subject"></select>
+            </div>
+            <div class="field" id="ann-subject-text-field" hidden>
+              <label for="ann-subject-text" data-i18n="announce.subjectOptional">Subject (optional)</label>
+              <input id="ann-subject-text" type="text" maxlength="255" />
+              <span class="muted" data-i18n="announce.subjectHint">Professors who teach this subject see it too.</span>
+            </div>
+            <div class="field">
+              <label for="ann-kind" data-i18n="announce.type">Kind</label>
+              <select id="ann-kind">
+                <option value="note" data-i18n="announce.kindNote">Note</option>
+                <option value="cancelled" data-i18n="announce.kindCancelled">Cancelled</option>
+                <option value="room_changed" data-i18n="announce.kindRoomChanged">Room changed</option>
+              </select>
+            </div>
+          </div>
+          <fieldset class="field mt-3">
+            <legend data-i18n="announce.groupsLegend">Groups</legend>
+            <p class="muted m-0" id="ann-groups-hint" data-i18n="announce.groupsHint">Choose a subject to see its groups.</p>
+            <div class="check-row" id="ann-groups"></div>
+          </fieldset>
+          <div class="form-grid form-grid--2 mt-3">
+            <div class="field">
+              <label for="ann-title" data-i18n="announce.titleLabel">Title</label>
+              <input id="ann-title" type="text" maxlength="150" />
+            </div>
+            <div class="field">
+              <label for="ann-date" data-i18n="announce.dateLabel">Date it is about (optional)</label>
+              <input id="ann-date" type="date" />
+            </div>
+          </div>
+          <div class="field mt-3">
+            <label for="ann-message" data-i18n="announce.message">Message</label>
+            <textarea id="ann-message" rows="4" maxlength="2000"></textarea>
+          </div>
+          <p class="notice notice--error mt-3" id="ann-form-error" role="alert" hidden></p>
+          <div class="card__actions">
+            <button class="btn btn-primary" type="submit" id="ann-submit" data-i18n="announce.submit">Post and email the groups</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>

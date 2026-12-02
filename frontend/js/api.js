@@ -82,6 +82,12 @@
     calendarToken: () => get("/calendar/ical-token"),
     regenerateCalendarToken: () =>
       send("POST", "/calendar/ical-token/regenerate"),
+    // Announcements (C-014). The list for the signed-in user, newest first: { kind, date_from, date_to, group_id, limit }.
+    announcements: (params) => get("/announcements", params),
+    // body: { subject_name, group_ids, kind, title, message, event_date }. Resolves with the announcement.
+    postAnnouncement: (body) => send("POST", "/announcements", body),
+    deleteAnnouncement: (id) =>
+      send("DELETE", "/announcements/" + encodeURIComponent(id)),
     // The signed-in professor's own week (C-009). Resolves with { linked, professor_id, week_start, week_end, activities }.
     professorTimetable: (weekStart) =>
       get("/professors/me/timetable", { week_start: weekStart }),

@@ -43,6 +43,7 @@
 - D-038 · End-to-end tests use Playwright, on the host, with their own Compose stack
 - D-039 · ULBS's timetable for a group decides which classes it also attends
 - D-040 · The calendar feed is public and protected by a personal secret token in its address
+- D-041 · Who sees an announcement is decided in one backend query, from its groups and its subject
 
 ---
 
@@ -424,4 +425,14 @@
 - **Accepted risk:** the token is in the request address, so it appears in the access logs of nginx, Caddy and uvicorn and in a browser's history. It is not masked there. It does not give access to anything but that user's timetable and bookings.
 - **Rejected:** a login for calendar apps (they cannot do it); a feed per group with no secret (it would also have to carry each student's bookings); a link that expires (a subscription would stop working).
 - **Evidence:** backend/app/routers/calendar.py, backend/app/models/user.py, backend/alembic/versions/20261203_f2b9d4c7a601_user_ical_token.py, infra/nginx/default.conf, backend/tests/test_calendar_ical.py
+- **Source:** user (2026-12-03) · confidence high
+
+## D-041 · Who sees an announcement is decided in one backend query, from its groups and its subject
+- **Status:** approved
+- **Confirmed:** 2026-12-03
+- **Date:** 2026-12-03
+- **Rule:** An announcement (C-014) is for one or more student groups (`announcement_groups`) and optionally one subject (`subject_name`, matched by name as in D-034). It is visible to: a student whose `study_formation_id` is one of its groups; a professor who teaches that subject (their `professor_subjects`) or who wrote it; an admin, all. A student organization, and a student with no study formation, see none. The rule lives only in `visible_condition` in `backend/app/announcements.py`; the frontend never filters for visibility. Professors post for a subject they teach and a subset of its groups, admins to any groups. Posting emails the students of the groups once; deleting emails nobody; an automatic `moved` or `exam` announcement sends no email.
+- **Why:** The user wants every user to see only what concerns them, and a moved class or a scheduled exam to be announced on its own to the groups affected (2026-12-03).
+- **Rejected:** filtering in the page (a student could read the API); a per-user inbox table (a row for each student and announcement for no gain); emailing for automatic announcements (the move already emails its students).
+- **Evidence:** backend/app/announcements.py, backend/alembic/versions/20261203_a8c3e5f1d742_announcements.py, backend/tests/test_announcements.py
 - **Source:** user (2026-12-03) · confidence high

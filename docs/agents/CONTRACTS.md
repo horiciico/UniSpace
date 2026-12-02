@@ -22,6 +22,7 @@
 - C-012 · Admin data import API (/api/admin/data-import) · provided
 - C-010 · Academic calendar API (/api/academic-periods, /api/admin/academic-periods) · external
 - C-013 · Calendar export and feed API (/api/calendar/*) · external
+- C-014 · Announcements API (/api/announcements) · external
 
 ---
 
@@ -241,4 +242,17 @@ None yet.
 - **Rules:** UIDs are stable so calendar apps update an event instead of duplicating it: `class-{activity id}-{YYYY-MM-DD}@host` and `booking-{booking id}@host`, with the host of `APP_BASE_URL`. A class moved to another day has a new UID for the new day; the old day's event is no longer in the file. Calendar metadata: `VERSION:2.0`, `X-WR-CALNAME:UniSpace Timetable`, `X-WR-TIMEZONE:Europe/Bucharest`. Names, rooms and titles are written as stored (D-012); the field labels in the description (Teacher, Group, Access, Equipment) and the `[Booking]` prefix are English. The feed's only credential is the token (D-040).
 - **Change 2026-12-03 (2), user request:** a professor's default timetable is the classes whose `professor_id` is theirs (the same as C-009: every planning unit, one-offs included). Consumer: `frontend/js/pages/calendar.js` (a professor needs no group to download).
 - **Evidence:** backend/app/routers/calendar.py, backend/app/ical.py, backend/tests/test_calendar_ical.py, e2e/tests/11-calendar-export.spec.ts, infra/nginx/default.conf
+- **Source:** user request (2026-12-03) · confidence high
+
+### C-014 · Announcements API (/api/announcements)
+- **Status:** approved
+- **Confirmed:** 2026-12-03
+- **Interface:** HTTP on the backend, through nginx at `/api/`. Every endpoint needs a signed-in user (401 otherwise).
+- **Consumers:** `frontend/js/api.js` (`announcements`, `postAnnouncement`, `deleteAnnouncement`); `frontend/js/pages/announcements.js` (the Announcements page); `frontend/js/pages/timetable.js` (the notice above the grid).
+- **Shape:**
+  - `GET /api/announcements?kind=&date_from=YYYY-MM-DD&date_to=YYYY-MM-DD&group_id=UUID&limit=50` → the announcements this user may see (D-041), newest first. `limit` 1 to 200 (default 50); `date_from` and `date_to` filter on `event_date` and drop announcements with no date; 422 for a bad `kind`, date or limit. Each item: `{id, kind, title, message, subject_name, groups: [name], event_date, is_automatic, author_name, created_at, can_delete}`. `kind` is `note`, `cancelled`, `room_changed`, `moved` or `exam`.
+  - `POST /api/announcements` body `{subject_name, group_ids: [UUID], kind: note|cancelled|room_changed, title (1-150), message (1-2000), event_date}` → 201 with the item. A professor needs `subject_name` to be a subject they teach and every group to take it (400 otherwise; 403 for an account not linked to a professor); an admin may name any existing groups (404 for an unknown one) and any or no subject; 400 for no group; 403 for every other role; 422 for a blank or too long title or message and for the automatic kinds. The students of the groups are emailed once, in Romanian and English.
+  - `DELETE /api/announcements/{id}` → 204 for its author or an admin, 403 for anyone else, 404 when it does not exist. Nobody is emailed.
+- **Rules:** an announcement informs only: it does not cancel or move anything. There is no edit. `moved` and `exam` announcements are made by the backend when a professor moves a class or schedules an exam (the author is that professor, `is_automatic` is true, the groups are the class's) and send no email of their own. Titles, messages, subject and group names are stored as written (D-012); an automatic message holds both languages.
+- **Evidence:** backend/app/routers/announcements.py, backend/app/announcements.py, backend/tests/test_announcements.py, frontend/tests/unit/announcements.test.js, e2e/tests/12-announcements.spec.ts
 - **Source:** user request (2026-12-03) · confidence high
