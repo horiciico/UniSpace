@@ -81,7 +81,6 @@ describe("ui.js and footer.js: shared helpers and the footer", () => {
       expect(hrefs(footer)).toEqual([
         "/timetable",
         "/announcements",
-        "/changes",
         "/calendar",
         "/rooms/free",
         "/bookings/",

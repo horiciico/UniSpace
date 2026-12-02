@@ -115,13 +115,6 @@ designs:
     design_ref: docs/design/mocks/DS-unispace-announcements.html
     status: implemented
 
-  - id: DS-unispace-changes
-    kind: screen
-    source: frontend/pages/student/changes.html
-    screenshots: []
-    design_ref: none
-    status: implemented
-
   - id: DS-unispace-calendar
     kind: screen
     source: frontend/pages/student/calendar.html

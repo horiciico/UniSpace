@@ -28,7 +28,6 @@
     { href: "/rooms/free", key: "nav.rooms" },
     { href: "/bookings/", key: "nav.bookings" },
     { href: "/announcements", key: "nav.announcements" },
-    { href: "/changes", key: "nav.changes" },
     { href: "/calendar", key: "nav.calendar" },
     { href: "/admin/", key: "nav.admin", adminOnly: true },
   ];
