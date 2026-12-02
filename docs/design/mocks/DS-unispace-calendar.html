@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MOCK · DS-unispace-calendar · draft</title>
+    <!-- Mock only: the real page is frontend/pages/student/calendar.html (it replaces the placeholder page). -->
+    <link rel="stylesheet" href="../../../frontend/styles/tokens.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/base.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/header.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/buttons.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/cards.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/tables-and-lists.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/forms.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/notice.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/tabs-and-chips.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/utilities.css" />
+    <style>
+      /* Mock scaffolding only. Not for the real page. */
+      .mock-bar { display: flex; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--color-warning-bg); color: var(--color-warning-text); flex-wrap: wrap; }
+      .mock-label { margin: var(--space-7) 0 var(--space-2); font-size: var(--text-sm); font-weight: 700; color: var(--color-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+      .mock-state { border-top: 1px dashed var(--color-border); padding-top: var(--space-4); }
+    </style>
+  </head>
+  <body>
+    <div class="mock-bar">
+      <strong>Draft mock, not built.</strong>
+      <span>Needs your confirmation before the Calendar page is built (DESIGN.md). Light and dark: toggle the theme.</span>
+      <button class="btn btn-small" type="button" onclick="var d=document.documentElement;d.dataset.theme=d.dataset.theme==='dark'?'light':'dark'">Toggle light / dark</button>
+    </div>
+
+    <main id="main" class="container">
+      <p class="eyebrow">Calendar</p>
+      <h1>Keep your timetable in your calendar</h1>
+      <p class="muted">Download your timetable for a period, or subscribe once: Google Calendar, Apple Calendar and Outlook then follow rescheduled and cancelled classes on their own.</p>
+
+      <p class="mock-label">1 · Download tab (default): a preset chosen</p>
+      <div class="mock-state">
+        <div class="tabs my-5" role="tablist" aria-label="Calendar">
+          <button class="tab" role="tab" type="button" aria-selected="true">Download .ics</button>
+          <button class="tab" role="tab" type="button" aria-selected="false">Subscribe (auto-updating)</button>
+        </div>
+        <section class="card" aria-labelledby="d1">
+          <h2 id="d1">Download a file</h2>
+          <p class="muted">A one-time file with your group's classes, with the changes made so far. It does not update afterwards: use Subscribe for that.</p>
+          <p class="mt-3"><strong>Period</strong></p>
+          <div class="chips" role="group" aria-label="Period">
+            <button class="chip" type="button" aria-pressed="true">This week</button>
+            <button class="chip" type="button" aria-pressed="false">This month</button>
+            <button class="chip" type="button" aria-pressed="false">Current semester</button>
+            <button class="chip" type="button" aria-pressed="false">Custom</button>
+          </div>
+          <p class="muted mt-3">14 Dec – 20 Dec 2026</p>
+          <label class="check-row mt-3"><input class="check" type="checkbox" checked /> Include my room bookings</label>
+          <div class="card__actions">
+            <button class="btn btn-primary" type="button">Download .ics</button>
+          </div>
+        </section>
+      </div>
+
+      <p class="mock-label">2 · Download tab: custom dates, and the semester not available</p>
+      <div class="mock-state">
+        <section class="card" aria-labelledby="d2">
+          <h2 id="d2">Download a file</h2>
+          <div class="chips" role="group" aria-label="Period">
+            <button class="chip" type="button" aria-pressed="false">This week</button>
+            <button class="chip" type="button" aria-pressed="false">This month</button>
+            <button class="chip" type="button" aria-pressed="false" disabled>Current semester</button>
+            <button class="chip" type="button" aria-pressed="true">Custom</button>
+          </div>
+          <p class="muted mt-3">No semester covers today for your faculty, so that choice is off.</p>
+          <div class="form-grid form-grid--2 mt-3">
+            <div class="field">
+              <label for="m-from">From</label>
+              <input id="m-from" type="date" value="2026-12-14" />
+            </div>
+            <div class="field">
+              <label for="m-to">To</label>
+              <input id="m-to" type="date" value="2027-01-31" />
+            </div>
+          </div>
+          <label class="check-row mt-3"><input class="check" type="checkbox" /> Include my room bookings</label>
+          <div class="card__actions">
+            <button class="btn btn-primary" type="button">Download .ics</button>
+          </div>
+        </section>
+      </div>
+
+      <p class="mock-label">3 · Download tab: errors (no group chosen yet, or a bad range)</p>
+      <div class="mock-state">
+        <div class="notice notice--error" role="alert"><strong>Choose your group first.</strong> Your timetable needs a faculty and a group: set them in Settings, then come back.</div>
+        <div class="notice notice--error mt-3" role="alert"><strong>The end date is before the start date.</strong> Ask for at most one year.</div>
+      </div>
+
+      <p class="mock-label">4 · Subscribe tab: the link, with how to add it</p>
+      <div class="mock-state">
+        <div class="tabs my-5" role="tablist" aria-label="Calendar">
+          <button class="tab" role="tab" type="button" aria-selected="false">Download .ics</button>
+          <button class="tab" role="tab" type="button" aria-selected="true">Subscribe (auto-updating)</button>
+        </div>
+        <div class="card-grid card-grid--2">
+          <section class="card" aria-labelledby="s1">
+            <h2 id="s1">Your subscription link</h2>
+            <p class="muted">Your group's classes and your approved room bookings, from a week ago to two months ahead. Anyone with this link can see them: do not share it.</p>
+            <div class="field">
+              <label for="m-url">Subscription URL</label>
+              <div class="copy-row">
+                <input id="m-url" type="text" readonly value="https://unispace-ulbs.duckdns.org/api/calendar/feed/Hq3T…x9.ics" />
+                <button class="btn btn-small" type="button" data-copy="#m-url">Copy URL</button>
+              </div>
+            </div>
+            <p class="muted mt-3">Copied.</p>
+            <div class="card__actions">
+              <button class="btn btn-ghost btn-small" type="button">Regenerate link</button>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="s2">
+            <h2 id="s2">How to add it</h2>
+            <ol class="steps">
+              <li><div><strong>Google Calendar</strong><p class="muted">Other calendars → From URL → paste the link. Google refreshes outside calendars only every 12–24 hours, so a change can take that long to show.</p></div></li>
+              <li><div><strong>Apple Calendar</strong><p class="muted">File → New calendar subscription → paste the link.</p></div></li>
+              <li><div><strong>Outlook</strong><p class="muted">Add calendar → Subscribe from web → paste the link.</p></div></li>
+            </ol>
+          </section>
+        </div>
+      </div>
+
+      <p class="mock-label">5 · Subscribe tab: confirming the new link</p>
+      <div class="mock-state">
+        <section class="card" aria-labelledby="s3">
+          <h2 id="s3">Your subscription link</h2>
+          <div class="notice" role="alertdialog" aria-labelledby="m-confirm">
+            <strong id="m-confirm">Make a new link?</strong> The current one stops working at once, and every calendar that uses it has to be given the new one.
+            <div class="card__actions">
+              <button class="btn btn-primary btn-small" type="button">Yes, make a new link</button>
+              <button class="btn btn-ghost btn-small" type="button">Keep the current one</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <p class="mock-label">6 · Subscribe tab: loading and error</p>
+      <div class="mock-state">
+        <section class="card" aria-labelledby="s4">
+          <h2 id="s4">Your subscription link</h2>
+          <p class="muted">Loading your link…</p>
+        </section>
+        <div class="notice notice--error mt-3" role="alert"><strong>The link could not be loaded.</strong> Try again in a moment.</div>
+      </div>
+    </main>
+  </body>
+</html>

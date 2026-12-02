@@ -34,6 +34,8 @@ class User(Base):
     study_formation_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("student_groups.id", ondelete="SET NULL", name="fk_users_study_formation")
     )
+    # The secret in the address of the personal calendar feed (C-013, D-040); NULL until asked for.
+    ical_token: Mapped[str | None] = mapped_column(String(64), unique=True)
     picture: Mapped[str | None] = mapped_column(String(1024), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()")

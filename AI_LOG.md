@@ -8,6 +8,16 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-03 · Professors can download and subscribe to their own timetable
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: can a professor also download or subscribe to their schedule? Yes, on the same branch.
+What I got: a professor's default calendar (download and feed) is the classes they teach (`Activity.professor_id`, as in C-009), with cancelled and moved classes applied and their own bookings included; a professor who is not in the ULBS list gets only their bookings. The page lets a professor download with no group, and its texts say "your classes (your group's, or the ones you teach)". C-013 changes and D-040 is extended; both lose their Confirmed line.
+
+## 2026-12-03 · Calendar export and live feed for students
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: students should export their timetable for a date range with their own room bookings, and subscribe to a live feed that reflects moved and cancelled classes: a personal token, the `.ics` generation, a download and a public feed endpoint, and an Export / Subscribe page in RO and EN. I answered questions first (cancelled classes are left out; the student's study formation is the default group; approved bookings only; the host comes from `APP_BASE_URL`), then confirmed the plan, the page mock, C-013 and D-040.
+What I got: `users.ical_token` (migration), `app/ical.py` (the `icalendar` library, one event per class day from the existing `occurrences()`, Europe/Bucharest, stable UIDs), `routers/calendar.py` (download, token, regenerate, feed, and a semester endpoint the page needs for "Current semester"), a public nginx route for the feed (the `/api/` route required a login), the Calendar page with a Download tab and a Subscribe tab, RO and EN texts, unit tests (backend and frontend) and an end-to-end spec with screenshots. The old placeholder texts and the unused `placeholder.icsDownload` key were removed. No `teacher_id` filter (the repo stores a professor name), and a moved class is a one-off activity.
+
 ## 2026-12-03 · The room description under the timetable follows the language
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: the room description under a room's timetable (seats, projector, board, access, equipment) should respect i18n if possible; push to main.
