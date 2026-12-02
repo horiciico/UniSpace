@@ -16,7 +16,15 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--color-bg);
+  /* The picture sits behind everything. In the light theme the page colour covers most of it, so
+     text outside the cards stays readable. Cards and panels keep their own surface colour. */
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--color-bg) var(--page-veil), transparent),
+      color-mix(in srgb, var(--color-bg) var(--page-veil), transparent)
+    ),
+    url("/public/unispace_background.jpg") center top / cover no-repeat fixed,
+    var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-sans);
   font-size: var(--text-base);

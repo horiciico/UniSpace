@@ -20,9 +20,10 @@ window.UniSpaceI18n.register("en", {
   "header.logout": "Log out",
   "header.language": "Language",
   "header.profileMenu": "User profile",
-  "footer.note":
-    "UniSpace · placeholder build · all data on screen is sample data",
-  "footer.home": "Home",
+  "footer.tagline": "Timetables and room booking for your faculty.",
+  "footer.university": "Universitatea „Lucian Blaga” din Sibiu",
+  "footer.timetableHeading": "Timetable",
+  "footer.roomsHeading": "Rooms and bookings",
   "footer.subscribe": "Subscribe to your timetable",
   "theme.auto": "Theme: auto",
   "theme.light": "Theme: light",

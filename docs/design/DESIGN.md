@@ -110,6 +110,20 @@ the lowest is 6.1:1.
 | `--color-danger-bg` / `-text` | #fbd9d4 / #8a2118 | #4a1f1c / #ffb8ae | busy, rejected, bumped, cancelled (6.9:1 / 8.5:1) |
 | `--color-info-bg` / `-text` | #dbe7f2 / #1d3f63 | #1a3350 / #bcd9f2 | neutral info, didactic activity blocks (8.6:1 / 8.8:1) |
 | `--color-shadow` | rgb(20 19 40 / 0.08) | rgb(0 0 0 / 0.4) | card shadows |
+| `--page-veil` | 90% | 0% | how much of `--color-bg` covers the page background picture (see Page background below). Not a colour |
+
+### Page background
+Every page paints `frontend/public/unispace_background.jpg` behind its content (`body` in
+`frontend/styles/base.css`: centred, covering the window, fixed while scrolling, `--color-bg` as the
+fallback). Cards, the header, dialogs and the footer keep their own surface colours and are not
+affected.
+
+The picture is dark navy. In the dark theme it shows as it is (`--page-veil` 0%). In the light theme
+`--color-bg` covers 90% of it, so only a faint tint shows and the dark text outside the cards stays
+readable. Contrast, measured on the picture's brightest 1% of pixels (the light figures include the
+veil): text 12.4:1 light / 8.6:1 dark, muted text 5.2:1 / 4.7:1, links 4.8:1 / 5.8:1. All at least 4.5:1.
+
+Changing the picture or the veil means measuring these pairs again.
 
 ### Typography
 | Token | Family | Size / line height | Weight | Use |

@@ -32,12 +32,15 @@
   --color-slot-hover-bg: rgb(45 212 191 / 0.08);
   --color-slot-hover-border: rgb(45 212 191 / 0.35);
   --color-slot-icon: rgb(45 212 191 / 0.2);
+  /* How much of the page background colour covers the background picture (base.css). */
+  --page-veil: 90%;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --color-bg: #0b1a2b;
+    --page-veil: 0%;
     --color-surface: #12233a;
     --color-text: #e6eef6;
     --color-muted: #9fb3c6;
@@ -65,6 +68,7 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --page-veil: 0%;
   --color-bg: #0b1a2b;
   --color-surface: #12233a;
   --color-text: #e6eef6;

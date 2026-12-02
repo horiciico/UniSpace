@@ -209,8 +209,19 @@ designs:
 
   - id: DS-unispace-footer
     kind: component
-    source: frontend/components/footer.js
-    screenshots: []
+    source: frontend/components/footer.js, frontend/styles/components/footer.css
+    screenshots:
+      - docs/design/screens/DS-unispace-footer.light.png
+      - docs/design/screens/DS-unispace-footer.dark.png
+    design_ref: docs/design/mocks/DS-unispace-footer.html
+    status: implemented
+
+  - id: DS-unispace-page-background
+    kind: style
+    source: frontend/styles/base.css (body), frontend/public/unispace_background.jpg
+    screenshots:
+      - docs/design/screens/DS-unispace-footer.light.png
+      - docs/design/screens/DS-unispace-footer.dark.png
     design_ref: none
     status: implemented
 

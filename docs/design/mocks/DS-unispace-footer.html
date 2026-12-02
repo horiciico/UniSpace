@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MOCK · DS-unispace-footer · draft</title>
+    <!-- Mock only: the real footer is built by frontend/components/footer.js. -->
+    <link rel="stylesheet" href="../../../frontend/styles/tokens.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/base.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/buttons.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/utilities.css" />
+    <style>
+      /* Mock scaffolding only. */
+      .mock-bar { display: flex; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--color-warning-bg); color: var(--color-warning-text); flex-wrap: wrap; }
+      .mock-label { margin: var(--space-6) 0 var(--space-2); font-size: var(--text-sm); font-weight: 700; color: var(--color-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+      .mock-frame { max-width: 1100px; margin: 0 auto var(--space-5); border: 1px dashed var(--color-border); }
+      .mock-frame--narrow { max-width: 360px; }
+
+      /* The proposed footer. */
+      .site-footer { border-top: 1px solid var(--color-border); background: color-mix(in srgb, var(--color-surface) 92%, transparent); color: var(--color-muted); font-size: var(--text-sm); }
+      .site-footer__inner { max-width: var(--container-max, 1100px); margin: 0 auto; padding: var(--space-6) var(--space-4) var(--space-4); display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: var(--space-6); }
+      .site-footer__brand { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 800; font-size: var(--text-lg); color: var(--color-text); text-decoration: none; }
+      .site-footer__brand img { width: 28px; height: 28px; border-radius: var(--radius-sm); box-shadow: 0 0 0 1px var(--color-border); }
+      .site-footer p { margin: var(--space-2) 0 0; }
+      .site-footer h2 { margin: 0 0 var(--space-2); font-size: var(--text-sm); color: var(--color-text); text-transform: uppercase; letter-spacing: 0.06em; }
+      .site-footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+      .site-footer a { color: var(--color-link); }
+      .site-footer__bottom { max-width: var(--container-max, 1100px); margin: 0 auto; padding: var(--space-4); border-top: 1px solid var(--color-border); display: flex; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+      @media (max-width: 640px) { .site-footer__inner { grid-template-columns: 1fr; gap: var(--space-5); } }
+    </style>
+  </head>
+  <body>
+    <div class="mock-bar">
+      <strong>Draft mock, not built.</strong>
+      <span>Needs your confirmation before the footer is rebuilt (DESIGN.md).</span>
+      <button class="btn btn-small" type="button" onclick="var d=document.documentElement;d.dataset.theme=d.dataset.theme==='dark'?'light':'dark'">Toggle light / dark</button>
+    </div>
+
+    <main class="container">
+      <p class="mock-label">1 · Logged in (a student; an admin also gets "Admin" in Rooms and bookings)</p>
+      <div class="mock-frame">
+        <footer class="site-footer">
+          <div class="site-footer__inner">
+            <div>
+              <a class="site-footer__brand" href="#"><img src="../../../frontend/public/brand-mark.png" alt="" />UniSpace</a>
+              <p>Timetables and room booking for your faculty.</p>
+              <p><a href="https://www.ulbsibiu.ro/ro/" target="_blank" rel="noopener">Universitatea „Lucian Blaga” din Sibiu</a></p>
+            </div>
+            <nav aria-label="Timetable">
+              <h2>Timetable</h2>
+              <ul>
+                <li><a href="#">Timetable</a></li>
+                <li><a href="#">Announcements</a></li>
+                <li><a href="#">Changes</a></li>
+                <li><a href="#">Subscribe to your timetable</a></li>
+              </ul>
+            </nav>
+            <nav aria-label="Rooms and bookings">
+              <h2>Rooms and bookings</h2>
+              <ul>
+                <li><a href="#">Rooms</a></li>
+                <li><a href="#">Bookings</a></li>
+              </ul>
+            </nav>
+          </div>
+          <div class="site-footer__bottom"><span>© 2026 UniSpace</span><a href="https://www.ulbsibiu.ro/ro/" target="_blank" rel="noopener">ulbsibiu.ro</a></div>
+        </footer>
+      </div>
+
+      <p class="mock-label">2 · Logged out (login page): brand, description, university, no link columns</p>
+      <div class="mock-frame">
+        <footer class="site-footer">
+          <div class="site-footer__inner" style="grid-template-columns: 1fr">
+            <div>
+              <a class="site-footer__brand" href="#"><img src="../../../frontend/public/brand-mark.png" alt="" />UniSpace</a>
+              <p>Timetables and room booking for your faculty.</p>
+              <p><a href="https://www.ulbsibiu.ro/ro/" target="_blank" rel="noopener">Universitatea „Lucian Blaga” din Sibiu</a></p>
+            </div>
+          </div>
+          <div class="site-footer__bottom"><span>© 2026 UniSpace</span></div>
+        </footer>
+      </div>
+
+      <p class="mock-label">3 · Narrow screen: the columns stack</p>
+      <div class="mock-frame mock-frame--narrow">
+        <footer class="site-footer">
+          <div class="site-footer__inner">
+            <div>
+              <a class="site-footer__brand" href="#"><img src="../../../frontend/public/brand-mark.png" alt="" />UniSpace</a>
+              <p>Timetables and room booking for your faculty.</p>
+              <p><a href="https://www.ulbsibiu.ro/ro/" target="_blank" rel="noopener">Universitatea „Lucian Blaga” din Sibiu</a></p>
+            </div>
+            <nav aria-label="Timetable"><h2>Timetable</h2><ul><li><a href="#">Timetable</a></li><li><a href="#">Announcements</a></li><li><a href="#">Changes</a></li><li><a href="#">Subscribe to your timetable</a></li></ul></nav>
+            <nav aria-label="Rooms and bookings"><h2>Rooms and bookings</h2><ul><li><a href="#">Rooms</a></li><li><a href="#">Bookings</a></li></ul></nav>
+          </div>
+          <div class="site-footer__bottom"><span>© 2026 UniSpace</span><a href="https://www.ulbsibiu.ro/ro/" target="_blank" rel="noopener">ulbsibiu.ro</a></div>
+        </footer>
+      </div>
+    </main>
+  </body>
+</html>
