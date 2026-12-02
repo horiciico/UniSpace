@@ -108,8 +108,8 @@ describe("timetable.js: the Orarul meu tab shows for a professor only", () => {
     expect($("tt-tab-mine").hidden).toBe(false);
   });
 
-  it("keeps the tab hidden from a student", async () => {
-    await setup({ user: STUDENT });
+  it("keeps the tab hidden from a student organization", async () => {
+    await setup({ user: { ...STUDENT, role: "STUDENT_ORG" } });
 
     expect($("tt-tab-mine").hidden).toBe(true);
   });
@@ -126,8 +126,11 @@ describe("timetable.js: the Orarul meu tab shows for a professor only", () => {
     expect($("tt-tab-mine").hidden).toBe(true);
   });
 
-  it("does not open the view for a student who asks for it in the link", async () => {
-    const fetch = await setup({ search: "mode=mine", user: STUDENT });
+  it("does not open the view for an admin who asks for it in the link", async () => {
+    const fetch = await setup({
+      search: "mode=mine",
+      user: { ...STUDENT, role: "ADMIN" },
+    });
 
     expect(mineCalls(fetch)).toHaveLength(0);
     expect($("tt-tab-mine").hidden).toBe(true);

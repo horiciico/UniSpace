@@ -138,6 +138,15 @@ designs:
     design_ref: docs/design/mocks/DS-unispace-profile.html
     status: implemented  # mock confirmed 2026-12-03; students only, replaces the Settings placeholder; tests in frontend/tests/unit/profile.test.js and e2e/tests/13-student-profile.spec.ts
 
+  - id: DS-unispace-timetable-student-mine
+    kind: screen
+    source: frontend/pages/student/timetable.html
+    screenshots:
+      - docs/design/screens/DS-unispace-timetable-student-mine.light.png
+      - docs/design/screens/DS-unispace-timetable-student-mine.dark.png
+    design_ref: docs/design/mocks/DS-unispace-timetable-student-mine.html
+    status: implemented  # mock confirmed 2026-12-02; the "My schedule" tab for a student, the week of the saved group; tests in frontend/tests/unit/timetable-student-mine.test.js and e2e/tests/14-student-my-schedule.spec.ts
+
   - id: DS-unispace-login
     kind: screen
     source: frontend/pages/shared/login.html

@@ -699,6 +699,9 @@ window.UniSpaceI18n.register("ro", {
   "timetable.tabMine": "Orarul meu",
   "timetable.noticesTitle": "Anunțuri în această săptămână",
   "timetable.noticesAll": "Toate anunțurile",
+  "timetable.mineShowing": "Se afișează grupa {group}",
+  "timetable.noGroup": "Nu ți-ai ales încă facultatea și grupa.",
+  "timetable.noGroupLink": "Alege-le în Profil ca să-ți vezi aici orarul.",
   "timetable.mineNotLinked":
     "Contul tău nu este legat de un profil de profesor, deci nu are cursuri de mutat. Dacă crezi că este o greșeală, contactează secretariatul.",
   "timetable.moveButton": "Mută activitatea",

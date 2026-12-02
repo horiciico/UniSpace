@@ -692,6 +692,10 @@ window.UniSpaceI18n.register("en", {
   "timetable.tabMine": "My schedule",
   "timetable.noticesTitle": "Announcements this week",
   "timetable.noticesAll": "All announcements",
+  "timetable.mineShowing": "Showing group {group}",
+  "timetable.noGroup": "You have not chosen your faculty and group yet.",
+  "timetable.noGroupLink":
+    "Choose them in your Profile to see your timetable here.",
   "timetable.mineNotLinked":
     "Your account is not linked to a professor record, so it has no courses to move. If this is a mistake, contact the secretariat.",
   "timetable.moveButton": "Move activity",
