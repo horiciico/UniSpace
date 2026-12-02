@@ -165,7 +165,7 @@ window.UniSpaceI18n.register("en", {
   "calendar.tabSubscribe": "Subscribe (auto-updating)",
   "calendar.dlTitle": "Download a file",
   "calendar.dlText":
-    "A one-time file with your group's classes, with the changes made so far. It does not update afterwards: use Subscribe for that.",
+    "A one-time file with your classes (your group's, or the ones you teach), with the changes made so far. It does not update afterwards: use Subscribe for that.",
   "calendar.period": "Period",
   "calendar.periodWeek": "This week",
   "calendar.periodMonth": "This month",
@@ -185,7 +185,7 @@ window.UniSpaceI18n.register("en", {
   "calendar.errTooLong": "Ask for at most one year.",
   "calendar.subTitle": "Your subscription link",
   "calendar.subText":
-    "Your group's classes and your approved room bookings, from a week ago to two months ahead. Anyone with this link can see them: do not share it.",
+    "Your classes (your group's, or the ones you teach) and your approved room bookings, from a week ago to two months ahead. Anyone with this link can see them: do not share it.",
   "calendar.url": "Subscription URL",
   "calendar.copyUrl": "Copy URL",
   "calendar.regenerate": "Regenerate link",

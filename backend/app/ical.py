@@ -76,14 +76,19 @@ def timetable_occurrences(
     group_id: uuid.UUID | None,
     room_id: uuid.UUID | None,
     faculty_id: uuid.UUID | None,
+    professor_id: uuid.UUID | None = None,
 ) -> list[Occurrence]:
-    """A group's (or a room's) classes between first and last, as the timetable shows them.
+    """A group's, a room's or a professor's classes between first and last, as the timetable
+    shows them.
 
     A group's weekly classes come only from its faculty's planning unit of each day, as in the
-    weekly timetable; a room, being shared, shows the classes of every unit. One-offs always show.
+    weekly timetable; a room, being shared, shows the classes of every unit, and a professor's
+    timetable does too (as in C-009). One-offs always show.
     """
     if room_id is not None:
         found = occurrences(db, first, last, Activity.classroom_id == room_id)
+    elif professor_id is not None:
+        return occurrences(db, first, last, Activity.professor_id == professor_id)
     elif group_id is not None:
         found = occurrences(db, first, last, *_group_conditions(group_id))
     else:
@@ -113,12 +118,14 @@ def build_calendar(
     *,
     group_id: uuid.UUID | None = None,
     room_id: uuid.UUID | None = None,
+    professor_id: uuid.UUID | None = None,
     faculty_id: uuid.UUID | None = None,
     user_id: uuid.UUID | None = None,
     include_bookings: bool = True,
     now: datetime | None = None,
 ) -> bytes:
-    """The .ics file: the classes of the group or room, and the user's approved bookings."""
+    """The .ics file: the classes of the group, room or professor, and the user's own approved
+    bookings."""
     stamp = now or datetime.now(UTC)
     host = _host()
     calendar = Calendar()
@@ -128,7 +135,7 @@ def build_calendar(
     calendar.add("x-wr-calname", CALENDAR_NAME)
     calendar.add("x-wr-timezone", "Europe/Bucharest")
 
-    found = timetable_occurrences(db, first, last, group_id, room_id, faculty_id)
+    found = timetable_occurrences(db, first, last, group_id, room_id, faculty_id, professor_id)
     info = {(i["id"], i["date"]): i for i in activity_items(db, found)}
     for o in sorted(found, key=lambda o: (o.day, o.start_time, o.activity.name)):
         assert o.start_time is not None and o.end_time is not None

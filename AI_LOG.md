@@ -8,6 +8,11 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-03 · Professors can download and subscribe to their own timetable
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: can a professor also download or subscribe to their schedule? Yes, on the same branch.
+What I got: a professor's default calendar (download and feed) is the classes they teach (`Activity.professor_id`, as in C-009), with cancelled and moved classes applied and their own bookings included; a professor who is not in the ULBS list gets only their bookings. The page lets a professor download with no group, and its texts say "your classes (your group's, or the ones you teach)". C-013 changes and D-040 is extended; both lose their Confirmed line.
+
 ## 2026-12-03 · Calendar export and live feed for students
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: students should export their timetable for a date range with their own room bookings, and subscribe to a live feed that reflects moved and cancelled classes: a personal token, the `.ics` generation, a download and a public feed endpoint, and an Export / Subscribe page in RO and EN. I answered questions first (cancelled classes are left out; the student's study formation is the default group; approved bookings only; the host comes from `APP_BASE_URL`), then confirmed the plan, the page mock, C-013 and D-040.

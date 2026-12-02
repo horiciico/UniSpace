@@ -35,6 +35,26 @@ test("a student downloads a file with the class days of the group", async ({ as,
   expect(text).toMatch(/UID:class-[0-9a-f-]+-\d{4}-\d{2}-\d{2}@/);
 });
 
+test("a professor downloads the classes they teach", async ({ as, seed }) => {
+  const professor = await as("professor");
+  await professor.goto("/calendar");
+  await professor.getByRole("button", { name: "Custom" }).click();
+  await professor.getByLabel("From", { exact: true }).fill(seed.weeks.next);
+  const end = new Date(`${seed.weeks.next}T00:00:00Z`);
+  end.setUTCDate(end.getUTCDate() + 6);
+  await professor.getByLabel("To", { exact: true }).fill(end.toISOString().slice(0, 10));
+
+  const [download] = await Promise.all([
+    professor.waitForEvent("download"),
+    professor.getByRole("button", { name: "Download .ics" }).click(),
+  ]);
+
+  const text = readFileSync((await download.path()) as string, "utf-8");
+  expect(text).toMatch(/BEGIN:VEVENT/);
+  expect(text).toContain("Teacher: Prof E2E");
+  expect(text).not.toContain("Teacher: Prof B E2E");
+});
+
 test("the personal feed works without a session, and a new link replaces the old", async ({
   as,
 }) => {

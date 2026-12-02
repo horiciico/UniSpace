@@ -203,6 +203,15 @@ describe("calendar.js: export and subscribe", () => {
       expect($("cal-error").textContent).toContain("Choose your group first");
     });
 
+    it("lets a professor download without a group", async () => {
+      await setup({
+        user: { id: "p1", role: "PROFESSOR", study_formation_id: null },
+      });
+
+      expect(download().href).toContain("/api/calendar/export.ics?start_date=");
+      expect($("cal-error").hidden).toBe(true);
+    });
+
     it("asks for a group when nobody is signed in", async () => {
       await setup({ user: null });
 

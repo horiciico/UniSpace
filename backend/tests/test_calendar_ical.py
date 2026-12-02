@@ -32,6 +32,7 @@ from app.models import (
     PlanningTimeUnit,
     PlanningUnitType,
     Priority,
+    Professor,
     Role,
     StudentGroup,
     User,
@@ -488,3 +489,70 @@ def test_there_is_no_semester_when_none_covers_today(db, world, student, monkeyp
     monkeypatch.setattr("app.routers.calendar.local_today", lambda: date(2027, 6, 1))
 
     assert client.get("/api/calendar/semester").json() == {"start_date": None, "end_date": None}
+
+
+# ---------- a professor's own timetable ----------
+
+
+@pytest.fixture
+def professor(db: Session, world: dict, monkeypatch: pytest.MonkeyPatch):
+    """A signed-in professor linked to a ULBS professor row, with one class of their own (and the
+    world's group class of another teacher), and their client."""
+    client = make_client(db)
+    email = f"prof-{world['tag']}@ulbsibiu.ro"
+    user = sign_in(db, client, monkeypatch, email)
+    user.role = Role.PROFESSOR
+    row = Professor(id=uuid.uuid4(), name="Ana Ionescu", email=email)
+    db.add(row)
+    db.flush()
+    mine = world["activity"]("Databases", professor_id=row.id, professor_name="Ana Ionescu")
+    world["activity"]("Someone else's")
+    return user, client, mine
+
+
+def test_a_professor_downloads_their_own_classes_by_default(db, world, professor) -> None:
+    user, client, mine = professor
+
+    found = events(export(client, "2026-12-14", "2026-12-14"))
+
+    assert [str(e["SUMMARY"]) for e in found] == ["Databases"]
+    assert str(found[0]["UID"]) == f"class-{mine.id}-2026-12-14@{HOST}"
+    assert "Teacher: Ana Ionescu" in str(found[0]["DESCRIPTION"])
+
+
+def test_a_professors_changes_and_bookings_are_applied_too(db, world, professor) -> None:
+    user, client, mine = professor
+    db.add(
+        ActivityException(activity_id=mine.id, original_date=date(2026, 12, 21), is_cancelled=True)
+    )
+    booking(db, user, world)
+
+    found = events(export(client, "2026-12-14", "2026-12-22"))
+
+    summaries = sorted(str(e["SUMMARY"]) for e in found)
+    assert summaries == sorted(["Databases", f"[Booking] Room {world['room'].name} - Study group"])
+
+
+def test_a_professor_gets_a_feed_of_their_own_classes(db, world, professor) -> None:
+    _, client, _ = professor
+    token = client.get("/api/calendar/ical-token").json()["token"]
+
+    summaries = {
+        str(e["SUMMARY"]) for e in events(make_client(db).get(f"/api/calendar/feed/{token}.ics"))
+    }
+
+    assert summaries == {"Databases"}
+
+
+def test_a_professor_not_in_the_list_gets_only_their_bookings(
+    db, world, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = make_client(db)
+    user = sign_in(db, client, monkeypatch, f"nolink-{world['tag']}@ulbsibiu.ro")
+    user.role = Role.PROFESSOR
+    booking(db, user, world)
+    db.flush()
+
+    found = events(export(client, "2026-12-14", "2026-12-20"))
+
+    assert [str(e["SUMMARY"]).startswith("[Booking]") for e in found] == [True]

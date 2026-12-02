@@ -205,7 +205,9 @@
 
   // The message to show for the chosen period, or null when it can be downloaded.
   function problem(found) {
-    if (!state.user || !state.user.study_formation_id)
+    // A professor's file holds the classes they teach, so they need no group.
+    var teaches = state.user && state.user.role === "PROFESSOR";
+    if (!teaches && !(state.user && state.user.study_formation_id))
       return "calendar.errNoGroup";
     if (!found.from || !found.to) return "calendar.errMissing";
     if (found.to < found.from) return "calendar.errOrder";

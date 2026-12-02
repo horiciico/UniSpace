@@ -16,8 +16,9 @@ from sqlalchemy.orm import Session
 from app.auth import get_current_user
 from app.db import get_db
 from app.ical import build_calendar, feed_url, group_exists
-from app.models import Classroom, PlanningTimeUnit, User
+from app.models import Classroom, PlanningTimeUnit, Role, User
 from app.planning import local_today
+from app.professors import get_professor_for_user
 
 router = APIRouter(prefix="/api/calendar", tags=["calendar"])
 
@@ -29,6 +30,15 @@ FEED_DAYS_AHEAD = 60
 
 def _new_token() -> str:
     return secrets.token_urlsafe(24)  # 32 URL-safe characters
+
+
+def _own_professor_id(db: Session, user: User) -> uuid.UUID | None:
+    """A professor's own timetable is the classes they teach (C-009). None for anybody else, and
+    for a professor who is not in the ULBS list (their calendar then holds only their bookings)."""
+    if user.role != Role.PROFESSOR:
+        return None
+    professor = get_professor_for_user(db, user)
+    return professor.id if professor else None
 
 
 def _link(user: User) -> dict:
@@ -46,7 +56,8 @@ def export_ics(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    """The timetable between two dates (both included) as a file. Default: the user's own group."""
+    """The timetable between two dates (both included) as a file. Default: the user's own group,
+    or the classes a professor teaches."""
     if end_date < start_date:
         raise HTTPException(400, "end_date is before start_date")
     if (end_date - start_date).days >= MAX_DAYS:
@@ -54,7 +65,7 @@ def export_ics(
     if room_id is not None:
         if db.get(Classroom, room_id) is None:
             raise HTTPException(404, "Room not found")
-    else:
+    elif group_id is not None or user.role != Role.PROFESSOR:
         group_id = group_id or user.study_formation_id
         if group_id is None:
             raise HTTPException(400, "Give a group_id or a room_id, or choose your group first")
@@ -66,6 +77,7 @@ def export_ics(
         end_date,
         group_id=group_id,
         room_id=room_id,
+        professor_id=None if group_id or room_id else _own_professor_id(db, user),
         faculty_id=user.faculty_id,
         user_id=user.id,
         include_bookings=include_bookings,
@@ -121,8 +133,9 @@ def regenerate_ical_token(
 
 @router.get("/feed/{token}.ics")
 def feed(token: str, db: Session = Depends(get_db)) -> Response:
-    """The live feed, signed by the token alone: the user's group timetable and own bookings, from
-    a week ago to sixty days ahead. Calendar apps reload it on their own schedule."""
+    """The live feed, signed by the token alone: the user's group timetable (a professor's own
+    classes) and own bookings, from a week ago to sixty days ahead. Calendar apps reload it on their
+    own schedule."""
     user = db.scalars(select(User).where(User.ical_token == token)).first()
     if user is None:
         raise HTTPException(404, "Not found")
@@ -132,6 +145,7 @@ def feed(token: str, db: Session = Depends(get_db)) -> Response:
         today - timedelta(days=FEED_DAYS_BACK),
         today + timedelta(days=FEED_DAYS_AHEAD),
         group_id=user.study_formation_id,
+        professor_id=_own_professor_id(db, user),
         faculty_id=user.faculty_id,
         user_id=user.id,
     )

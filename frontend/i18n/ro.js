@@ -169,7 +169,7 @@ window.UniSpaceI18n.register("ro", {
   "calendar.tabSubscribe": "Abonare (se actualizează singur)",
   "calendar.dlTitle": "Descarcă un fișier",
   "calendar.dlText":
-    "Un fișier făcut o singură dată, cu orele grupei tale și modificările de până acum. Nu se actualizează după aceea: pentru asta folosește Abonare.",
+    "Un fișier făcut o singură dată, cu orele tale (ale grupei tale sau cele pe care le predai) și modificările de până acum. Nu se actualizează după aceea: pentru asta folosește Abonare.",
   "calendar.period": "Perioadă",
   "calendar.periodWeek": "Săptămâna aceasta",
   "calendar.periodMonth": "Luna aceasta",
@@ -189,7 +189,7 @@ window.UniSpaceI18n.register("ro", {
   "calendar.errTooLong": "Cere cel mult un an.",
   "calendar.subTitle": "Linkul tău de abonare",
   "calendar.subText":
-    "Orele grupei tale și rezervările tale aprobate, de acum o săptămână până peste două luni. Oricine are acest link le poate vedea: nu-l da mai departe.",
+    "Orele tale (ale grupei tale sau cele pe care le predai) și rezervările tale aprobate, de acum o săptămână până peste două luni. Oricine are acest link le poate vedea: nu-l da mai departe.",
   "calendar.url": "Adresa de abonare",
   "calendar.copyUrl": "Copiază adresa",
   "calendar.regenerate": "Link nou",
