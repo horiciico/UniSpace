@@ -144,7 +144,7 @@ describe("header.js: the site header", () => {
       expect(document.querySelector(".nav-toggle")).toBeNull();
     });
 
-    it("unfolds options (theme, settings, logout) when clicking the profile picture", async () => {
+    it("unfolds options (theme, profile, logout) when clicking the profile picture", async () => {
       const UI = await loadHeader();
       UI.buildHeader(STUDENT);
       const trigger = document.querySelector(".profile-menu__trigger");
@@ -157,13 +157,28 @@ describe("header.js: the site header", () => {
       expect(dropdown.hidden).toBe(false);
       expect(trigger.getAttribute("aria-expanded")).toBe("true");
       expect(dropdown.querySelector(".theme-toggle")).not.toBeNull();
-      expect(dropdown.querySelector('a[href="/settings"]')).not.toBeNull();
+      expect(dropdown.querySelector('a[href="/profile"]')).not.toBeNull();
+      expect(dropdown.querySelector('a[href="/settings"]')).toBeNull();
       expect(dropdown.querySelector(".logout")).not.toBeNull();
 
       trigger.click();
       expect(dropdown.hidden).toBe(true);
       expect(trigger.getAttribute("aria-expanded")).toBe("false");
     });
+
+    it.each(["PROFESSOR", "ADMIN", "STUDENT_ORG"])(
+      "has no profile page in the menu of a %s",
+      async (role) => {
+        const UI = await loadHeader();
+        UI.buildHeader({ ...ADMIN, role });
+        const dropdown = document.querySelector(".profile-menu__dropdown");
+
+        expect(dropdown.querySelector('a[href="/profile"]')).toBeNull();
+        expect(dropdown.querySelector('a[href="/settings"]')).toBeNull();
+        expect(dropdown.querySelector(".theme-toggle")).not.toBeNull();
+        expect(dropdown.querySelector(".logout")).not.toBeNull();
+      },
+    );
 
     it("closes the profile menu when clicking outside", async () => {
       const UI = await loadHeader();

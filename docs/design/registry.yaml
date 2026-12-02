@@ -129,6 +129,15 @@ designs:
     design_ref: docs/design/mocks/DS-unispace-calendar.html
     status: implemented  # mock confirmed 2026-12-03; built 2026-12-03 (Download and Subscribe tabs, C-013); tests in frontend/tests/unit/calendar.test.js and e2e/tests/11-calendar-export.spec.ts
 
+  - id: DS-unispace-profile
+    kind: screen
+    source: frontend/pages/student/profile.html
+    screenshots:
+      - docs/design/screens/DS-unispace-profile.light.png
+      - docs/design/screens/DS-unispace-profile.dark.png
+    design_ref: docs/design/mocks/DS-unispace-profile.html
+    status: implemented  # mock confirmed 2026-12-03; students only, replaces the Settings placeholder; tests in frontend/tests/unit/profile.test.js and e2e/tests/13-student-profile.spec.ts
+
   - id: DS-unispace-login
     kind: screen
     source: frontend/pages/shared/login.html

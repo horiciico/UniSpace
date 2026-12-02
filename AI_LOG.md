@@ -8,6 +8,11 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-03 · Profile page for students, no Settings for anyone else
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: remove the Settings page for every role except students; for them it becomes a Profile page, in the same place in the profile menu, where they edit their faculty and group. I approved the plan and confirmed the page mock.
+What I got: the Settings placeholder and its texts are gone. A Profile page at `/profile` (students only) shows the account and a faculty and group form, saved with the existing `PUT /api/me/study-profile` (no backend change). The profile menu shows "Profile" for students and nothing for the other roles; anyone else who opens `/profile` is sent to the home page, and `/settings` redirects to `/profile`. The Calendar message that said "Settings" now says "Profile". Unit tests, an e2e spec and screenshots. The first-sign-in dialog is unchanged and its choose-faculty-then-group logic is not shared with the page (the dialog code is tied to its own markup).
+
 ## 2026-12-02 · Two low-severity review findings on PR #68
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: resolve the two low-severity problems the PR review found (the kind chips filtered only the newest 200 announcements in the browser; a title with a line break made every announcement email fail silently).

@@ -21,11 +21,6 @@ window.UniSpaceI18n.register("ro", {
   "header.logout": "Deconectare",
   "header.language": "Limba",
   "header.profileMenu": "Profil utilizator",
-  "header.settings": "Setări",
-  "settings.title": "Setări · UniSpace",
-  "settings.heading": "Setări",
-  "settings.lead":
-    "Preferințele și setările utilizatorului vor putea fi configurate aici.",
   "footer.note":
     "UniSpace · versiune de probă · toate datele de pe ecran sunt date de probă",
   "footer.home": "Acasă",
@@ -66,6 +61,31 @@ window.UniSpaceI18n.register("ro", {
   "admin.invalid":
     "Nume de utilizator sau parolă incorecte. Verifică datele și încearcă din nou.",
   "admin.failed": "Nu am putut ajunge la server. Încearcă din nou.",
+  "header.profile": "Profil",
+  "profile.title": "Profil · UniSpace",
+  "profile.eyebrow": "Profil",
+  "profile.heading": "Profilul tău",
+  "profile.lead":
+    "Facultatea și grupa ta decid ce orar, ce anunțuri și ce calendar vezi.",
+  "profile.accountTitle": "Cont",
+  "profile.name": "Nume",
+  "profile.email": "E-mail",
+  "profile.role": "Rol",
+  "profile.studyTitle": "Facultate și grupă",
+  "profile.faculty": "Facultate",
+  "profile.group": "Grupă",
+  "profile.pickFaculty": "Alege facultatea",
+  "profile.pickGroup": "Alege grupa",
+  "profile.chooseFacultyFirst": "Alege mai întâi o facultate.",
+  "profile.loading": "Se încarcă…",
+  "profile.noGroups": "Această facultate nu are încă grupe.",
+  "profile.loadFailed": "Lista nu a putut fi încărcată.",
+  "profile.retry": "Încearcă din nou",
+  "profile.save": "Salvează",
+  "profile.saving": "Se salvează…",
+  "profile.saved": "Salvat. Orarul tău urmărește acum grupa {group}.",
+  "profile.saveFailed":
+    "Alegerea nu a putut fi salvată. Încearcă din nou peste puțin timp.",
   "onboarding.title": "Datele tale de studiu",
   "onboarding.lead":
     "Alege facultatea și formația ta de studiu. Ai nevoie de amândouă ca să folosești UniSpace.",
@@ -225,7 +245,7 @@ window.UniSpaceI18n.register("ro", {
   "calendar.bookings": "Include rezervările mele de săli",
   "calendar.download": "Descarcă .ics",
   "calendar.errNoGroup":
-    "Alege mai întâi grupa. Orarul tău are nevoie de o facultate și o grupă: setează-le în Setări, apoi revino.",
+    "Alege mai întâi grupa. Orarul tău are nevoie de o facultate și o grupă: setează-le în Profil, apoi revino.",
   "calendar.errMissing": "Alege ambele date.",
   "calendar.errOrder": "Data de sfârșit e înainte de data de început.",
   "calendar.errTooLong": "Cere cel mult un an.",

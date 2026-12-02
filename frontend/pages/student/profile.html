@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ro">
+  <head>
+    <!--#include virtual="/components/head.html" -->
+    <title data-i18n="profile.title">Profile · UniSpace</title>
+    <script src="/js/api.js" defer></script>
+    <script src="/js/pages/profile.js" defer></script>
+  </head>
+  <body>
+    <main id="main" class="container">
+      <p class="eyebrow" data-i18n="profile.eyebrow">Profile</p>
+      <h1 data-i18n="profile.heading">Your profile</h1>
+      <p class="muted" data-i18n="profile.lead">Your faculty and group decide which timetable, announcements and calendar you see.</p>
+
+      <section class="card mt-5" aria-labelledby="pf-account-title">
+        <h2 id="pf-account-title" data-i18n="profile.accountTitle">Account</h2>
+        <ul class="list mt-3">
+          <li><span class="muted" data-i18n="profile.name">Name</span><strong id="pf-name"></strong></li>
+          <li><span class="muted" data-i18n="profile.email">Email</span><strong id="pf-email"></strong></li>
+          <li><span class="muted" data-i18n="profile.role">Role</span><strong id="pf-role"></strong></li>
+        </ul>
+      </section>
+
+      <form class="card form-card mt-5" id="pf-form" aria-labelledby="pf-study-title" novalidate>
+        <h2 id="pf-study-title" data-i18n="profile.studyTitle">Faculty and group</h2>
+        <div class="notice notice--error mt-3" id="pf-error" role="alert" hidden>
+          <span id="pf-error-text"></span>
+          <button class="btn btn-ghost" id="pf-retry" type="button" data-i18n="profile.retry">Try again</button>
+        </div>
+        <div class="form-grid form-grid--2 mt-3">
+          <div class="field">
+            <label for="pf-faculty" data-i18n="profile.faculty">Faculty</label>
+            <select id="pf-faculty" disabled></select>
+          </div>
+          <div class="field">
+            <label for="pf-group" data-i18n="profile.group">Group</label>
+            <select id="pf-group" disabled></select>
+            <p class="muted" id="pf-hint" hidden></p>
+          </div>
+        </div>
+        <p class="notice mt-3" id="pf-message" role="status" hidden></p>
+        <div class="card__actions">
+          <button class="btn btn-primary" id="pf-save" type="submit" disabled data-i18n="profile.save">Save</button>
+        </div>
+      </form>
+    </main>
+  </body>
+</html>

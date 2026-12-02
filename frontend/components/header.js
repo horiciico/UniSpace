@@ -115,9 +115,11 @@
         "</button>" +
         '<div class="profile-menu__dropdown" hidden>' +
         '<button class="btn btn-ghost btn-small theme-toggle" type="button"></button>' +
-        '<a class="btn btn-ghost btn-small profile-menu__item" href="/settings">' +
-        esc(t("header.settings")) +
-        "</a>" +
+        (user.role === "STUDENT"
+          ? '<a class="btn btn-ghost btn-small profile-menu__item" href="/profile">' +
+            esc(t("header.profile")) +
+            "</a>"
+          : "") +
         '<button class="btn btn-ghost btn-small logout" type="button">' +
         esc(t("header.logout")) +
         "</button>" +
