@@ -30,9 +30,13 @@ designs:
 
   - id: DS-unispace-landing
     kind: screen
-    source: frontend/pages/shared/index.html
-    screenshots: []
-    design_ref: none
+    source: frontend/pages/shared/index.html, frontend/js/pages/home.js
+    screenshots:
+      - docs/design/screens/DS-unispace-home.student.light.png
+      - docs/design/screens/DS-unispace-home.student.dark.png
+      - docs/design/screens/DS-unispace-home.admin.light.png
+      - docs/design/screens/DS-unispace-home.admin.dark.png
+    design_ref: docs/design/mocks/DS-unispace-home.html
     status: implemented
 
   - id: DS-unispace-timetable
