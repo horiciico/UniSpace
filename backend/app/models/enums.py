@@ -64,6 +64,17 @@ class BookingSystemReason(enum.StrEnum):
     ROOM_TAKEN = "room_taken"  # a pending request whose room was taken: rejected
 
 
+class AnnouncementKind(enum.StrEnum):
+    """What an announcement is about. The first three are written by hand; `moved` and `exam` are
+    made on their own when a professor moves a class or schedules an exam (D-041)."""
+
+    NOTE = "note"
+    CANCELLED = "cancelled"
+    ROOM_CHANGED = "room_changed"
+    MOVED = "moved"
+    EXAM = "exam"
+
+
 class BoardType(enum.StrEnum):
     """Lowercase values, as in classrooms.board_types (admin-managed, never set by the ETL)."""
 

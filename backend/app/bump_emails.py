@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.bump_engine import BumpPlan, Item, PlannedMove, Slot
 from app.email_service import (
     Where,
+    send_announcement_email,
     send_booking_cancelled_email,
     send_bump_cancelled_email,
     send_bump_rejected_email,
@@ -27,6 +28,8 @@ from app.email_service import (
 from app.models import (
     Activity,
     ActivityGroup,
+    Announcement,
+    AnnouncementGroup,
     Booking,
     BookingStatus,
     BookingSystemReason,
@@ -58,6 +61,13 @@ def queue_move_emails(
 ) -> None:
     """The students of a class or exam a professor moved. `activity_id` is the one moved from."""
     _safely(db, _professor_move, db, activity_id, original_date, moved, background_tasks)
+
+
+def queue_announcement_emails(
+    db: Session, announcement: Announcement, author: str, background_tasks: BackgroundTasks
+) -> None:
+    """The students of the groups of an announcement someone posted, each once (D-041)."""
+    _safely(db, _announcement, db, announcement, author, background_tasks)
 
 
 def queue_owner_cancel_email(
@@ -174,6 +184,27 @@ def _professor_move(
     ).all()
     for email in _students(db, groups):
         background_tasks.add_task(send_timetable_change_email, email, moved.name, old, new)
+
+
+def _announcement(
+    db: Session, announcement: Announcement, author: str, background_tasks: BackgroundTasks
+) -> None:
+    groups = db.scalars(
+        select(AnnouncementGroup.group_id).where(
+            AnnouncementGroup.announcement_id == announcement.id
+        )
+    ).all()
+    for email in _students(db, groups):
+        background_tasks.add_task(
+            send_announcement_email,
+            email,
+            announcement.subject_name,
+            announcement.title,
+            announcement.body,
+            announcement.kind.value,
+            announcement.event_date,
+            author,
+        )
 
 
 def _owner_cancelled(

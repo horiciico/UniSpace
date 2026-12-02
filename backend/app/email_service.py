@@ -405,6 +405,50 @@ def send_timetable_change_email(to_email: str, subject_name: str, old: Where, ne
     )
 
 
+ANNOUNCEMENT_KINDS = {
+    "note": ("Anunț", "Announcement"),
+    "cancelled": ("Anulat", "Cancelled"),
+    "room_changed": ("Sală schimbată", "Room changed"),
+}
+
+
+def send_announcement_email(
+    to_email: str,
+    subject_name: str | None,
+    title: str,
+    message: str,
+    kind: str,
+    event_date: date | None,
+    author: str,
+) -> None:
+    """To a student of a group an announcement is for. The title and message are written by the
+    author and are shown as written (D-012)."""
+    ro_kind, en_kind = ANNOUNCEMENT_KINDS.get(kind, ANNOUNCEMENT_KINDS["note"])
+
+    def rows(label_kind: str, subject: str, day: str, by: str) -> list[tuple[str, str]]:
+        result = [(label_kind, title)]
+        if subject_name:
+            result.append((subject, subject_name))
+        if event_date:
+            result.append((day, _day(event_date)))
+        return [*result, (by, author)]
+
+    _send_change(
+        to_email,
+        f"{title} · {ro_kind} / {en_kind}",
+        _Section(
+            intro="Ai un anunț nou în UniSpace.",
+            rows=rows(ro_kind, "Disciplină", "Data", "De la"),
+            closing=message,
+        ),
+        _Section(
+            intro="You have a new announcement in UniSpace.",
+            rows=rows(en_kind, "Subject", "Date", "From"),
+            closing=message,
+        ),
+    )
+
+
 def send_booking_cancelled_email(
     to_email: str, title: str, where: Where, was_approved: bool
 ) -> None:
