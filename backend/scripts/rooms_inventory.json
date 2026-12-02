@@ -1,0 +1,92 @@
+[
+  {
+    "code": "IE101",
+    "faculty": "Facultatea de Inginerie",
+    "capacity": 72,
+    "workstations": 0,
+    "has_projector": true,
+    "boards": ["blackboard"],
+    "access_type": "always_open"
+  },
+  {
+    "code": "IE102",
+    "faculty": "Facultatea de Inginerie",
+    "capacity": 72,
+    "workstations": 0,
+    "has_projector": true,
+    "boards": ["blackboard"],
+    "access_type": "always_open"
+  },
+  {
+    "code": "IE002",
+    "faculty": "Facultatea de Inginerie",
+    "capacity": 15,
+    "workstations": 10,
+    "has_projector": true,
+    "boards": ["whiteboard"],
+    "access_type": "porter_key"
+  },
+  {
+    "code": "IE003",
+    "faculty": "Facultatea de Inginerie",
+    "capacity": 20,
+    "workstations": 14,
+    "has_projector": true,
+    "boards": ["whiteboard"],
+    "access_type": "porter_key"
+  },
+  {
+    "code": "IE005",
+    "faculty": "Facultatea de Inginerie",
+    "capacity": 30,
+    "workstations": 31,
+    "has_projector": true,
+    "boards": ["whiteboard", "smartboard"],
+    "access_type": "porter_key"
+  },
+  {
+    "code": "IE206",
+    "faculty": "Facultatea de Inginerie",
+    "capacity": 15,
+    "workstations": 15,
+    "has_projector": true,
+    "boards": ["whiteboard"],
+    "access_type": null
+  },
+  {
+    "code": "IE305",
+    "faculty": "Facultatea de Inginerie",
+    "capacity": 15,
+    "workstations": 15,
+    "has_projector": true,
+    "boards": ["whiteboard", "smartboard"],
+    "access_type": "porter_key"
+  },
+  {
+    "code": "A0",
+    "faculty": "Facultatea de Științe Socio-Umane",
+    "capacity": 147,
+    "workstations": 0,
+    "has_projector": true,
+    "boards": ["whiteboard", "smartboard"],
+    "access_type": "porter_key"
+  },
+  {
+    "code": "B1",
+    "faculty": "Facultatea de Științe Socio-Umane",
+    "capacity": 151,
+    "workstations": 0,
+    "has_projector": true,
+    "boards": ["whiteboard", "smartboard"],
+    "access_type": "porter_key"
+  },
+  {
+    "code": "C1",
+    "faculty": "Facultatea de Științe Socio-Umane",
+    "capacity": 151,
+    "workstations": 0,
+    "has_projector": true,
+    "boards": ["whiteboard", "smartboard"],
+    "access_type": "porter_key"
+  }
+]

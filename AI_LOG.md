@@ -8,6 +8,11 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-02 · A script that seeds room attributes
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: a script that fills the projector, boards, access and equipment of rooms: the field-inventoried rooms (FIELD.json) from their data and marked verified; about 60 other rooms, at random from every faculty, with random specifications; never overwrite existing data. I answered questions first: capacity is never changed (for IE002, IE005, B1 and C1 the inventory capacities were edited to the ULBS API's 15, 30, 151, 151), no invented capacity for rooms without one, about 60 rooms spread over the faculties, dry run by default.
+What I got: `backend/scripts/seed_room_attributes.py` (dry run, `--apply`, `--count`, `--seed`) on top of `backend/app/room_seed.py`. Fill-only: an existing value is kept and a difference is only reported. The inventory is matched by room name and faculty (unknown, duplicate or wrong-faculty entries are skipped and named). The inventory files moved to `backend/scripts/rooms_inventory.json` and `.md`. Random rooms are picked evenly per faculty from a seed, so a second run changes nothing more; they are not marked verified, so the app shows them as estimated data. Run on the dev database as a dry run only: 10 inventory rooms and 60 random rooms would change, nothing was written.
+
 ## 2026-12-02 · The room's characteristics on its timetable
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: in the timetable filtered by room, list the room's capacity, access notes, equipment notes, projector and board types between the week buttons and the legend.
