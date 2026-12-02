@@ -8,6 +8,12 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-03 · The placeholder Changes page is removed
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: remove the Changes page entirely, on a separate branch, make sure the tests are updated, then come back and update the docs.
+What I got: the page `frontend/pages/student/changes.html`, its nginx route `/changes`, its link in the header menu and in the footer, its dictionary keys in both languages (`nav.changes`, all `changes.*`, and `status.moved` and `status.roomOnly`, which only it used) and its `DS-unispace-changes` registry entry are gone; the structure map in `ARCHITECTURE.md` and the footer mock no longer list it. A signed-in user who opens `/changes` now gets the 404 page. Tests: the header and footer unit tests no longer expect the Changes link (two assertions updated on purpose, both named in the report), and a new e2e test checks that the link is gone and `/changes` answers 404. The missing change history is recorded as the open question Q-024.
+What I did with it: a nginx config change only takes effect after nginx reloads (the deploy does not reload it); until then a production server still maps `/changes` to a file that no longer exists, which also ends in a 404.
+
 ## 2026-12-02 · The home page shows real information for each role
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: remove the placeholders from the frontend, above all the main page, and show what is useful at first glance for each role: the pending booking requests for an admin, the last 5 requests for professors and students, and anything else useful. You confirmed the blocks per role, asked to keep "How a booking works", and said the admin does not get a "latest changes" line.

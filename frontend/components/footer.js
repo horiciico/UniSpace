@@ -14,7 +14,6 @@
       links: [
         { href: "/timetable", key: "nav.timetable" },
         { href: "/announcements", key: "nav.announcements" },
-        { href: "/changes", key: "nav.changes" },
         { href: "/calendar", key: "footer.subscribe" },
       ],
     },

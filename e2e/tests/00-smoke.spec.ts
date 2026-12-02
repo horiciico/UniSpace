@@ -54,6 +54,18 @@ for (const role of ["admin", "professor", "student_org", "student"] as Role[]) {
   });
 }
 
+test("the Changes page is gone: no link in the menu or the footer, and its address gives the 404 page", async ({
+  as,
+}) => {
+  const page = await as("student");
+  await page.goto("/timetable");
+  await expect(page.getByRole("link", { name: "Changes", exact: true })).toHaveCount(0);
+
+  const response = await page.goto("/changes");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1, name: "This room is not on the map" })).toBeVisible();
+});
+
 test("the placeholder rooms pages are gone: their addresses give the 404 page, and Rooms opens the free-rooms page", async ({
   as,
 }) => {

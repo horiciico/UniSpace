@@ -76,7 +76,6 @@ describe("header.js: the site header", () => {
         "Rooms",
         "Bookings",
         "Announcements",
-        "Changes",
         "Calendar",
       ]);
       expect(navLinks().some((a) => a.getAttribute("href") === "/admin/")).toBe(

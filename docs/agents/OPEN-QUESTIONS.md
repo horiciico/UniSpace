@@ -11,6 +11,7 @@
 ## Index
 - Q-022 · Should a student also see the announcements of the groups whose classes they attend?
 - Q-023 · Should scheduling an exam email the students of its groups?
+- Q-024 · Should one-off changes (moves and cancellations) get a history page?
 
 ### [Auth and users](questions/auth-and-users.md)
 - Q-007 · How do users sign in (university account, password, or both)? · _answered_
@@ -53,4 +54,10 @@
 - **Status:** open
 - **Found (2026-12-02):** moving a class, cancelling an exam and a bump email the students affected, but scheduling an exam does not. The exam does create an announcement (C-014), which sends no email of its own.
 - **Blocks:** nothing now; scheduling an exam sends no email.
+- **Who answers:** the user
+
+## Q-024 · Should one-off changes (moves and cancellations) get a history page?
+- **Status:** open
+- **Found (2026-12-03):** the course brief asks for timetable changes "with history and a notification to the subscribed group". The notification exists (emails, announcements, D-037 rule 8). The "Changes" page was only a mock-up with typed-in rows and no data behind it, and was removed. No endpoint lists the one-off changes (`activity_exceptions`, D-016) with what they were, what they are and who made them.
+- **Blocks:** nothing now; a change shows in the timetable and is announced, but cannot be listed afterwards.
 - **Who answers:** the user

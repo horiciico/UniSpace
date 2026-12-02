@@ -40,7 +40,7 @@ pull the shared head in with an nginx server-side include (SSI). This section is
 frontend/
   pages/
     shared/        home (index.html), login.html, 404.html: every role sees them
-    student/       timetable, calendar, changes, rooms/ (index, detail, free), bookings/
+    student/       timetable, calendar, rooms/ (index, detail, free), bookings/
     professor/     announcements.html
     admin/         index.html: the approval queue (ADMIN only)
   components/      reusable parts, loaded by every page
