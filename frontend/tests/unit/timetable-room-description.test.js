@@ -49,6 +49,30 @@ const CLASSROOMS = [
     board_types: [],
     equipment_notes: null,
   },
+  {
+    id: "r4",
+    name: "IE002",
+    faculty_id: "f1",
+    capacity: 15,
+    is_bookable: true,
+    is_field_verified: true,
+    access_notes: "Cheia la portar",
+    has_projector: true,
+    board_types: ["whiteboard"],
+    equipment_notes: "10 PC-uri",
+  },
+  {
+    id: "r5",
+    name: "IE101",
+    faculty_id: "f1",
+    capacity: 72,
+    is_bookable: true,
+    is_field_verified: true,
+    access_notes: "Mereu deschisă",
+    has_projector: true,
+    board_types: ["blackboard"],
+    equipment_notes: "12 PC-uri",
+  },
 ];
 const GROUPS = [{ id: "g1", name: "Grupa 1", faculty_id: "f1" }];
 const ROOM_SCHEDULE = {
@@ -151,6 +175,39 @@ describe("timetable.js: the room description above the timetable", () => {
     expect($("tt-room-board").textContent).toBe("Unspecified");
     expect($("tt-room-access").textContent).toBe("Unspecified");
     expect($("tt-room-equipment").textContent).toBe("Unspecified");
+  });
+
+  it("translates the access and equipment phrases the seeding writes", async () => {
+    await setup("mode=room&faculty_id=f1&id=r4&date=2026-11-23");
+    expect($("tt-room-access").textContent).toBe("Key from the porter");
+    expect($("tt-room-equipment").textContent).toBe("10 PCs");
+  });
+
+  it("translates the other access phrase too", async () => {
+    await setup("mode=room&faculty_id=f1&id=r5&date=2026-11-23");
+    expect($("tt-room-access").textContent).toBe("Always open");
+    expect($("tt-room-equipment").textContent).toBe("12 PCs");
+  });
+
+  it("shows the notes an admin wrote as they are (D-012)", async () => {
+    await setup("mode=room&faculty_id=f1&id=r1&date=2026-11-23");
+    expect($("tt-room-access").textContent).toBe("Cheia la portar, parterul");
+    expect($("tt-room-equipment").textContent).toBe(
+      "24 PC-uri, 10 osciloscoape",
+    );
+  });
+
+  it("writes them again in the new language", async () => {
+    await setup("mode=room&faculty_id=f1&id=r4&date=2026-11-23");
+    window.UniSpaceI18n.setLanguage("ro");
+    window.UniSpaceI18n.apply(document.body);
+    document.dispatchEvent(new Event("unispace:langchange"));
+    await flush();
+    expect($("tt-room-access").textContent).toBe("Cheia la portar");
+    expect($("tt-room-equipment").textContent).toBe("10 PC-uri");
+    expect($("tt-room-projector").textContent).toBe("Da");
+    expect($("tt-room-board").textContent).toBe("Tablă albă");
+    window.UniSpaceI18n.setLanguage("en");
   });
 
   it("says unspecified when the room has no access notes", async () => {

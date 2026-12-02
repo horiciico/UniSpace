@@ -8,6 +8,11 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-03 · The room description under the timetable follows the language
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: the room description under a room's timetable (seats, projector, board, access, equipment) should respect i18n if possible; push to main.
+What I got: the labels, Yes/No and board names already followed the language (and are redrawn when it changes). What stayed Romanian were the access and equipment notes, which are free text (D-012). The three phrases the seeding script writes ("Mereu deschisă", "Cheia la portar", "N PC-uri") are now translated ("Always open", "Key from the porter", "N PCs"); any other note is shown as written. D-012 gets this exception and loses its Confirmed line. The admin table and editor still show the stored text.
+
 ## 2026-12-03 · The bump looks for a replacement room with the same boards
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: make sure the bump's search for an automatic replacement room also takes the new criteria, board and projector, into account. I answered questions first: a replacement needs all the board kinds of the current room (AND), a room with unspecified boards is never offered when a board is required, and the requirement is stored like seats and projector.

@@ -267,6 +267,9 @@ window.UniSpaceI18n.register("en", {
   "rooms.boardBlackboard": "Blackboard",
   "rooms.boardSmartboard": "Smartboard",
   "rooms.boardNone": "None",
+  "rooms.noteAlwaysOpen": "Always open",
+  "rooms.notePorterKey": "Key from the porter",
+  "rooms.notePcs": "{n} PCs",
   "rooms.boardHint":
     "Tick every kind in the room. Nothing ticked means unspecified.",
   "rooms.edit": "Edit",

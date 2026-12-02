@@ -146,7 +146,7 @@
 ## D-012 · Records from the backend are shown as they arrive, not translated in the frontend
 - **Status:** approved
 - **Date:** 2026-11-17
-- **Rule:** Courses, rooms, teachers, times of real classes and other records that come from the backend are displayed as received. They are not put in the dictionaries. Labels the frontend defines (headings, buttons, fields, notices, status words such as Free or Cancelled, weekday names, role names) are translated. Sample rows in the placeholder pages are data and stay as they are.
+- **Rule:** Courses, rooms, teachers, times of real classes and other records that come from the backend are displayed as received. They are not put in the dictionaries. Labels the frontend defines (headings, buttons, fields, notices, status words such as Free or Cancelled, weekday names, role names) are translated. Sample rows in the placeholder pages are data and stay as they are. One exception (user, 2026-12-03): on the room description under a room's timetable, the notes "Mereu deschisă", "Cheia la portar" and "N PC-uri" (the phrases the room seeding script writes) are translated; any other note is shown as written.
 - **Why:** The user decided this: the data changes with the backend, so a copy in the frontend would go stale.
 - **Rejected:** translating course and room names in the frontend
 - **Evidence:** frontend/pages/student/timetable.html, frontend/js/pages/timetable.js, frontend/pages/shared/index.html (sample cards)

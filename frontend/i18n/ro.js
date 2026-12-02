@@ -275,6 +275,9 @@ window.UniSpaceI18n.register("ro", {
   "rooms.boardBlackboard": "Tablă neagră",
   "rooms.boardSmartboard": "Tablă interactivă",
   "rooms.boardNone": "Fără tablă",
+  "rooms.noteAlwaysOpen": "Mereu deschisă",
+  "rooms.notePorterKey": "Cheia la portar",
+  "rooms.notePcs": "{n} PC-uri",
   "rooms.boardHint":
     "Bifează toate tipurile din sală. Nimic bifat înseamnă nespecificat.",
   "rooms.edit": "Editează",

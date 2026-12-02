@@ -353,6 +353,20 @@
     emptyNote.hidden = false;
   }
 
+  // Notes are free text an admin wrote and are shown as written (D-012), except the three phrases
+  // the room seeding writes ("Mereu deschisă", "Cheia la portar", "N PC-uri"): those are translated.
+  var NOTE_KEYS = {
+    "Mereu deschisă": "rooms.noteAlwaysOpen",
+    "Cheia la portar": "rooms.notePorterKey",
+  };
+
+  function noteText(text) {
+    if (!text) return t("rooms.unspecified");
+    if (NOTE_KEYS[text]) return t(NOTE_KEYS[text]);
+    var pcs = /^(\d+) PC-uri$/.exec(text);
+    return pcs ? t("rooms.notePcs", { n: pcs[1] }) : text;
+  }
+
   // The room's description above the timetable (room view only): seats, projector, boards, access
   // and equipment notes, as the admin set them (C-003). Anything not set reads "Unspecified".
   function renderRoomDescription() {
@@ -372,8 +386,8 @@
     roomBoard.textContent = room.boardTypes.length
       ? room.boardTypes.map((kind) => t(BOARD_KEYS[kind])).join(", ")
       : unspecified;
-    roomAccess.textContent = room.accessNotes || unspecified;
-    roomEquipment.textContent = room.equipmentNotes || unspecified;
+    roomAccess.textContent = noteText(room.accessNotes);
+    roomEquipment.textContent = noteText(room.equipmentNotes);
   }
 
   function showBody() {
