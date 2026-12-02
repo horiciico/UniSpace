@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MOCK · DS-unispace-home · draft</title>
+    <!-- Mock only: the real page is frontend/pages/shared/index.html, filled by js/pages/home.js. -->
+    <link rel="stylesheet" href="../../../frontend/styles/tokens.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/base.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/header.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/buttons.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/pills.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/cards.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/tables-and-lists.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/notice.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/hero.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/utilities.css" />
+    <style>
+      /* Mock scaffolding only. */
+      .mock-bar { display: flex; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--color-warning-bg); color: var(--color-warning-text); flex-wrap: wrap; }
+      .mock-label { margin: var(--space-8) 0 var(--space-2); font-size: var(--text-sm); font-weight: 700; color: var(--color-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+      .mock-state { border-top: 1px dashed var(--color-border); padding-top: var(--space-4); }
+    </style>
+  </head>
+  <body>
+    <div class="mock-bar">
+      <strong>Draft mock, not built.</strong>
+      <span>Needs your confirmation before the home page is rebuilt (DESIGN.md). The header and footer are not drawn. Light and dark: toggle the theme.</span>
+      <button class="btn btn-small" type="button" onclick="var d=document.documentElement;d.dataset.theme=d.dataset.theme==='dark'?'light':'dark'">Toggle light / dark</button>
+    </div>
+    <main id="main" class="container">
+      <p class="mock-label">1 · Student</p>
+      <div class="mock-state">
+      <section class="hero"><div>
+        <p class="eyebrow">Welcome back, Ana</p>
+        <h1>Know where your lecture is.</h1>
+        <p class="hero__lead">Your classes today, your latest room requests and the free rooms, at a glance.</p>
+        <div class="btn-group"><a class="btn btn-primary" href="#">Open the timetable</a><a class="btn btn-accent" href="#">Free rooms now</a></div>
+      </div></section>
+      <section class="section"><div class="card-grid card-grid--2"><div class="card"><h3>Today · Group ISM_31/1 · odd week</h3><ul class="list"><li><span>08:00 · Analysis I (lecture) <span class="pill pill--info">Next</span></span><span class="tag">A101</span></li><li><span>12:00 · Databases (seminar)</span><span class="tag">B204</span></li><li><span>16:00 · Web programming (lab)</span><span class="tag">L2</span></li></ul><div class="card__actions"><a class="btn btn-small" href="#">Full week</a> <a class="btn btn-small btn-ghost" href="#">Subscribe in your calendar</a></div></div><div class="card"><h3>Your last 5 booking requests</h3><ul class="list"><li><span><strong>Board games night</strong> · Thu 17 Dec, 18:00–20:00 · A101</span><span class="pill pill--pending">Pending</span></li><li><span><strong>Workshop</strong> · Tue 15 Dec, 14:00–16:00 · B204</span><span class="pill pill--approved">Approved</span></li><li><span><strong>Meeting</strong> · Mon 14 Dec, 10:00–12:00 · L1</span><span class="pill pill--rejected">Rejected</span></li><li><span><strong>Study group</strong> · Fri 11 Dec, 16:00–18:00 · B101</span><span class="pill pill--approved">Approved</span></li><li><span><strong>Quiz</strong> · Wed 9 Dec, 12:00–14:00 · A202</span><span class="pill pill--busy">Cancelled</span></li></ul><div class="card__actions"><a class="link-arrow" href="#">All my bookings</a> <a class="btn btn-small" href="#">Request a room</a></div></div></div></section>
+      <section class="section"><div class="card__meta"><h2>Free right now</h2><a class="link-arrow" href="#">See all free rooms</a></div>
+        <div class="card-grid card-grid--3">
+          <a class="card card--link" href="#"><div class="card__meta"><span class="room-icon" aria-hidden="true">A1</span><span class="pill pill--free">Free now</span></div><h3>Room A101</h3><p class="muted">120 seats · projector · whiteboard</p><span class="tag">Free until 16:00</span></a>
+          <a class="card card--link" href="#"><div class="card__meta"><span class="room-icon" aria-hidden="true">B2</span><span class="pill pill--free">Free now</span></div><h3>Room B204</h3><p class="muted">60 seats · projector</p><span class="tag">Free until 14:30</span></a>
+          <a class="card card--link" href="#"><div class="card__meta"><span class="room-icon" aria-hidden="true">L1</span><span class="pill pill--free">Free now</span></div><h3>Lab L1</h3><p class="muted">24 seats</p><span class="tag">Free until 21:10</span></a>
+        </div></section>
+      <section class="section"><div class="card-grid card-grid--2"><div class="card"><h3>Latest announcements</h3><ul class="list"><li><span><strong>Databases</strong> · lecture moved to Thursday 10:00</span><span class="pill pill--soon">Changed</span></li><li><span><strong>Analysis I</strong> · seminar cancelled this week</span><span class="pill pill--busy">Cancelled</span></li></ul><div class="card__actions"><a class="link-arrow" href="#">All announcements</a></div></div></div></section>
+      <section class="section"><h2>How a booking works</h2><ol class="steps">
+        <li><div><strong>Request a room.</strong><p class="muted">Pick a room, a time and your activity. UniSpace checks for conflicts before you send it.</p></div></li>
+        <li><div><strong>An admin reviews it.</strong><p class="muted">Courses and exams always win. A higher-priority activity can bump a booking, and the bumped booking gets an alternative room.</p></div></li>
+        <li><div><strong>You get a confirmation.</strong><p class="muted">The room appears in your organization's calendar and in the room's timetable.</p></div></li>
+      </ol></section>
+      </div>
+      <p class="mock-label">2 · Professor (Today shows their own classes). A student organization gets the same page without Today and without announcements</p>
+      <div class="mock-state">
+      <section class="hero"><div>
+        <p class="eyebrow">Welcome back, Dr. Ionescu</p>
+        <h1>Your week and your rooms.</h1>
+        <p class="hero__lead">Your classes today, your latest room requests and the free rooms, at a glance.</p>
+        <div class="btn-group"><a class="btn btn-primary" href="#">Open the timetable</a><a class="btn btn-accent" href="#">Free rooms now</a></div>
+      </div></section>
+      <section class="section"><div class="card-grid card-grid--2"><div class="card"><h3>Today · your classes</h3><ul class="list"><li><span>10:00 · Analysis I (lecture) <span class="pill pill--info">Next</span></span><span class="tag">A101 · ISM_31/1</span></li><li><span>14:00 · Analysis I (seminar)</span><span class="tag">B204 · ISM_31/2</span></li></ul><div class="card__actions"><a class="btn btn-small" href="#">Full week</a></div></div><div class="card"><h3>Your last 5 booking requests</h3><ul class="list"><li><span><strong>Board games night</strong> · Thu 17 Dec, 18:00–20:00 · A101</span><span class="pill pill--pending">Pending</span></li><li><span><strong>Workshop</strong> · Tue 15 Dec, 14:00–16:00 · B204</span><span class="pill pill--approved">Approved</span></li><li><span><strong>Meeting</strong> · Mon 14 Dec, 10:00–12:00 · L1</span><span class="pill pill--rejected">Rejected</span></li><li><span><strong>Study group</strong> · Fri 11 Dec, 16:00–18:00 · B101</span><span class="pill pill--approved">Approved</span></li><li><span><strong>Quiz</strong> · Wed 9 Dec, 12:00–14:00 · A202</span><span class="pill pill--busy">Cancelled</span></li></ul><div class="card__actions"><a class="link-arrow" href="#">All my bookings</a> <a class="btn btn-small" href="#">Request a room</a></div></div></div></section>
+      <section class="section"><div class="card__meta"><h2>Free right now</h2><a class="link-arrow" href="#">See all free rooms</a></div>
+        <div class="card-grid card-grid--3">
+          <a class="card card--link" href="#"><div class="card__meta"><span class="room-icon" aria-hidden="true">A1</span><span class="pill pill--free">Free now</span></div><h3>Room A101</h3><p class="muted">120 seats · projector · whiteboard</p><span class="tag">Free until 16:00</span></a>
+          <a class="card card--link" href="#"><div class="card__meta"><span class="room-icon" aria-hidden="true">B2</span><span class="pill pill--free">Free now</span></div><h3>Room B204</h3><p class="muted">60 seats · projector</p><span class="tag">Free until 14:30</span></a>
+          <a class="card card--link" href="#"><div class="card__meta"><span class="room-icon" aria-hidden="true">L1</span><span class="pill pill--free">Free now</span></div><h3>Lab L1</h3><p class="muted">24 seats</p><span class="tag">Free until 21:10</span></a>
+        </div></section>
+      <section class="section"><div class="card-grid card-grid--2"><div class="card"><h3>Latest announcements</h3><ul class="list"><li><span><strong>Databases</strong> · lecture moved to Thursday 10:00</span><span class="pill pill--soon">Changed</span></li><li><span><strong>Analysis I</strong> · seminar cancelled this week</span><span class="pill pill--busy">Cancelled</span></li></ul><div class="card__actions"><a class="link-arrow" href="#">All announcements</a></div></div></div></section>
+      <section class="section"><h2>How a booking works</h2><ol class="steps">
+        <li><div><strong>Request a room.</strong><p class="muted">Pick a room, a time and your activity. UniSpace checks for conflicts before you send it.</p></div></li>
+        <li><div><strong>An admin reviews it.</strong><p class="muted">Courses and exams always win. A higher-priority activity can bump a booking, and the bumped booking gets an alternative room.</p></div></li>
+        <li><div><strong>You get a confirmation.</strong><p class="muted">The room appears in your organization's calendar and in the room's timetable.</p></div></li>
+      </ol></section>
+      </div>
+      <p class="mock-label">3 · Admin (no booking steps, no own requests)</p>
+      <div class="mock-state">
+      <section class="hero"><div>
+        <p class="eyebrow">Welcome back, Admin</p>
+        <h1>Requests waiting for you.</h1>
+        <p class="hero__lead">What needs a decision, and which rooms are free now.</p>
+        <div class="btn-group"><a class="btn btn-primary" href="#">Review requests</a><a class="btn btn-accent" href="#">Free rooms now</a></div>
+      </div></section>
+      <div class="stat-grid" style="margin-bottom:var(--space-5)"><div class="stat"><div class="stat__value">7</div><div class="stat__label">pending requests</div></div><div class="stat"><div class="stat__value">5</div><div class="stat__label">free right now</div></div><div class="stat"><div class="stat__value">12</div><div class="stat__label">rooms you can book</div></div></div>
+      <section class="section"><div class="card-grid card-grid--2"><div class="card"><h3>Pending requests · 7 waiting</h3><ul class="list"><li><span><strong>Board games night</strong> · Thu 17 Dec, 18:00–20:00 · A101<br><span class="muted">ASIS (student organization)</span></span><span class="tag">asked 2 days ago</span></li><li><span><strong>Extra seminar</strong> · Fri 18 Dec, 10:00–12:00 · B204<br><span class="muted">Ana Pop (student)</span></span><span class="tag">asked yesterday</span></li><li><span><strong>Open day</strong> · Mon 21 Dec, 09:00–13:00 · Aula<br><span class="muted">Dr. Ionescu (professor)</span></span><span class="tag">asked today</span></li></ul><div class="card__actions"><a class="btn btn-small btn-primary" href="#">Review requests</a></div></div><div class="card"><h3>Latest announcements</h3><ul class="list"><li><span><strong>Databases</strong> · lecture moved to Thursday 10:00</span><span class="pill pill--soon">Changed</span></li><li><span><strong>Analysis I</strong> · seminar cancelled this week</span><span class="pill pill--busy">Cancelled</span></li></ul><div class="card__actions"><a class="link-arrow" href="#">All announcements</a></div></div></div></section>
+      <section class="section"><div class="card__meta"><h2>Free right now</h2><a class="link-arrow" href="#">See all free rooms</a></div>
+        <div class="card-grid card-grid--3">
+          <a class="card card--link" href="#"><div class="card__meta"><span class="room-icon" aria-hidden="true">A1</span><span class="pill pill--free">Free now</span></div><h3>Room A101</h3><p class="muted">120 seats · projector · whiteboard</p><span class="tag">Free until 16:00</span></a>
+          <a class="card card--link" href="#"><div class="card__meta"><span class="room-icon" aria-hidden="true">B2</span><span class="pill pill--free">Free now</span></div><h3>Room B204</h3><p class="muted">60 seats · projector</p><span class="tag">Free until 14:30</span></a>
+          <a class="card card--link" href="#"><div class="card__meta"><span class="room-icon" aria-hidden="true">L1</span><span class="pill pill--free">Free now</span></div><h3>Lab L1</h3><p class="muted">24 seats</p><span class="tag">Free until 21:10</span></a>
+        </div></section>
+      </div>
+      <p class="mock-label">4 · States: a student with no group, an empty list, a load failure, loading</p>
+      <div class="mock-state">
+        <div class="card-grid card-grid--2">
+          <div class="card"><h3>Today</h3><p class="notice">You have not chosen your faculty and group yet. <a href="#">Choose them in your Profile</a> to see your classes here.</p></div>
+          <div class="card"><h3>Your last 5 booking requests</h3><p class="muted">You have not requested a room yet.</p><div class="card__actions"><a class="btn btn-small" href="#">Request a room</a></div></div>
+          <div class="card"><h3>Free right now</h3><p class="notice notice--error" role="alert">The free rooms could not be loaded. Try again in a moment.</p></div>
+          <div class="card"><h3>Latest announcements</h3><p class="muted">Loading…</p></div>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
