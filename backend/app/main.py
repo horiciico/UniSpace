@@ -12,6 +12,7 @@ from app.routers import (
     admin_bookings,
     admin_data_import,
     admin_users,
+    announcements,
     auth,
     bookings,
     calendar,
@@ -62,6 +63,7 @@ app.include_router(lookups.router)
 app.include_router(schedule.router)
 app.include_router(professors.router)
 app.include_router(study_profile.router)
+app.include_router(announcements.router)
 app.include_router(bookings.router)
 app.include_router(calendar.router)
 app.include_router(admin_bookings.router)

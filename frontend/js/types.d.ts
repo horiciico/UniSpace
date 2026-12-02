@@ -15,6 +15,9 @@ interface Window {
     classrooms(facultyId?: string): Promise<any[]>;
     freeClassrooms(params: Record<string, any>): Promise<any[]>;
     schedule(params: Record<string, any>): Promise<any>;
+    announcements(params?: Record<string, any>): Promise<any[]>;
+    postAnnouncement(body: Record<string, any>): Promise<any>;
+    deleteAnnouncement(id: string): Promise<any>;
     calendarSemester(): Promise<any>;
     calendarToken(): Promise<any>;
     regenerateCalendarToken(): Promise<any>;

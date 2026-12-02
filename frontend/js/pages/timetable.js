@@ -54,6 +54,8 @@
   var examButton = document.getElementById("tt-exam");
   var scheduleButton = document.getElementById("tt-schedule");
   var periodNote = document.getElementById("tt-period");
+  var notices = document.getElementById("tt-notices");
+  var noticesList = document.getElementById("tt-notices-list");
   var periodPill = document.getElementById("tt-period-pill");
   var periodText = document.getElementById("tt-period-text");
   var periodMore = document.getElementById("tt-period-more");
@@ -161,6 +163,7 @@
     statusKey: "",
     statusError: false,
     requestNumber: 0,
+    noticeRequest: 0,
     entityRequestNumber: 0,
     // "Orarul meu" (mode mine) is for professors only: the tab shows once the role is known,
     // and a link that asks for it opens it only for a professor (wantMine).
@@ -486,6 +489,59 @@
     emptyNote.hidden = true;
   }
 
+  // The announcements dated in the shown week, above the grid: for the viewed group, or for the
+  // professor's own week. Other views have none. A failure leaves the notice hidden.
+  var NOTICE_KINDS = {
+    note: "announce.kindNote",
+    cancelled: "announce.kindCancelled",
+    room_changed: "announce.kindRoomChanged",
+    moved: "announce.kindMoved",
+    exam: "announce.kindExam",
+  };
+
+  function loadNotices() {
+    var request = ++state.noticeRequest;
+    notices.hidden = true;
+    var params = {
+      date_from: isoDate(state.monday),
+      date_to: isoDate(addDays(state.monday, 6)),
+    };
+    if (state.mode === "group") params.group_id = state.entity.id;
+    else if (state.mode !== "mine") return;
+    api
+      .announcements(params)
+      .then((items) => {
+        if (request !== state.noticeRequest || !items.length) return;
+        noticesList.textContent = "";
+        items.forEach((item) => {
+          var row = document.createElement("li");
+          var head = document.createElement("span");
+          var pill = document.createElement("span");
+          pill.className = "pill";
+          pill.textContent = t(NOTICE_KINDS[item.kind]);
+          var title = document.createElement("strong");
+          title.textContent = item.title;
+          head.append(pill, " ", title);
+          var when = document.createElement("span");
+          when.className = "muted";
+          when.textContent = [
+            parseIso(item.event_date).toLocaleDateString(locale(), {
+              weekday: "short",
+              day: "numeric",
+              month: "short",
+            }),
+            item.groups.join(", "),
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          row.append(head, when);
+          noticesList.appendChild(row);
+        });
+        notices.hidden = false;
+      })
+      .catch(() => {});
+  }
+
   function loadMine() {
     var request = ++state.requestNumber;
     setStatus("timetable.loading");
@@ -508,6 +564,7 @@
         setStatus(data.activities.length ? "" : "timetable.noItems");
         drawGrid();
         showBody();
+        loadNotices();
       })
       .catch(() => {
         if (request !== state.requestNumber) return;
@@ -541,6 +598,7 @@
         drawGrid();
         renderRoomDescription();
         showBody();
+        loadNotices();
       })
       .catch((error) => {
         if (request !== state.requestNumber) return;

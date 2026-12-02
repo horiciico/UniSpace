@@ -16,7 +16,7 @@
 - Q-005 · Where and how is the platform deployed? · _answered_
 - Q-006 · Which lint and type-check tools should run? · _answered_
 - Q-007 · How do users sign in (university account, password, or both)? · _answered_
-- Q-008 · How is the semester customized (holidays, breaks, inverted-parity weeks)?
+- Q-008 · How is the semester customized (holidays, breaks, inverted-parity weeks)? · _answered_
 - Q-009 · How does a university (@ulbsibiu.ro) user get a role above STUDENT? · _answered_
 - Q-010 · Which days and rooms can an admin mark as off limits, and how is that stored? · _answered_
 - Q-011 · Does the app store all nine faculties, or only `dre`? · _answered_
@@ -79,12 +79,13 @@
 - **Superseded by:** D-020 and D-021 (2026-11-23). The answer above is kept for history.
 
 ## Q-008 · How is the semester customized (holidays, breaks, inverted-parity weeks)?
-- **Status:** open
-- **Blocks:** `CUSTOM` parity (a CHECK keeps it unusable), a weeks list on `activity`, and any `valid_from` / `valid_to` or semester table.
+- **Status:** answered
+- **Blocks:** nothing now. `CUSTOM` parity (a CHECK keeps it unusable) and a weeks list on `activity` stay unbuilt: the answer does not ask for them.
+- **Answer (user, 2026-12-03):** the admin customizes the academic calendar by programming the holidays, breaks and exam periods (the `academic_periods` rows, D-027 and D-028). Inverted-parity weeks are not of interest and are not built. The user has given this answer several times.
 - **Who answers:** the user (the user will answer later; the rest is still open)
 - **Answer (user, 2026-11-19, partly):** The active period (start and end) comes from the ULBS API, per planning unit (`planning_time_units`). Parity works by week, and the mapping is in Q-013. Still open: holidays, breaks, and inverted-parity weeks; and whether the CUSTOM parity and a weeks list are needed.
 - **Note (user, 2026-11-22):** will be configured later. Stays open until then.
-- **Proposed answer (agent, 2026-11-26, not confirmed):** holidays and breaks are `academic_periods` rows set by an admin (types TEACHING, EXAM_SESSION, HOLIDAY; per faculty or for all faculties, D-028). Inverted-parity weeks, CUSTOM parity and a weeks list stay open. D-028 is approved; the question stays `investigating`-open until you confirm.
+- **Proposed answer (agent, 2026-11-26, confirmed by the answer of 2026-12-03):** holidays and breaks are `academic_periods` rows set by an admin (types TEACHING, EXAM_SESSION, HOLIDAY; per faculty or for all faculties, D-028). Inverted-parity weeks, CUSTOM parity and a weeks list stay open. D-028 is approved; the question stays `investigating`-open until you confirm.
 
 ## Q-009 · How does a university (@ulbsibiu.ro) user get a role above STUDENT?
 - **Status:** answered

@@ -42,6 +42,8 @@ def test_all_tables_and_enums_registered() -> None:
         "bookings",
         "import_runs",
         "import_conflicts",
+        "announcements",
+        "announcement_groups",
     }
     assert [s.value for s in BookingStatus] == ["pending", "approved", "rejected", "cancelled"]
     assert [p.value for p in Priority] == [1, 2, 3, 4, 5]

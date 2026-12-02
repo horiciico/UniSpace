@@ -17,6 +17,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
+from app import announcements
 from app.auth import get_current_user
 from app.availability import day_availability, interval_availability
 from app.bump_api import BumpFields, BumpOptions
@@ -258,6 +259,9 @@ def move_activity(
         BumpOptions.of(body, dry_run, local_now(), background_tasks),
     )
     queue_move_emails(db, activity_id, body.original_date, new, background_tasks)
+    announcements.safely(
+        db, announcements.announce_move, activity_id, body.original_date, new, user
+    )
     return {
         "id": str(new.id),
         "original_date": body.original_date.isoformat(),
@@ -306,6 +310,7 @@ def schedule_exam_route(
         local_today(),
         BumpOptions.of(body, dry_run, local_now(), background_tasks),
     )
+    announcements.safely(db, announcements.announce_exam, exam, user)
     return {
         "id": str(exam.id),
         "title": exam.name,

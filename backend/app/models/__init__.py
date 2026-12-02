@@ -4,11 +4,13 @@ from app.models.academic_period import AcademicPeriod
 from app.models.activity import Activity
 from app.models.activity_exception import ActivityException
 from app.models.activity_group import ActivityGroup
+from app.models.announcement import Announcement, AnnouncementGroup
 from app.models.booking import Booking
 from app.models.classroom import Classroom
 from app.models.enums import (
     AcademicPeriodType,
     ActivityType,
+    AnnouncementKind,
     BoardType,
     BookingStatus,
     BookingSystemReason,
@@ -38,6 +40,9 @@ __all__ = [
     "ActivityException",
     "ActivityGroup",
     "ActivityType",
+    "Announcement",
+    "AnnouncementGroup",
+    "AnnouncementKind",
     "Booking",
     "BoardType",
     "BookingStatus",

@@ -8,6 +8,21 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-02 · Two low-severity review findings on PR #68
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: resolve the two low-severity problems the PR review found (the kind chips filtered only the newest 200 announcements in the browser; a title with a line break made every announcement email fail silently).
+What I got: the kind chip now asks the server (`kind=`) and reloads the list; the title validator rejects control characters (422), and the SMTP sender flattens line breaks in any subject. Tests first: a backend test for the title, an email-service test for the subject, a frontend test for the `kind` request. One existing test, "filters by kind and back to all", was updated because the server now does the filtering; it asserts the same result.
+
+## 2026-12-03 · The ledger lint runs in the GitHub workflow
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: add the ledger lint to the GitHub workflows, first on the profile branch, then moved to the announcements branch.
+What I got: a `Ledger Lint` job in `.github/workflows/tests.yml` that runs `python3 docs/agents/tools/ledger-lint.py` (check only, no `--fix`) on every push and pull request. I checked that it exits 1 on a broken index line and 0 on the clean ledger. The size warnings it prints do not fail it.
+
+## 2026-12-03 · Announcements
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: plan and build announcements. I answered questions first (professors post for their subject and some of its groups; an announcement is also made on its own when a class is moved or an exam is scheduled, and only the people affected see it; text with a kind and an optional date; a student sees their group's, a professor their subjects', an admin all; one email on posting, a marker in the timetable, the author can delete), then approved the plan, C-014 and D-041, and confirmed the page mock.
+What I got: `announcements` and `announcement_groups` (migration), `app/announcements.py` with the single visibility query, `/api/announcements` (list, post, delete), a bilingual email to the students of the groups, the two automatic announcements (they never fail the move or the exam), the Announcements page (moved from `pages/professor/` to `pages/shared/`, with the post form for professors and admins and a delete with confirmation), a notice above the timetable grid for announcements dated in the shown week, RO and EN texts, backend and frontend unit tests, an end-to-end spec with screenshots. Observation: scheduling an exam still emails nobody (it did not before either).
+
 ## 2026-12-03 · Professors can download and subscribe to their own timetable
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: can a professor also download or subscribe to their schedule? Yes, on the same branch.
