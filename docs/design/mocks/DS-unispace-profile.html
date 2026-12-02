@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MOCK · DS-unispace-profile · draft</title>
+    <!-- Mock only: the real page is frontend/pages/student/profile.html (replaces the Settings placeholder, students only). -->
+    <link rel="stylesheet" href="../../../frontend/styles/tokens.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/base.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/header.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/buttons.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/cards.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/tables-and-lists.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/forms.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/notice.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/utilities.css" />
+    <style>
+      /* Mock scaffolding only. Not for the real page. */
+      .mock-bar { display: flex; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--color-warning-bg); color: var(--color-warning-text); flex-wrap: wrap; }
+      .mock-label { margin: var(--space-7) 0 var(--space-2); font-size: var(--text-sm); font-weight: 700; color: var(--color-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+      .mock-state { border-top: 1px dashed var(--color-border); padding-top: var(--space-4); }
+    </style>
+  </head>
+  <body>
+    <div class="mock-bar">
+      <strong>Draft mock, not built.</strong>
+      <span>Needs your confirmation before the Profile page is built (DESIGN.md). Light and dark: toggle the theme.</span>
+      <button class="btn btn-small" type="button" onclick="var d=document.documentElement;d.dataset.theme=d.dataset.theme==='dark'?'light':'dark'">Toggle light / dark</button>
+    </div>
+
+    <main id="main" class="container">
+      <p class="eyebrow">Profile</p>
+      <h1>Your profile</h1>
+      <p class="muted">Your faculty and group decide which timetable, announcements and calendar you see.</p>
+
+      <p class="mock-label">1 · The student's profile, as opened (saved values chosen)</p>
+      <div class="mock-state">
+        <section class="card" aria-labelledby="m-account">
+          <h2 id="m-account">Account</h2>
+          <dl class="tt-room mt-3">
+            <dt>Name</dt><dd>Student E2E</dd>
+            <dt>Email</dt><dd>student@ulbsibiu.ro</dd>
+            <dt>Role</dt><dd>Student</dd>
+          </dl>
+        </section>
+
+        <form class="card form-card mt-5" aria-labelledby="m-study">
+          <h2 id="m-study">Faculty and group</h2>
+          <div class="form-grid form-grid--2 mt-3">
+            <div class="field">
+              <label for="m-faculty">Faculty</label>
+              <select id="m-faculty"><option>Facultatea de Inginerie</option></select>
+            </div>
+            <div class="field">
+              <label for="m-group">Group</label>
+              <select id="m-group"><option>ISM_31/1</option></select>
+            </div>
+          </div>
+          <div class="card__actions">
+            <button class="btn btn-primary" type="submit" disabled>Save</button>
+          </div>
+        </form>
+      </div>
+
+      <p class="mock-label">2 · A new faculty chosen: the group must be chosen again, Save is on once it is</p>
+      <div class="mock-state">
+        <form class="card form-card">
+          <div class="form-grid form-grid--2">
+            <div class="field">
+              <label for="m2-faculty">Faculty</label>
+              <select id="m2-faculty"><option>Facultatea de Drept</option></select>
+            </div>
+            <div class="field">
+              <label for="m2-group">Group</label>
+              <select id="m2-group"><option>Choose your group</option></select>
+            </div>
+          </div>
+          <div class="card__actions">
+            <button class="btn btn-primary" type="submit" disabled>Save</button>
+          </div>
+        </form>
+        <form class="card form-card mt-3">
+          <div class="form-grid form-grid--2">
+            <div class="field">
+              <label for="m3-faculty">Faculty</label>
+              <select id="m3-faculty"><option>Facultatea de Drept</option></select>
+            </div>
+            <div class="field">
+              <label for="m3-group">Group</label>
+              <select id="m3-group"><option>EFS_AN1</option></select>
+            </div>
+          </div>
+          <div class="card__actions">
+            <button class="btn btn-primary" type="submit">Save</button>
+          </div>
+        </form>
+      </div>
+
+      <p class="mock-label">3 · States: saved, save failed, loading, lists that cannot load, a faculty with no groups</p>
+      <div class="mock-state">
+        <div class="notice" role="status">Saved. Your timetable now follows ISM_31/1.</div>
+        <div class="notice notice--error mt-3" role="alert">Your choice could not be saved. Try again in a moment.</div>
+        <div class="notice notice--error mt-3" role="alert">The faculties could not be loaded. <button class="btn btn-ghost" type="button">Try again</button></div>
+        <p class="muted mt-3">Loading…</p>
+        <p class="muted mt-3">This faculty has no groups yet.</p>
+      </div>
+    </main>
+  </body>
+</html>
