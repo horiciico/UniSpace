@@ -16,7 +16,7 @@
     });
     UI.buildHeader(currentUser);
     UI.fillUserName(currentUser);
-    UI.buildFooter();
+    UI.buildFooter(currentUser);
     UI.bindTheme();
   }
 
@@ -29,7 +29,7 @@
     currentUser = user;
     UI.buildHeader(user);
     UI.fillUserName(user);
-    UI.buildFooter();
+    UI.buildFooter(user);
     UI.bindTheme();
     UI.bindActions();
     built = true;

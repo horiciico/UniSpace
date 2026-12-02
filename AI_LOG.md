@@ -8,6 +8,12 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-02 · A background picture on every page, and a new footer
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: use `unispace_background.jpg` as the page background everywhere (landing page included) without touching the content or the cards; then replace the footer's "placeholder build" line with better content, the university name linking to the ULBS site, no contact info, and the language and theme toggles staying in the header.
+What I got: `body` in `base.css` now paints the picture behind everything (cards, header and dialogs keep their own surface colours). In the dark theme it shows as is; in the light theme the page colour covers 90% of it so text outside cards stays readable (one new value, `--page-veil`, in `tokens.css`; `DESIGN.md` is not updated yet, since a token change is a proposal). The footer now has the logo and name, "Timetables and room booking for your faculty.", the university name linking to https://www.ulbsibiu.ro/ro/ (new tab), two link columns by role (Timetable; Rooms and bookings, plus Admin for admins) and "© year UniSpace". A signed-out visitor gets the brand and the university only. `buildFooter` now takes the user. Tests: the old footer unit test was replaced (its behaviour changed on purpose) with five new ones; four e2e tests and screenshots light and dark.
+What I did with it: mock confirmed first, then built. `footer.note` and `footer.home` were removed from both dictionaries (no longer used); five new keys added in both languages.
+
 ## 2026-12-02 · "My schedule" tab for students
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: give a student a "My schedule" tab like the professor's, showing the timetable of the group saved at first login, with no faculty or group to pick.

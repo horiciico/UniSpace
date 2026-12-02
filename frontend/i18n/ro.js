@@ -21,9 +21,10 @@ window.UniSpaceI18n.register("ro", {
   "header.logout": "Deconectare",
   "header.language": "Limba",
   "header.profileMenu": "Profil utilizator",
-  "footer.note":
-    "UniSpace · versiune de probă · toate datele de pe ecran sunt date de probă",
-  "footer.home": "Acasă",
+  "footer.tagline": "Orare și rezervarea sălilor pentru facultatea ta.",
+  "footer.university": "Universitatea „Lucian Blaga” din Sibiu",
+  "footer.timetableHeading": "Orar",
+  "footer.roomsHeading": "Săli și rezervări",
   "footer.subscribe": "Abonează-te la orarul tău",
   "theme.auto": "Temă: automată",
   "theme.light": "Temă: luminoasă",
