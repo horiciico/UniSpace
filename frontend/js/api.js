@@ -78,6 +78,10 @@
     classrooms: (facultyId) => get("/classrooms", { faculty_id: facultyId }),
     freeClassrooms: (params) => get("/classrooms/free", params),
     schedule: (params) => get("/schedule", params),
+    calendarSemester: () => get("/calendar/semester"),
+    calendarToken: () => get("/calendar/ical-token"),
+    regenerateCalendarToken: () =>
+      send("POST", "/calendar/ical-token/regenerate"),
     // The signed-in professor's own week (C-009). Resolves with { linked, professor_id, week_start, week_end, activities }.
     professorTimetable: (weekStart) =>
       get("/professors/me/timetable", { week_start: weekStart }),

@@ -42,6 +42,7 @@
 - D-037 · The bump is planned as an all-or-nothing dry run, in a fixed search order
 - D-038 · End-to-end tests use Playwright, on the host, with their own Compose stack
 - D-039 · ULBS's timetable for a group decides which classes it also attends
+- D-040 · The calendar feed is public and protected by a personal secret token in its address
 
 ---
 
@@ -414,3 +415,14 @@
 - **Rejected:** following ULBS's parent links to the year (shows the wrong entries); a naming rule; separate attendance tables (a migration for the same view).
 - **Evidence:** etl/schedule/download.py (fetch_formation_classes), etl/schedule/loader.py (Attendance), etl/schedule/tests/test_formation_classes.py
 - **Source:** user (2026-11-30) · confidence high
+
+## D-040 · The calendar feed is public and protected by a personal secret token in its address
+- **Status:** approved
+- **Date:** 2026-12-03
+- **Rule:** The live calendar feed (`GET /api/calendar/feed/{token}.ics`, C-013) needs no session: its only credential is the user's `users.ical_token` (nullable, unique, 32 URL-safe random characters, made on first use). A wrong token is a 404. A user can replace it at any time, which stops the old address at once. The feed shows the user's group timetable and own approved bookings from 7 days ago to 60 days ahead. Anyone who has the address can read them: the page says not to share it.
+- **Why:** Google, Apple and Outlook calendars fetch the address on their own and cannot send a cookie or a header. A secret in the address is the usual way to give them access to one person's data.
+- **Accepted risk:** the token is in the request address, so it appears in the access logs of nginx, Caddy and uvicorn and in a browser's history. It is not masked there. It does not give access to anything but that user's timetable and bookings.
+- **Rejected:** a login for calendar apps (they cannot do it); a feed per group with no secret (it would also have to carry each student's bookings); a link that expires (a subscription would stop working).
+- **Evidence:** backend/app/routers/calendar.py, backend/app/models/user.py, backend/alembic/versions/20261203_f2b9d4c7a601_user_ical_token.py, infra/nginx/default.conf, backend/tests/test_calendar_ical.py
+- **Source:** user (2026-12-03) · confidence high
+- **Confirmed:** 2026-12-03
