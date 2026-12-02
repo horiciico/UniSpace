@@ -8,6 +8,16 @@ Each entry follows the same shape:
 
 ```
 
+## 2026-12-02 · The ledger files are split by topic
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: the decisions, contracts and questions files were over the 150-line limit the lint warns about; you asked me to split them with the topic grouping I proposed.
+What I got: 37 decisions in 6 topic files, 14 contracts in 4 and 21 answered questions in 4, under `docs/agents/decisions/`, `contracts/` and `questions/`. The main files now hold only the index, grouped by topic (about 55 lines each); the two open questions (Q-022, Q-023) stay in `OPEN-QUESTIONS.md`. A script checked that all 74 entries are byte-for-byte unchanged, so every ID, status and Confirmed date is kept. The lint passes with no size warning. `PATTERNS.md` (137 lines) is not split yet.
+
+## 2026-12-02 · The ledger: confirmations, three answered questions, two new questions
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: I listed what the ledger needed (entries without a Confirmed date, two decisions still `proposed`, three open questions, missing candidate patterns). You approved the decisions and contracts and answered Q-014, Q-018 and Q-019.
+What I got: Confirmed dates on D-003, D-012, D-020, D-036, D-039, D-040, C-003, C-007, C-010 and C-013; D-009 and D-010 promoted from `proposed` to `approved` (the code already followed them) and confirmed. Q-014 answered: the admin blocks whole days for holidays and breaks (no partial days at faculty or university level); an official faculty event is a separate thing, an admin's room booking of any length, limited only by availability. Q-018 answered: a moved occurrence blocks its new room, and I found it already implemented (a move creates a one-off activity in the new room). Q-019 answered: half-hour steps apply to exams only. New open questions Q-022 (announcements for groups whose classes a student attends) and Q-023 (an email when an exam is scheduled), and candidate patterns PATTERN-013 and PATTERN-014.
+
 ## 2026-12-03 · Profile page for students, no Settings for anyone else
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: remove the Settings page for every role except students; for them it becomes a Profile page, in the same place in the profile menu, where they edit their faculty and group. I approved the plan and confirmed the page mock.
