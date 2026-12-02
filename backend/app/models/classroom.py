@@ -21,6 +21,17 @@ if TYPE_CHECKING:
     from app.models.activity import Activity
 
 
+# A list of board kinds in a column: a room's boards, or what a booking or activity needs (D-036).
+BOARD_TYPES = ARRAY(
+    Enum(
+        BoardType,
+        name="board_type",
+        create_type=False,
+        values_callable=lambda enum_cls: [m.value for m in enum_cls],
+    )
+)
+
+
 class Classroom(Base):
     __tablename__ = "classrooms"
     __table_args__ = (
@@ -47,16 +58,7 @@ class Classroom(Base):
     has_outlets: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     # Admin-managed, never set by the ETL. A room can have several kinds of board.
     # NULL = unspecified; ["none"] = no board.
-    board_types: Mapped[list[BoardType] | None] = mapped_column(
-        ARRAY(
-            Enum(
-                BoardType,
-                name="board_type",
-                create_type=False,
-                values_callable=lambda enum_cls: [m.value for m in enum_cls],
-            )
-        )
-    )
+    board_types: Mapped[list[BoardType] | None] = mapped_column(BOARD_TYPES)
     # Admin-managed, never set by the ETL: how to get into the room, written in plain words.
     access_notes: Mapped[str | None] = mapped_column(String(255))
     # Admin-managed free-text inventory, never set by the ETL, e.g. "24 PCs, 10 oscilloscopes".

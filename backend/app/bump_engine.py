@@ -40,6 +40,7 @@ class Room:
     faculty_id: uuid.UUID | None  # None = campus, its own "faculty" for the search order
     capacity: int
     has_projector: bool
+    boards: frozenset[str] = frozenset()  # board kinds ('none' is no board); empty = unknown
 
 
 @dataclass(frozen=True)
@@ -68,6 +69,7 @@ class Item:
     professor_id: uuid.UUID | None = None
     group_ids: frozenset[uuid.UUID] = frozenset()
     exam_days: frozenset[date] = frozenset()  # exams: the days in every group's exam session
+    boards: frozenset[str] = frozenset()  # board kinds the replacement must all have
 
     @property
     def key(self) -> tuple[str, uuid.UUID, date]:
@@ -373,6 +375,7 @@ class _Search:
             for room in self.rooms
             if (item.seats is None or room.capacity >= item.seats)
             and (not item.projector or room.has_projector)
+            and item.boards <= room.boards
         ]
 
     def _keeps_time(self, item: Item, room: Room) -> bool:

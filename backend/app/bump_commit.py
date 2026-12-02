@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from app.bump_emails import queue_bump_emails
 from app.bump_engine import BumpPlan, Item, Placement, PlannedMove
 from app.bump_snapshot import dry_run
-from app.models import Activity, Booking, BookingStatus, BookingSystemReason, Status
+from app.models import Activity, BoardType, Booking, BookingStatus, BookingSystemReason, Status
 from app.planning import LOCAL_TZ, lock_schedule
 
 
@@ -116,6 +116,8 @@ def _move(db: Session, move: PlannedMove) -> None:
     # What it needed before the move (D-036). 1 = no minimum, so the new room's size is not taken.
     row.required_seats = item.seats if item.seats is not None else 1
     row.needs_projector = item.projector
+    # In the order of BoardType; [] = no board needed, so the new room's boards are not taken.
+    row.needs_boards = [kind for kind in BoardType if kind.value in item.boards]
 
 
 def _close(

@@ -90,6 +90,7 @@ def write_move(
         is_manually_modified=True,
         required_seats=activity.required_seats,
         needs_projector=activity.needs_projector,
+        needs_boards=activity.needs_boards,
     )
     db.add(new)
     db.flush()

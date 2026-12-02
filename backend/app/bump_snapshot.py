@@ -17,6 +17,7 @@ from app.bump_engine import BumpPlan, Item, Placement, Room, Snapshot, resolve
 from app.models import (
     Activity,
     ActivityGroup,
+    BoardType,
     Booking,
     BookingStatus,
     Classroom,
@@ -26,11 +27,21 @@ from app.planning import occurrences
 from app.room_eligibility import eligible_rooms
 
 
-def _requirements(row: Activity | Booking, room: Classroom) -> tuple[int | None, bool]:
+def _boards(kinds: list[BoardType] | None) -> frozenset[str]:
+    """The board kinds as names. "none" is no board, so it adds nothing."""
+    return frozenset(kind.value for kind in kinds or [] if kind != BoardType.NONE)
+
+
+def _requirements(
+    row: Activity | Booking, room: Classroom
+) -> tuple[int | None, bool, frozenset[str]]:
+    """What a replacement needs: the recorded values, else what the current room has (D-036)."""
     seats = row.required_seats if row.required_seats is not None else room.capacity
-    if row.needs_projector is not None:
-        return seats, row.needs_projector
-    return seats, room.has_projector is True
+    projector = (
+        row.needs_projector if row.needs_projector is not None else room.has_projector is True
+    )
+    boards = _boards(row.needs_boards if row.needs_boards is not None else room.board_types)
+    return seats, projector, boards
 
 
 def build_snapshot(db: Session, placement: Placement) -> Snapshot:
@@ -38,7 +49,9 @@ def build_snapshot(db: Session, placement: Placement) -> Snapshot:
     days = (placement.day, placement.day + timedelta(days=1))
     classrooms = {room.id: room for room in db.scalars(select(Classroom)).all()}
     rooms = [
-        Room(r.id, r.name, r.faculty_id, r.capacity, r.has_projector is True)
+        Room(
+            r.id, r.name, r.faculty_id, r.capacity, r.has_projector is True, _boards(r.board_types)
+        )
         for r in eligible_rooms(db, None, False)
         if r.capacity is not None
     ]
@@ -58,7 +71,7 @@ def build_snapshot(db: Session, placement: Placement) -> Snapshot:
         activity = o.activity
         assert o.start_time is not None and o.end_time is not None
         room = classrooms[activity.classroom_id]
-        seats, projector = _requirements(activity, room)
+        seats, projector, boards = _requirements(activity, room)
         own_groups = frozenset(groups[activity.id])
         exam_days = (
             frozenset(d for d in days if all_in_exam_session(db, d, list(own_groups)))
@@ -80,6 +93,7 @@ def build_snapshot(db: Session, placement: Placement) -> Snapshot:
                 activity.professor_id,
                 own_groups,
                 exam_days,
+                boards,
             )
         )
 
@@ -90,7 +104,7 @@ def build_snapshot(db: Session, placement: Placement) -> Snapshot:
     )
     for booking in db.scalars(bookings).all():
         room = classrooms[booking.classroom_id]
-        seats, projector = _requirements(booking, room)
+        seats, projector, boards = _requirements(booking, room)
         item = Item(
             "booking",
             booking.id,
@@ -102,6 +116,7 @@ def build_snapshot(db: Session, placement: Placement) -> Snapshot:
             room.faculty_id,
             seats,
             projector,
+            boards=boards,
         )
         (items if booking.status == BookingStatus.APPROVED else pending).append(item)
 
