@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MOCK · DS-unispace-timetable (student "My schedule") · draft</title>
+    <!-- Mock only: the real page is frontend/pages/student/timetable.html; this shows the new student tab. -->
+    <link rel="stylesheet" href="../../../frontend/styles/tokens.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/base.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/header.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/buttons.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/pills.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/cards.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/tables-and-lists.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/forms.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/notice.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/tabs-and-chips.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/components/timetable.css" />
+    <link rel="stylesheet" href="../../../frontend/styles/utilities.css" />
+    <style>
+      /* Mock scaffolding only. Not for the real page. */
+      .mock-bar { display: flex; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--color-warning-bg); color: var(--color-warning-text); flex-wrap: wrap; }
+      .mock-label { margin: var(--space-7) 0 var(--space-2); font-size: var(--text-sm); font-weight: 700; color: var(--color-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+      .mock-state { border-top: 1px dashed var(--color-border); padding-top: var(--space-4); }
+      .mock-grid { border: 1px dashed var(--color-border); border-radius: var(--radius-md, 12px); padding: var(--space-6); text-align: center; color: var(--color-muted); }
+    </style>
+  </head>
+  <body>
+    <div class="mock-bar">
+      <strong>Draft mock, not built.</strong>
+      <span>Needs your confirmation before the student "My schedule" tab is built (DESIGN.md). Light and dark: toggle the theme.</span>
+      <button class="btn btn-small" type="button" onclick="var d=document.documentElement;d.dataset.theme=d.dataset.theme==='dark'?'light':'dark'">Toggle light / dark</button>
+    </div>
+
+    <main id="main" class="container">
+      <p class="eyebrow">Timetable</p>
+      <h1>Weekly timetable</h1>
+
+      <p class="mock-label">1 · A student, "My schedule" tab: no faculty or group to pick, the week opens at once</p>
+      <div class="mock-state">
+        <div class="card__meta my-5 tt-controls">
+          <div class="tabs" role="tablist" aria-label="View by">
+            <button class="tab" role="tab" type="button" aria-selected="false">By group</button>
+            <button class="tab" role="tab" type="button" aria-selected="false">By professor</button>
+            <button class="tab" role="tab" type="button" aria-selected="false">By room</button>
+            <button class="tab" role="tab" type="button" aria-selected="true">My schedule</button>
+          </div>
+          <div class="chips tt-week" aria-label="Week navigation">
+            <button class="chip" type="button">← Previous</button>
+            <span class="chip tt-week-label">14 Dec – 20 Dec · Week 11 (odd)</span>
+            <button class="chip" type="button">Next →</button>
+            <button class="chip" type="button">Today</button>
+          </div>
+        </div>
+        <p class="muted">Showing group ISM_31/1 · Facultatea de Inginerie</p>
+        <div class="notice mb-3" role="status">
+          <p class="m-0"><strong>Announcements this week</strong></p>
+          <ul class="list">
+            <li><span><span class="pill pill--busy">Cancelled</span> <strong>Analysis I · seminar cancelled</strong></span><span class="muted">Thu 17 Dec · ISM_31/1</span></li>
+          </ul>
+          <p class="m-0"><a href="#">All announcements</a></p>
+        </div>
+        <div class="mock-grid">The week grid: exactly as in the group view (same blocks, details dialog, holiday and exam-session banner). No Move or Schedule exam buttons for a student.</div>
+      </div>
+
+      <p class="mock-label">2 · The same tab for a student who has not saved a group yet</p>
+      <div class="mock-state">
+        <div class="card__meta my-5 tt-controls">
+          <div class="tabs" role="tablist" aria-label="View by">
+            <button class="tab" role="tab" type="button" aria-selected="false">By group</button>
+            <button class="tab" role="tab" type="button" aria-selected="false">By professor</button>
+            <button class="tab" role="tab" type="button" aria-selected="false">By room</button>
+            <button class="tab" role="tab" type="button" aria-selected="true">My schedule</button>
+          </div>
+        </div>
+        <p class="notice">You have not chosen your faculty and group yet. <a href="#">Choose them in your Profile</a> to see your timetable here.</p>
+      </div>
+
+      <p class="mock-label">3 · Other states: loading and a load failure (as in the group view)</p>
+      <div class="mock-state">
+        <p class="muted">Loading the timetable…</p>
+        <p class="notice notice--error mt-3" role="alert">The timetable could not be loaded. Try again in a moment.</p>
+      </div>
+    </main>
+  </body>
+</html>
