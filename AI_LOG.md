@@ -8,18 +8,18 @@ Each entry follows the same shape:
 
 ```
 
-## 2026-12-03 · The README is brought up to date
-Tool: Claude Code, claude-sonnet-5-5
-What I asked: update the README, which had fallen behind.
-What I got: a rewritten `README.md` that matches `main`. It lists what works today by feature, the known gaps stated plainly (no history page for one-off changes, since the placeholder Changes page was removed, no bump response deadline, iCal not imported by hand into Google or Apple Calendar, 10 inventoried rooms), the stack and architecture, the real repository layout, how to run locally (admin sign-in, email and the data import), how to load the timetable with the ETL, the test commands (`test-all`, the ledger lint, the end-to-end suite, CI and the deploy), the roles and how each is given, the scheduling model, and the documentation map. Removed: the "work in progress" status, the general claim that pages hold sample data, and the roadmap of things already built. Checked against the code: the ports, the ETL commands, the sign-in rules (D-020, D-021, D-025), the email default and the CI jobs.
-What I did with it: the home page is described as real data, since it reached `main` (PR #79) while this was being written. The Changes page is described as removed (it is removed on its own branch, `chore/remove-changes-page`).
-
 ## 2026-12-02 · The home page shows real information for each role
 Tool: Claude Code, claude-sonnet-5-5
 What I asked: remove the placeholders from the frontend, above all the main page, and show what is useful at first glance for each role: the pending booking requests for an admin, the last 5 requests for professors and students, and anything else useful. You confirmed the blocks per role, asked to keep "How a booking works", and said the admin does not get a "latest changes" line.
 What I got: the home page no longer has any hand-typed sample (the four sample numbers, the three made-up rooms, the made-up day and announcements, and the out-of-date "Coming soon" block). A new `home.js` fills it from endpoints that already exist, so no backend change. A student sees today's classes of the saved group (next one marked), the last 5 booking requests with their status, three free rooms and the latest announcements; a professor the same with their own classes; a student organization the last 5 requests and the free rooms; an admin three real numbers (pending requests, rooms free now, rooms you can book), the 5 oldest pending requests with who asked, free rooms and announcements. Each block has its own loading, empty and error text. Removed: the `sample-badge` and `placeholder-card` styles and the dictionary keys nothing uses any more (`home.heroTitle`, `home.heroLead`, `home.statBookings`, `home.statBumps`, `home.weekTitle`, `home.soon*`, `common.sampleBadge`, `common.room`, `common.lab`, `status.freeAt`, `status.changed`); `home.statRooms` now reads "rooms you can book". 37 new keys in both languages. Tests: 36 unit tests (coverage stays 100%; the page asks for no free room outside the booking hours, which the backend answers with a 400 that the browser logs as an error) and 7 e2e tests (the smoke test now expects each role's own heading), with light and dark screenshots for a student and an admin.
 What I did with it: mock confirmed first, then built; all suites pass.
 
+
+## 2026-12-03 · The README is brought up to date
+Tool: Claude Code, claude-sonnet-5-5
+What I asked: update the README, which had fallen behind.
+What I got: a rewritten `README.md` that matches `main`. It lists what works today by feature, the known gaps stated plainly (no history page for one-off changes, since the placeholder Changes page was removed, no bump response deadline, iCal not imported by hand into Google or Apple Calendar, 10 inventoried rooms), the stack and architecture, the real repository layout, how to run locally (admin sign-in, email and the data import), how to load the timetable with the ETL, the test commands (`test-all`, the ledger lint, the end-to-end suite, CI and the deploy), the roles and how each is given, the scheduling model, and the documentation map. Removed: the "work in progress" status, the general claim that pages hold sample data, and the roadmap of things already built. Checked against the code: the ports, the ETL commands, the sign-in rules (D-020, D-021, D-025), the email default and the CI jobs.
+What I did with it: the home page is described as real data, since it reached `main` (PR #79) while this was being written. The Changes page is described as removed (it is removed on its own branch, `chore/remove-changes-page`).
 
 ## 2026-12-02 · A background picture on every page, and a new footer
 Tool: Claude Code, claude-sonnet-5-5
