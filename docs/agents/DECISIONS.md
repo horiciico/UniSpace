@@ -14,8 +14,8 @@
 - D-005 · Configuration comes from the environment; .env is never committed
 - D-006 · Primary keys are UUIDs; enums are native PostgreSQL enums
 - D-008 · day_of_week is an integer 1 to 7, Monday = 1
-- D-009 · Login is a signed HttpOnly session cookie, 8 hours · _proposed_
-- D-010 · Pages are gated by nginx, not by JavaScript · _proposed_
+- D-009 · Login is a signed HttpOnly session cookie, 8 hours
+- D-010 · Pages are gated by nginx, not by JavaScript
 - D-011 · The interface is in Romanian and English, from one dictionary per language
 - D-012 · Records from the backend are shown as they arrive, not translated in the frontend
 - D-014 · Parity is by week number: 0 ALL, 1 ODD, 2 EVEN
@@ -69,6 +69,7 @@
 
 ## D-003 · Frontend is plain HTML, CSS and JavaScript
 - **Status:** approved
+- **Confirmed:** 2026-12-02
 - **Date:** 2026-11-11
 - **Rule:** The frontend is static HTML, CSS and JS in `frontend/`, served by nginx.
 - **Why:** The user chose the usual HTML, CSS and JS for the frontend.
@@ -118,7 +119,8 @@
 - **Confirmed:** 2026-11-12
 
 ## D-009 · Login is a signed HttpOnly session cookie, 8 hours
-- **Status:** proposed
+- **Status:** approved
+- **Confirmed:** 2026-12-02
 - **Date:** 2026-11-16
 - **Rule:** Sign-in sets Starlette's signed session cookie (`SessionMiddleware`): HttpOnly, SameSite=Lax, 8-hour lifetime, Secure when `COOKIE_SECURE=true`. No JWT for now. The cookie holds `user_id` only.
 - **Why:** Authlib needs the session cookie for the OAuth state anyway; one mechanism, no extra library. The user said a separate JWT is "not yet".
@@ -127,7 +129,8 @@
 - **Source:** user (cookie flags, lifetime proposed by the agent) · confidence medium
 
 ## D-010 · Pages are gated by nginx, not by JavaScript
-- **Status:** proposed
+- **Status:** approved
+- **Confirmed:** 2026-12-02
 - **Date:** 2026-11-16
 - **Rule:** nginx serves a frontend page only after `auth_request` to the backend (`/auth/me`; `/auth/admin` for `/admin/`) succeeds. Signed out goes to `/login`; a non-admin on `/admin/` goes to `/`. Public: `/login`, `/styles/`, `/components/`, `/js/`, `/i18n/`, `/health`, `/auth/`. Client scripts never decide access.
 - **Why:** The static files are public on the server, so a script gate is only cosmetic. The user wants the app reachable only when signed in, also by typing a URL.
@@ -147,6 +150,7 @@
 
 ## D-012 · Records from the backend are shown as they arrive, not translated in the frontend
 - **Status:** approved
+- **Confirmed:** 2026-12-02
 - **Date:** 2026-11-17
 - **Rule:** Courses, rooms, teachers, times of real classes and other records that come from the backend are displayed as received. They are not put in the dictionaries. Labels the frontend defines (headings, buttons, fields, notices, status words such as Free or Cancelled, weekday names, role names) are translated. Sample rows in the placeholder pages are data and stay as they are. One exception (user, 2026-12-03): on the room description under a room's timetable, the notes "Mereu deschisă", "Cheia la portar" and "N PC-uri" (the phrases the room seeding script writes) are translated; any other note is shown as written.
 - **Why:** The user decided this: the data changes with the backend, so a copy in the frontend would go stale.
@@ -216,6 +220,7 @@
 
 ## D-020 · Role on every sign-in: professor list, then university address, otherwise rejected
 - **Status:** approved
+- **Confirmed:** 2026-12-02
 - **Date:** 2026-11-23
 - **Rule:** On every Google sign-in the email is normalized (stripped, lower-case) and the role is resolved in this order:
   1. the email is in `professors` → PROFESSOR, on any domain; `users.professor_id` is set to the professor's id;
@@ -373,6 +378,7 @@
 
 ## D-036 · Room requirements are stored on bookings and activities; what a replacement room needs
 - **Status:** approved
+- **Confirmed:** 2026-12-02
 - **Date:** 2026-12-01
 - **Rule:** `bookings` and `activities` hold nullable `required_seats` (above 0), `needs_projector` and `needs_boards` (a list of board kinds). NULL means the values of the current room (for boards: the kinds the room has, "none" counting as no board; an empty list is no board needed). A replacement room must be bookable, have a known capacity of at least the required seats, have a known projector when one is required, and have every required board kind known to be there (an AND; a room with unspecified boards never matches).
 - **Why:** The replacement search of the priority bump system needs recorded requirements (user, 2026-12-01). Stored on activities too, so a move into a larger room does not raise what is required later. Boards added on 2026-12-03 (user: all boards of the current room, unknown boards not allowed, stored like the others).
@@ -410,6 +416,7 @@
 
 ## D-039 · ULBS's timetable for a group decides which classes it also attends
 - **Status:** approved
+- **Confirmed:** 2026-12-02
 - **Date:** 2026-11-30
 - **Rule:** The schedule import links a group or subgroup (ULBS levels 0 and 1) to every class that ULBS's timetable for it lists, besides its own entries, except classes of its own subgroups. Year formations are not asked, and no year or name is worked out. A group whose timetable cannot be read keeps its links and is reported. These added links are not part of a class's identity (D-032). Admin-edited classes are not written; the groups they miss are reported.
 - **Why:** Courses shared by a year are registered to the year formation, so a subgroup's timetable showed only its labs. The weekly schedule also holds entries that ULBS's own subgroup timetable leaves out and that a student of ISM_31/1 confirmed are wrong. The user chose the subgroup's timetable as the answer (2026-11-30).
@@ -419,6 +426,7 @@
 
 ## D-040 · The calendar feed is public and protected by a personal secret token in its address
 - **Status:** approved
+- **Confirmed:** 2026-12-02
 - **Date:** 2026-12-03
 - **Rule:** The live calendar feed (`GET /api/calendar/feed/{token}.ics`, C-013) needs no session: its only credential is the user's `users.ical_token` (nullable, unique, 32 URL-safe random characters, made on first use). A wrong token is a 404. A user can replace it at any time, which stops the old address at once. The feed shows the user's group timetable (a professor's own classes) and own approved bookings from 7 days ago to 60 days ahead. Anyone who has the address can read them: the page says not to share it.
 - **Why:** Google, Apple and Outlook calendars fetch the address on their own and cannot send a cookie or a header. A secret in the address is the usual way to give them access to one person's data.

@@ -18,6 +18,8 @@
 - PATTERN-010 · Take the schedule lock before a clash check · candidate
 - PATTERN-011 · A shared panel is a script that draws into a container its caller gives it · candidate
 - PATTERN-012 · An end-to-end scene is a seed scenario, and each test starts from it · candidate
+- PATTERN-013 · A side effect after a saved change runs through a wrapper that never fails the request · candidate
+- PATTERN-014 · A new screen starts from a confirmed mock and ends with an end-to-end spec that takes its screenshots · candidate
 
 ---
 
@@ -116,4 +118,20 @@
 - **How:** Add a function to `SCENARIOS` in `backend/scripts/seed_e2e.py` that writes the rows, dated from `weeks`, and returns their ids. The spec asks for it with `test.use({ scenario: "<name>" })`, reads `seed.scenario`, and acts as people through `as(role)`. Do not build the scene through the interface unless that is what is tested.
 - **Example:** backend/scripts/seed_e2e.py (`cascade`), e2e/tests/04-bump-cascade.spec.ts
 - **Why:** Every test starts from the same known state, with no order between tests.
+- **Source:** code · confidence medium
+
+## PATTERN-013 · A side effect after a saved change runs through a wrapper that never fails the request
+- **Status:** candidate
+- **Use when:** a change (a move, an exam, a bump) is saved and something follows from it: emails, an automatic announcement.
+- **How:** Do the side effect only after the commit, inside a wrapper that catches every exception, rolls the session back, and logs the error's type only (no address, no title). Emails are queued on the request's `BackgroundTasks`. A failure in the side effect leaves the saved change as it is.
+- **Example:** `backend/app/bump_emails.py` (`_safely`), `backend/app/announcements.py` (`safely`, used in `backend/app/routers/professors.py`)
+- **Why:** The user's change succeeded; a broken email or announcement must not make the request fail or hide the result.
+- **Source:** code · confidence medium
+
+## PATTERN-014 · A new screen starts from a confirmed mock and ends with an end-to-end spec that takes its screenshots
+- **Status:** candidate
+- **Use when:** a page is added or its layout changes.
+- **How:** Draw `docs/design/mocks/DS-<name>.html` from the existing tokens and components, screenshot it light and dark, and stop for the user's confirmation. Build the page from the confirmed mock. Add an end-to-end spec whose last test saves the page's screenshots (light and dark) to `docs/design/screens/DS-<name>.*.png`, then add or update the `DS-` entry in `docs/design/registry.yaml`.
+- **Example:** `e2e/tests/11-calendar-export.spec.ts`, `e2e/tests/12-announcements.spec.ts`, `e2e/tests/13-student-profile.spec.ts`
+- **Why:** The user confirms what the page looks like before it is built, and the screenshots are made the same way each time.
 - **Source:** code · confidence medium

@@ -53,6 +53,7 @@
 
 ### C-003 · Timetable and free-room API (/api/*)
 - **Status:** approved
+- **Confirmed:** 2026-12-02
 - **Interface:** HTTP JSON on the backend, same origin, through nginx at `/api/`. Signed in only: nginx checks `/auth/me` first and answers a signed-out request with 401 (no redirect). Every route is `GET`.
 - **Consumers:** `frontend/js/api.js` (the only fetch wrapper); `frontend/js/pages/free.js` (Liber acum); `frontend/js/pages/timetable.js` (Orar); `infra/nginx/default.conf` (the gate).
 - **Shape:**
@@ -122,6 +123,7 @@
 
 ### C-007 · Admin room attributes API (/api/admin/classrooms)
 - **Status:** approved
+- **Confirmed:** 2026-12-02
 - **Interface:** HTTP JSON on the backend, same origin, through nginx at `/api/`. Signed in as ADMIN only (403 for any other role, 401 signed out).
 - **Consumers:** `frontend/js/pages/admin-rooms.js` (the Rooms tab on the admin page), `frontend/js/api.js` (`adminClassrooms`, `patchAdminClassroom`), `frontend/pages/admin/index.html`.
 - **Shape:**
@@ -220,6 +222,7 @@ None yet.
 
 ### C-010 · Academic calendar API (/api/academic-periods, /api/admin/academic-periods)
 - **Status:** approved
+- **Confirmed:** 2026-12-02
 - **Interface:** HTTP JSON on the backend, same origin, through nginx at `/api/`.
 - **Consumers:** `frontend/js/api.js` (`academicPeriods`, `adminAcademicPeriods`, `createAcademicPeriod`, `updateAcademicPeriod`, `deleteAcademicPeriod`); `frontend/js/pages/admin-calendar.js` (the Academic calendar tab on the admin page); `frontend/js/pages/timetable.js` and `frontend/js/grid.js` (hourly grid, banner, jump); `frontend/js/pages/bookings.js` (hour or module pickers); `frontend/js/modules.js` (the date and week helpers).
 - **Shape:**
@@ -232,6 +235,7 @@ None yet.
 
 ### C-013 · Calendar export and feed API (/api/calendar/*)
 - **Status:** approved
+- **Confirmed:** 2026-12-02
 - **Interface:** HTTP on the backend, through nginx at `/api/`. Everything needs a signed-in user except the feed, which nginx serves without a session (`location ^~ /api/calendar/feed/` in `infra/nginx/default.conf`) because calendar apps send no cookie.
 - **Consumers:** `frontend/js/api.js` (`calendarSemester`, `calendarToken`, `regenerateCalendarToken`); `frontend/js/pages/calendar.js` (the Calendar page, which also opens the download address); calendar apps (Google, Apple, Outlook) for the feed.
 - **Shape:**

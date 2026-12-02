@@ -26,10 +26,12 @@
 - Q-015 · Where do the professors and their emails come from? · _answered_
 - Q-016 · Two professor ids share one email: which record is kept? · _answered_
 - Q-017 · Should a cancelled or moved occurrence still block a room in the free-room search and in booking? · _answered_
-- Q-018 · Does a move of an occurrence to another room need to block that room?
-- Q-019 · Should Free now and the Move dialog use the hourly grid in an exam session?
+- Q-018 · Does a move of an occurrence to another room need to block that room? · _answered_
+- Q-019 · Should Free now and the Move dialog use the hourly grid in an exam session? · _answered_
 - Q-020 · May a professor move a class into an exam session? · _answered_
 - Q-021 · What does a replacement require when the current room has no known capacity? · _answered_
+- Q-022 · Should a student also see the announcements of the groups whose classes they attend?
+- Q-023 · Should scheduling an exam email the students of its groups?
 
 ---
 
@@ -121,10 +123,10 @@
 - **Confirmed:** 2026-11-22
 
 ## Q-014 · Is a day-level off-limits mark for the whole university or for one faculty?
-- **Status:** answered (scope), open (duration wording)
+- **Status:** answered
 - **Answer (user, 2026-11-22):** the admin selects the scope when setting the mark.
-- **Still open:** whether "the whole duration" means the whole semester or the whole academic year.
-- **Blocks:** the duration wording of the `off_limits` table; the scope column itself is no longer blocked.
+- **Answer (user, 2026-12-02):** the admin selects a day or days and marks them as holidays: no booking can be made in that period. The admin can also book rooms for official faculty events. At faculty or university level a day is blocked whole or not at all: there are no partial days. So the duration is the days the admin selects, not a fixed semester or year.
+- **Blocks:** nothing now.
 - **Who answers:** the user
 
 ## Q-015 · Where do the professors and their emails come from?
@@ -150,17 +152,21 @@
 - **Who answers:** the user
 
 ## Q-018 · Does a move of an occurrence to another room need to block that room?
-- **Status:** open
+- **Status:** answered
 - **Found (2026-11-24):** `ActivityException.new_classroom_id` exists, but `planning.occurrences()` ignores it. A course moved to another room still shows in its old room, and its new room is not blocked.
-- **Blocks:** the room view, the free-room search and the booking check for a relocated occurrence.
+- **Answer (user, 2026-12-02):** yes, a moved occurrence blocks its new room.
+- **Implemented (found in the code, 2026-12-02):** a professor's move (D-026, `moves.write_move`) cancels the original occurrence and creates a one-off activity in the new room, date and time. That one-off blocks the new room in the room view, the free-room search and the booking check, and the vacated slot is free (`backend/tests/test_professor_move.py`, `test_the_vacated_slot_is_free_for_the_timetable_and_the_room_search`). The `new_classroom_id` column on `activity_exceptions` is not used by that path.
+- **Blocks:** nothing now.
 - **Who answers:** the user
 
 ## Q-019 · Should Free now and the Move dialog use the hourly grid in an exam session?
-- **Status:** open
+- **Status:** answered
 - **Found (2026-11-26):** in an exam session (D-027) the timetable grid and the Bookings page use whole hours, but `GET /api/classrooms/free` (C-003), the professor availability and the move endpoint (C-009) still accept only 90-minute modules, and the Free now page and the Move dialog show modules.
 - **Note (user, 2026-11-26):** leave them as they are for now; Tasks 5 and 6 cover the timetable and the Bookings page only. Since 2026-11-27 a session uses half-hour steps (D-030).
 - **Note (2026-11-27):** D-029 refuses moving a class into a session, so for the Move dialog this now concerns only moving an exam.
-- **Blocks:** hourly windows in the free-room search and in the move dialog; changing them is a PROPOSAL on C-003 and C-009.
+- **Answer (user, 2026-12-02):** they use the hourly grid, in half-hour steps. This applies only to exams: courses and other teaching activities cannot be moved into an exam session (D-029).
+- **Evidence (2026-12-02):** exam scheduling (C-011, D-030) already takes any half-hour window in a session, and moving a class into a session is refused (D-029). Not checked: whether Free now (C-003) offers half-hour windows during a session. Any change there is a PROPOSAL on C-003.
+- **Blocks:** nothing now.
 - **Who answers:** the user
 
 ## Q-020 · May a professor move a class into an exam session?
@@ -175,4 +181,16 @@
 - **Answer (user, 2026-12-01):** requested seats first, else the seats of the room it was made in; when that room has none recorded, any room with a capacity of 1 or more.
 - **Found (2026-12-01):** an activity or booking with no `required_seats` takes its current room's capacity (D-036), and some rooms have none.
 - **Blocks:** nothing now.
+- **Who answers:** the user
+
+## Q-022 · Should a student also see the announcements of the groups whose classes they attend?
+- **Status:** open
+- **Found (2026-12-02):** an announcement (C-014, D-041) is visible to a student only if it is for their own study formation. A student also attends classes of other groups (the year course linked by D-039), and announcements for those groups are not shown to them.
+- **Blocks:** nothing now; announcements follow the student's study formation only.
+- **Who answers:** the user
+
+## Q-023 · Should scheduling an exam email the students of its groups?
+- **Status:** open
+- **Found (2026-12-02):** moving a class, cancelling an exam and a bump email the students affected, but scheduling an exam does not. The exam does create an announcement (C-014), which sends no email of its own.
+- **Blocks:** nothing now; scheduling an exam sends no email.
 - **Who answers:** the user
