@@ -251,6 +251,7 @@ window.UniSpaceI18n.register("en", {
   "rooms.pagerAria": "Pages",
   "rooms.bookable": "Students can request this room",
   "rooms.projector": "Projector",
+  "rooms.hasProjector": "The room has a projector",
   "rooms.board": "Board type",
   "rooms.accessNotes": "Access notes",
   "rooms.accessHint":

@@ -61,6 +61,23 @@ fieldset.field {
   align-items: center;
 }
 
+/* A tickbox inside a .field keeps its own size (fields stretch their inputs to full width). */
+.field input[type="checkbox"] {
+  width: auto;
+  padding: 0;
+}
+
+/* Tickboxes side by side, wrapping on a narrow screen. */
+.check-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
+.check-row .check {
+  font-weight: 400;
+}
+
 .copy-row {
   display: flex;
   gap: var(--space-2);
