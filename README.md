@@ -22,7 +22,6 @@ Live: https://unispace-ulbs.duckdns.org (sign in with Google; the admin has its 
 
 - **No history page for one-off changes.** The placeholder Changes page was removed (Q-024). Moves and cancellations show in the timetable and are announced by email, but cannot be listed afterwards.
 - A bumped booking gets its replacement room at once. There is **no response deadline** and no automatic move after one (D-037).
-- iCal feeds are covered by tests but have **not been imported** into Google Calendar or Apple Calendar by hand.
 - The field inventory has **10 rooms** (`FIELD.md`). Other rooms have estimated attributes, shown as estimates.
 - Open questions are listed in `docs/agents/OPEN-QUESTIONS.md` (Q-022, Q-023).
 
